@@ -4,13 +4,13 @@ This guide covers installing and updating SnapKey Map, the setup wizard, log acc
 
 ## Installation
 
-1. Open the [latest release](https://github.com/heykay-47/SnapKeyMap/releases/latest) on your phone.
-2. Download `SnapKeyMap-*.apk` and open it.
-3. Allow your browser or file manager to install apps when Android asks.
+Install [SnapKey Map from F-Droid](https://f-droid.org/en/packages/com.heykay.snapkeymap/) using the F-Droid app to get update notifications.
 
-You do not need a GitHub account to download the APK.
+To install manually, download `SnapKeyMap-*.apk` from [GitHub Releases](https://github.com/heykay-47/SnapKeyMap/releases/latest) on your phone and open it. Allow your browser or file manager to install apps when Android asks. You do not need a GitHub account.
 
-To update, install the new APK over the existing app. Do not uninstall first. An update signed with the same key keeps your mappings and the granted log permission.
+## Updates
+
+Use the F-Droid app when it offers an update, or install the latest APK from GitHub Releases over the existing app. Both sources use the same developer signing key, so you can switch when the other source offers a newer version. Do not uninstall first. An in-place update keeps your mappings and the granted log permission.
 
 With Shizuku running and allowed, run **Teach the Snap Key again** after updating to enable precise press and release detection. Your mappings stay unchanged. Without Shizuku, the app keeps using the system log.
 

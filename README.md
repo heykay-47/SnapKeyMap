@@ -14,7 +14,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/heykay-47/SnapKeyMap/releases/latest"><img alt="Downloads" src="https://img.shields.io/github/downloads/heykay-47/SnapKeyMap/total?style=for-the-badge&logo=android&logoColor=%23fff&labelColor=%230657EA&color=%230657EA"></a>
+  <a href="https://f-droid.org/en/packages/com.heykay.snapkeymap/"><img alt="Get it on F-Droid" src="https://img.shields.io/badge/Get_it_on-F--Droid-1976D2?style=for-the-badge&logo=f-droid&logoColor=%23fff"></a>
+  <a href="https://github.com/heykay-47/SnapKeyMap/releases/latest"><img alt="GitHub downloads" src="https://img.shields.io/github/downloads/heykay-47/SnapKeyMap/total?style=for-the-badge&logo=android&logoColor=%23fff&label=GitHub%20downloads&labelColor=%230657EA&color=%230657EA"></a>
   <a href="https://github.com/heykay-47/SnapKeyMap/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/heykay-47/SnapKeyMap?style=for-the-badge&logo=github&logoColor=%23fff&label=release&labelColor=%23072C86&color=%23072C86"></a>
   <a href="https://github.com/heykay-47/SnapKeyMap/issues/new?template=bug_report.yml"><img alt="Report a bug" src="https://img.shields.io/github/issues/heykay-47/SnapKeyMap/bug?style=for-the-badge&logo=openbugbounty&logoColor=%23fff&label=bugs&labelColor=%23d73a4a&color=%23d73a4a"></a>
   <a href="https://github.com/heykay-47/SnapKeyMap/issues/new?template=feature_request.yml"><img alt="Request a feature" src="https://img.shields.io/github/issues/heykay-47/SnapKeyMap/enhancement?style=for-the-badge&logo=apachespark&logoColor=%23fff&label=feature%20requests&labelColor=%231499F8&color=%231499F8"></a>
@@ -107,11 +108,11 @@ These sources establish the presence of the button, not app compatibility. Avail
 
 # Get started
 
-1. Download `SnapKeyMap-*.apk` from the [latest release](https://github.com/heykay-47/SnapKeyMap/releases/latest) on your phone and install it.
+1. Install [SnapKey Map from F-Droid](https://f-droid.org/en/packages/com.heykay.snapkeymap/) for update notifications, or download `SnapKeyMap-*.apk` from [GitHub Releases](https://github.com/heykay-47/SnapKeyMap/releases/latest) and install it manually.
 2. Set your phone's built-in Snap Key / Plus Key action to **None** or **No action** in Settings. Open SnapKey Map and follow the setup wizard. It gives the app log access through Shizuku or ADB, turns on the accessibility service, and teaches it your key.
 3. Assign actions to the gestures and test each one. **Last:** in the Ready card shows what the app detected.
 
-To update, install the new APK over the existing app. Do not uninstall first, or you lose your mappings and the log permission.
+To keep your mappings and log permission, update without uninstalling. You can switch between F-Droid and GitHub Releases because both use the same signing key.
 
 The [setup guide](docs/setup.md) explains each step, including the ADB command.
 
@@ -125,7 +126,7 @@ The [setup guide](docs/setup.md) explains each step, including the ADB command.
 
 # Roadmap
 
-Next is the F-Droid release. The [roadmap](ROADMAP.md) lists every step and what each release delivered.
+The [roadmap](ROADMAP.md) records the F-Droid launch and what each release delivered.
 
 Have an idea? [Request a feature](https://github.com/heykay-47/SnapKeyMap/issues/new?template=feature_request.yml).
 

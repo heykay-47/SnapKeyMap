@@ -119,4 +119,6 @@ git push origin v1.0.15
 
 The tag starts another build and publishes the APK on GitHub Releases only after both `build` and `reproducibility` pass. The workflow rejects a tag that does not match `versionName` or has no changelog file. The release tag, APK filename, and app version share that version.
 
-F-Droid reads `versionName` and `versionCode` as literals from `app/build.gradle.kts`, and the store listing from [`fastlane/metadata/android/en-US`](fastlane/metadata/android/en-US). Keep both values as plain literals. Releases up to v1.0.14 used the CI run number as `versionCode`, which never went above 67, so the new scheme installs over them.
+The [F-Droid build recipe](https://gitlab.com/fdroid/fdroiddata/-/blob/master/metadata/com.heykay.snapkeymap.yml) tracks version tags and uses the signed GitHub APK to verify its own build. The [F-Droid listing](https://f-droid.org/en/packages/com.heykay.snapkeymap/) can update later than GitHub Releases. F-Droid reads the listing content from [`fastlane/metadata/android/en-US`](fastlane/metadata/android/en-US) in the latest release it knows about.
+
+Keep `versionName` and `versionCode` as plain literals in `app/build.gradle.kts` so F-Droid can read them. Releases up to v1.0.14 used the CI run number as `versionCode`, which never went above 67, so the new scheme installs over them.

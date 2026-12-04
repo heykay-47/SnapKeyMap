@@ -2,16 +2,9 @@
 
 Have an idea? [Request a feature](https://github.com/heykay-47/SnapKeyMap/issues/new?template=feature_request.yml).
 
-## Next: F-Droid
+## Published on F-Droid
 
-The F-Droid submission will request the same developer-signed APK as GitHub Releases. If accepted, you can switch between the two without uninstalling and keep the log permission.
-
-- [x] **Free software license.** SnapKey Map is licensed under GPL-3.0-or-later.
-- [x] **Store listing in the repository.** Title, descriptions, icon, and screenshots live in `fastlane/metadata`, where F-Droid reads them.
-- [x] **Version codes set in the source.** F-Droid builds the same version code as GitHub, instead of one that depends on the CI run number.
-- [x] **Reproducible builds.** CI checks that an independent build from source matches the signed release byte for byte. F-Droid needs this before it can publish the developer-signed APK.
-- [x] **Release v1.0.15 with release notes.** The first release built for F-Droid. Each release since then passes the reproducibility check.
-- [ ] **Submit to F-Droid.** Open a merge request in [fdroiddata](https://gitlab.com/fdroid/fdroiddata) with the build recipe. Review can take days or weeks.
+[F-Droid added SnapKey Map v1.2.0](https://f-droid.org/en/packages/com.heykay.snapkeymap/) on 30 November 2026. F-Droid reproduces the build from source and distributes the same developer-signed APK as GitHub Releases. You can switch download sources when you update without losing your mappings or log permission.
 
 ## Delivered in v1.2.0
 
