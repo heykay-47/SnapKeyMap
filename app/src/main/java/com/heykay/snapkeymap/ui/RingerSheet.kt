@@ -1,5 +1,6 @@
 package com.heykay.snapkeymap.ui
 
+import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -44,6 +46,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -54,6 +57,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.heykay.snapkeymap.RingerMode
 import com.heykay.snapkeymap.SnapAction
+import com.heykay.snapkeymap.canUseShizuku
+
+internal const val SILENT_DND_EXPLANATION =
+    "Android lets ordinary apps reach Silent only by turning on Do Not Disturb. " +
+        "Shizuku lets SnapKey Map switch the ringer the way the system does, " +
+        "so Silent stays plain Silent and Do Not Disturb stays off. " +
+        "This needs Shizuku running and Android 15 or later. " +
+        "The one-time ADB grant only lets the app read logs, so it can't do this."
 
 private class Editing(val initial: List<RingerMode>?)
 
@@ -190,6 +201,27 @@ private fun PresetEditor(
             ModeTile(mode, position = position.takeIf { it >= 0 }?.plus(1), modifier = Modifier.weight(1f)) {
                 names = if (position >= 0) names - mode.name else names + mode.name
             }
+        }
+    }
+    val shizukuSilent = remember { Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && canUseShizuku() }
+    if (RingerMode.SILENT in modes && !shizukuSilent) {
+        var showWhy by rememberSaveable { mutableStateOf(false) }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Without Shizuku, Silent also turns on Do Not Disturb.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = { showWhy = true }) { Text("Why?") }
+        }
+        if (showWhy) {
+            AlertDialog(
+                onDismissRequest = { showWhy = false },
+                title = { Text("Why does Silent turn on Do Not Disturb?") },
+                text = { Text(SILENT_DND_EXPLANATION) },
+                confirmButton = { TextButton(onClick = { showWhy = false }) { Text("OK") } },
+            )
         }
     }
     Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerHighest, modifier = Modifier.fillMaxWidth()) {

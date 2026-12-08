@@ -244,7 +244,7 @@ object ActionRunner {
         audio.ringerMode = next.audioMode
         vibrateRinger(context, next)
         if (skippedSilent) toast(context, "Allow Do Not Disturb access to use Silent")
-        else confirm(context, next.label, alwaysConfirm)
+        else confirm(context, if (next == RingerMode.SILENT) "Silent · Do Not Disturb on" else next.label, alwaysConfirm)
     }
 
     private fun ringerMode(mode: Int): RingerMode? = when (mode) {

@@ -37,4 +37,10 @@ Some banking apps lock you out while any accessibility service is on. They react
 
 **Pause in apps** doesn't help here, because the service stays on while an app is paused.
 
+## Why does Silent turn on Do Not Disturb?
+
+Android lets ordinary apps reach Silent only by turning on Do Not Disturb. Shizuku lets SnapKey Map switch the ringer the way the system does, so Silent stays plain Silent and Do Not Disturb stays off. This needs Shizuku running and Android 15 or later. The one-time ADB grant only lets the app read logs, so it can't do this.
+
+To keep Do Not Disturb off, run Shizuku and allow SnapKey Map in it.
+
 For setup steps, see the [setup guide](setup.md).

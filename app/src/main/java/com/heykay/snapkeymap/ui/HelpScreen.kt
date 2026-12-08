@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
@@ -82,6 +83,12 @@ fun HelpScreen(onDone: () -> Unit, onRunSetup: () -> Unit) {
                     "battery optimisation. Reliability still depends on ColorOS.\n\n" +
                     "Grant refused with GRANT_RUNTIME_PERMISSIONS? In Developer options, turn on Disable " +
                     "permission monitoring, read the warning and RESTART the phone. Then retry the grant.",
+            )
+            HelpSection(
+                icon = Icons.Rounded.NotificationsOff,
+                title = "Why does Silent turn on Do Not Disturb?",
+                summary = "Without Shizuku, Silent also turns on Do Not Disturb.",
+                body = SILENT_DND_EXPLANATION,
             )
             HelpSection(
                 icon = Icons.Rounded.Info,
