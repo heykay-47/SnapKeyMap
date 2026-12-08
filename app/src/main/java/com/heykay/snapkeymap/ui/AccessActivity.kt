@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.heykay.snapkeymap.AccessNeed
 import com.heykay.snapkeymap.AccessPrompts
 import com.heykay.snapkeymap.SnapEngine
@@ -26,7 +27,8 @@ class AccessActivity : ComponentActivity() {
             return
         }
         setContent {
-            SnapTheme(SnapEngine.store.config.value.theme) {
+            val config by SnapEngine.store.config.collectAsStateWithLifecycle()
+            SnapTheme(config.theme) {
                 var granting by remember { mutableStateOf(false) }
                 if (granting) DndAccessDialog(onDone = ::finish) else AlertDialog(
                     onDismissRequest = ::finish,
