@@ -31,6 +31,7 @@ class SnapAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         instance = this
         runningState.value = true
+        AccessPrompts.forgetGranted(this)
         SnapEngine.onServiceConnected()
     }
 

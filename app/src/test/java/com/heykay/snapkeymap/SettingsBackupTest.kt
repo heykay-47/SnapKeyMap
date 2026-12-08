@@ -36,6 +36,7 @@ class SettingsBackupTest {
         introSeen = true,
         grantMethod = GrantMethod.SHIZUKU,
         setupSkipped = setOf(SetupPage.BATTERY, SetupPage.NOTIFICATIONS),
+        dontAskAccess = setOf(AccessNeed.DO_NOT_DISTURB, AccessNeed.SERVICE),
     )
 
     @Test
@@ -47,6 +48,7 @@ class SettingsBackupTest {
             grantMethod = GrantMethod.ADB,
             setupSkipped = setOf(SetupPage.NOTIFICATIONS),
             unlockHintShown = true,
+            dontAskAccess = setOf(AccessNeed.SERVICE),
         )
         val actionKinds = listOf(
             SnapAction.NoAction,
@@ -68,6 +70,7 @@ class SettingsBackupTest {
                     grantMethod = destination.grantMethod,
                     setupSkipped = destination.setupSkipped,
                     unlockHintShown = destination.unlockHintShown,
+                    dontAskAccess = destination.dontAskAccess,
                 ), backup.applyTo(destination))
             }
         }
@@ -83,6 +86,7 @@ class SettingsBackupTest {
             grantMethod = defaults.grantMethod,
             setupSkipped = defaults.setupSkipped,
             unlockHintShown = defaults.unlockHintShown,
+            dontAskAccess = defaults.dontAskAccess,
         ))
     }
 
@@ -163,7 +167,7 @@ class SettingsBackupTest {
         val json = json()
         assertTrue(json.getJSONObject("actions").get("SINGLE") is JSONObject)
         assertTrue(json.get("ringerPresets") is JSONArray)
-        listOf("enabled", "setupComplete", "introSeen", "grantMethod", "setupSkipped", "unlockHintShown", "playFeeAskSeen", "whatsNewSeenVersionCode").forEach {
+        listOf("enabled", "setupComplete", "introSeen", "grantMethod", "setupSkipped", "unlockHintShown", "playFeeAskSeen", "whatsNewSeenVersionCode", "dontAskAccess").forEach {
             assertFalse("Backup must not contain $it", json.has(it))
             assertFalse("Key must not contain $it", json.getJSONObject("key").has(it))
         }

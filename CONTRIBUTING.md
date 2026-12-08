@@ -30,6 +30,7 @@ Paths below are relative to [`app/src/main/java/com/heykay/snapkeymap`](app/src/
 - `OplusKeyEdges.kt` removes duplicate log events and separates presses from releases.
 - `GestureDetector.kt` recognises single press, double press, and hold.
 - `SnapAction.kt` defines the actions. `ActionRunner.kt` executes them.
+- `AccessNeed.kt` decides whether a missing permission gets a toast or the `ui/AccessActivity.kt` dialog.
 - `ConfigStore.kt` saves mappings and key configuration in SharedPreferences.
 - `SnapAccessibilityService.kt` receives key events and provides accessibility actions.
 

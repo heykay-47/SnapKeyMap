@@ -42,6 +42,7 @@ data class Config(
     /** Null until the user confirms a method, so an interrupted first run starts with the choice. */
     val grantMethod: GrantMethod? = null,
     val setupSkipped: Set<SetupPage> = emptySet(),
+    val dontAskAccess: Set<AccessNeed> = emptySet(),
 ) {
     val needsLogAccess get() = keyEvent == null
     val isTaught get() = keyEvent != null || logSignature?.isUsable == true
@@ -182,6 +183,9 @@ class ConfigStore internal constructor(
             setupSkipped = setOf(SetupPage.BATTERY, SetupPage.NOTIFICATIONS).filter {
                 it.name in prefs.getStringSet("setup_skipped", emptySet()).orEmpty()
             }.toSet(),
+            dontAskAccess = AccessNeed.entries.filter {
+                it.name in prefs.getStringSet("dont_ask_access", emptySet()).orEmpty()
+            }.toSet(),
         )
         if (!prefs.contains("setup_complete")) {
             val migrated = config.copy(
@@ -211,6 +215,7 @@ class ConfigStore internal constructor(
             putInt("whats_new_seen_version_code", config.whatsNewSeenVersionCode)
             putString("grant_method", config.grantMethod?.name)
             putStringSet("setup_skipped", config.setupSkipped.map { it.name }.toSet())
+            putStringSet("dont_ask_access", config.dontAskAccess.map { it.name }.toSet())
             Gesture.entries.forEach { putString("action_${it.name}", config.action(it).toJson()) }
             putString("ringer_presets", ringerPresetsToJson(config.ringerPresets))
             putInt("key_code", config.keyEvent?.keyCode ?: -1)

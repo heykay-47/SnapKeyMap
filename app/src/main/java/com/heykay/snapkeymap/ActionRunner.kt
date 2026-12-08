@@ -136,7 +136,7 @@ object ActionRunner {
 
     private fun global(context: Context, id: Int) {
         val service = SnapAccessibilityService.instance
-        if (service == null) toast(context, "Turn on the SnapKey Map service first")
+        if (service == null) needAccess(context, AccessNeed.SERVICE, "Turn on the SnapKey Map service first")
         else service.performGlobalAction(id)
     }
 
@@ -243,7 +243,7 @@ object ActionRunner {
         val next = action.nextMode(current, allowSilent = canSilence)
         audio.ringerMode = next.audioMode
         vibrateRinger(context, next)
-        if (skippedSilent) toast(context, "Allow Do Not Disturb access to use Silent")
+        if (skippedSilent) needAccess(context, AccessNeed.DO_NOT_DISTURB, "Allow Do Not Disturb access to use Silent")
         else confirm(context, if (next == RingerMode.SILENT) "Silent · Do Not Disturb on" else next.label, alwaysConfirm)
     }
 
@@ -288,8 +288,7 @@ object ActionRunner {
     private fun toggleDoNotDisturb(context: Context, alwaysConfirm: Boolean) {
         val notifications = context.getSystemService(NotificationManager::class.java)
         if (!notifications.isNotificationPolicyAccessGranted) {
-            toast(context, "Allow SnapKey Map to change Do Not Disturb")
-            start(context, Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+            needAccess(context, AccessNeed.DO_NOT_DISTURB, "Allow SnapKey Map to change Do Not Disturb")
             return
         }
         val turnOn = notifications.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
@@ -301,6 +300,10 @@ object ActionRunner {
 
     private fun confirm(context: Context, text: String, alwaysConfirm: Boolean) {
         if (alwaysConfirm || SnapEngine.store.config.value.showConfirmations) toast(context, text)
+    }
+
+    private fun needAccess(context: Context, need: AccessNeed, text: String) {
+        if (!AccessPrompts.ask(context, need)) toast(context, text)
     }
 
     private fun toast(context: Context, text: String) {

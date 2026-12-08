@@ -98,6 +98,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
+import com.heykay.snapkeymap.AccessNeed
+import com.heykay.snapkeymap.AccessPrompts
 import com.heykay.snapkeymap.Gesture
 import com.heykay.snapkeymap.ActionRunner
 import com.heykay.snapkeymap.Config
@@ -412,7 +414,10 @@ fun HomeScreen(
                     )
                     HorizontalDivider()
                     ListItem(
-                        modifier = Modifier.clickable { showDndDialog = true },
+                        modifier = Modifier.clickable {
+                            AccessPrompts.askAgain(AccessNeed.DO_NOT_DISTURB)
+                            showDndDialog = true
+                        },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         headlineContent = { Text("Do Not Disturb access") },
                         leadingContent = { Icon(Icons.Rounded.Notifications, contentDescription = null) },

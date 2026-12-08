@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.heykay.snapkeymap.AccessPrompts
 import com.heykay.snapkeymap.Gesture
 import com.heykay.snapkeymap.SnapEngine
 
@@ -34,6 +35,11 @@ class MainActivity : ComponentActivity() {
             }
             SnapTheme(config.theme) { SnapKeyMapApp() }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        AccessPrompts.onAppOpened(this)
     }
 
     override fun onResume() {
