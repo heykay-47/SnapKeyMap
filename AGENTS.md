@@ -13,6 +13,7 @@ Do not install a JDK or the Android SDK on the host. The [Build APK workflow](.g
 
 ## Follow these conventions
 
+- Use the terms in [GLOSSARY.md](GLOSSARY.md) in code, UI text, docs and issue replies.
 - Give each pull request one change and a Conventional Commit title, such as `fix(engine): ignore duplicate key edges`.
 - Put each closed issue on its own `Fixes #n` line.
 - Commit as `heykay-47 <krithick008@proton.me>`.
