@@ -27,4 +27,14 @@ Set Oppo's own Snap Key action to None. Keep SnapKey Map open, double-press the 
 
 When you report a detection problem, include your app version, ColorOS version, assigned actions, and the text under **Last:**. Do not share an unfiltered system log. Device logs can contain sensitive information.
 
+## A banking app refuses to open while SnapKey Map is on
+
+Some banking apps lock you out while any accessibility service is on. They react to accessibility services in general, not to SnapKey Map in particular, and SnapKey Map can't change that. The key needs the SnapKey Map service, because key detection runs inside it.
+
+1. Before you open the banking app, open phone Settings and search for **Accessibility**.
+2. Turn off **SnapKey Map** in the list of accessibility apps.
+3. When you finish in the banking app, turn **SnapKey Map** back on. Your mappings stay.
+
+**Pause in apps** doesn't help here, because the service stays on while an app is paused.
+
 For setup steps, see the [setup guide](setup.md).
