@@ -10,9 +10,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.heykay.snapkeymap.AccessNeed
 import com.heykay.snapkeymap.AccessPrompts
@@ -29,30 +26,20 @@ class AccessActivity : ComponentActivity() {
         setContent {
             val config by SnapEngine.store.config.collectAsStateWithLifecycle()
             SnapTheme(config.theme) {
-                var granting by remember { mutableStateOf(false) }
-                if (granting) DndAccessDialog(onDone = ::finish) else AlertDialog(
+                if (need == AccessNeed.DO_NOT_DISTURB) DndAccessDialog(
+                    onDone = ::finish,
+                    onDontAskAgain = {
+                        AccessPrompts.dontAskAgain(need)
+                        finish()
+                    },
+                ) else AlertDialog(
                     onDismissRequest = ::finish,
-                    title = {
-                        Text(when (need) {
-                            AccessNeed.DO_NOT_DISTURB -> "Allow Do Not Disturb access?"
-                            AccessNeed.SERVICE -> "Turn on the SnapKey Map service?"
-                        })
-                    },
-                    text = {
-                        Text(when (need) {
-                            AccessNeed.DO_NOT_DISTURB -> "SnapKey Map needs it to change Do Not Disturb and to switch to Silent."
-                            AccessNeed.SERVICE -> "This action runs through the SnapKey Map service. Turn it on in Accessibility settings."
-                        })
-                    },
+                    title = { Text("Turn on the SnapKey Map service?") },
+                    text = { Text("This action runs through the SnapKey Map service. Turn it on in Accessibility settings.") },
                     confirmButton = {
                         TextButton(onClick = {
-                            when (need) {
-                                AccessNeed.DO_NOT_DISTURB -> granting = true
-                                AccessNeed.SERVICE -> {
-                                    openAccessibilitySettings()
-                                    finish()
-                                }
-                            }
+                            openAccessibilitySettings()
+                            finish()
                         }) { Text("Allow") }
                     },
                     dismissButton = {

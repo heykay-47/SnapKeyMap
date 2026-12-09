@@ -37,5 +37,6 @@ Preconditions:
 - With `Double press` or `Tap, then hold` set, a single press waits for the double-press window before it runs. Wait about 1 s before `sk state after-press`.
 - `Press & hold` and `Tap, then hold` show `Your phone doesn't report holding the key…` and can't be tapped when the taught key can't detect holds.
 - Choosing `Do Not Disturb on / off`, or `Ringer mode` with Silent and no Shizuku, opens a DND-access dialog instead of returning Home when Do Not Disturb access isn't granted yet.
+- Running `Do Not Disturb on / off` (or Silent without Shizuku) while unlocked and without DND access opens one `Allow Do Not Disturb access` dialog over the current app, with `Open settings`, `Allow with Shizuku` (when Shizuku is available), `Don't ask again` and `Not now`. It closes by itself once access is granted. While locked, the action shows a toast instead. Granting access changes phone settings, so ask the user before you tap a grant button.
 - Injected key events (`input keyevent`) skip precise `getevent` detection and arrive about 2 ms apart, inside the 3 ms dedupe window. They are not proof of a real press. Use the real key.
 - Oppo's own Snap Key action must be `None` (Settings › Snap Key), or Oppo's action runs as well and muddies the side-effect proof.

@@ -5,12 +5,14 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -29,8 +31,16 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+/**
+ * With [onDontAskAgain], this is the access prompt an action opens: it offers Not now and
+ * Don't ask again instead of Done, and closes itself once access is granted.
+ */
 @Composable
-internal fun DndAccessDialog(onDone: () -> Unit, forSilent: Boolean = false) {
+internal fun DndAccessDialog(
+    onDone: () -> Unit,
+    forSilent: Boolean = false,
+    onDontAskAgain: (() -> Unit)? = null,
+) {
     val context = LocalContext.current
     val notifications = context.getSystemService(NotificationManager::class.java)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -52,6 +62,10 @@ internal fun DndAccessDialog(onDone: () -> Unit, forSilent: Boolean = false) {
                 delay(1000)
             }
         }
+    }
+
+    if (onDontAskAgain != null) {
+        LaunchedEffect(granted) { if (granted) onDone() }
     }
 
     AlertDialog(
@@ -112,6 +126,15 @@ internal fun DndAccessDialog(onDone: () -> Unit, forSilent: Boolean = false) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDone) { Text("Done") } },
+        confirmButton = {
+            if (onDontAskAgain == null) {
+                TextButton(onClick = onDone) { Text("Done") }
+            } else {
+                Row {
+                    TextButton(onClick = onDontAskAgain) { Text("Don't ask again") }
+                    TextButton(onClick = onDone) { Text("Not now") }
+                }
+            }
+        },
     )
 }
