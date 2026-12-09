@@ -5,7 +5,7 @@ For each gesture (`Press`, `Double press`, `Press & hold`, `Tap, then hold`) the
 ## Sub-features
 
 - `pick-device`: built-in actions grouped under `Phone`, `Screen & navigation`, `Music & video` and `Open`. Examples: `Flashlight on / off`, `Do Not Disturb on / off`, `Take a screenshot`, `Circle to Search`, `Play / pause`, `Camera`.
-- `pick-ringer`: `Ringer mode` opens a preset sheet, with `New preset` and `Edit <modes>`. The editor offers Preview, Save, Cancel and Delete. Selecting a preset assigns its cycle, such as `Ring → Vibrate → Silent`.
+- `pick-ringer`: `Ringer mode` opens a preset sheet, with `New preset` and `Edit <modes>`. The editor offers Preview, Save, Cancel and Delete. With Silent in the preset and no Shizuku, `Why?` expands the explanation inline and turns into `Hide`; no dialog opens over the sheet. Selecting a preset assigns its cycle, such as `Ring → Vibrate → Silent`.
 - `pick-app`: launcher apps, found with `Search actions and apps`.
 - `pick-more`: under the `More` header, `Call a contact…` (the system contact picker), `Open a link…` (a dialog with a `Link` field and `Save`), `App shortcut…`.
 - `pick-nothing`: `Do nothing`, at the top outside the sections.
@@ -36,7 +36,7 @@ Preconditions:
 - Actions marked as needing the service (`Take a screenshot`, `Lock the screen`, `Go back`, …) do nothing while `accessibility service: off`.
 - With `Double press` or `Tap, then hold` set, a single press waits for the double-press window before it runs. Wait about 1 s before `sk state after-press`.
 - `Press & hold` and `Tap, then hold` show `Your phone doesn't report holding the key…` and can't be tapped when the taught key can't detect holds.
-- Choosing `Do Not Disturb on / off`, or `Ringer mode` with Silent and no Shizuku, opens a DND-access dialog instead of returning Home when Do Not Disturb access isn't granted yet.
-- Running `Do Not Disturb on / off` (or Silent without Shizuku) while unlocked and without DND access opens one `Allow Do Not Disturb access` dialog over the current app, with `Open settings`, `Allow with Shizuku` (when Shizuku is available), `Don't ask again` and `Not now`. It closes by itself once access is granted. While locked, the action shows a toast instead. Granting access changes phone settings, so ask the user before you tap a grant button.
+- Choosing `Do Not Disturb on / off`, or `Ringer mode` with Silent and no Shizuku, opens an `Allow Do Not Disturb access?` dialog instead of returning Home. Its buttons are `Done` and one confirm: `Allow with Shizuku` when Shizuku is available and hasn't failed, otherwise `Open settings`. It returns Home by itself once access is granted.
+- Running `Do Not Disturb on / off` (or Silent without Shizuku) while unlocked and without DND access opens one `Allow Do Not Disturb access?` dialog over the current app, with a `Don't ask again` checkbox and two buttons, `Not now` and one confirm: `Allow with Shizuku` when Shizuku is available and hasn't failed, otherwise `Open settings`. The checkbox takes effect on `Not now` or a dismiss. It closes by itself once access is granted. An action that needs the SnapKey Map service while it's off opens `Turn on the SnapKey Map service?` with the same checkbox, `Not now` and `Open settings`. While locked, the action shows a toast instead. Granting access changes phone settings, so ask the user before you tap a grant button.
 - Injected key events (`input keyevent`) skip precise `getevent` detection and arrive about 2 ms apart, inside the 3 ms dedupe window. They are not proof of a real press. Use the real key.
 - Oppo's own Snap Key action must be `None` (Settings › Snap Key), or Oppo's action runs as well and muddies the side-effect proof.

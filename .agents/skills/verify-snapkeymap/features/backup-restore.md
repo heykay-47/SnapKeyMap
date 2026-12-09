@@ -4,7 +4,7 @@ The Backup section saves the current configuration to a JSON file or restores a 
 
 ## Sub-features
 
-- `backup-save`: Back up settings warns that the file can contain private data. Continue opens the system save picker, suggesting `snapkeymap-backup-<date>.json`. Success shows Settings backed up.
+- `backup-save`: Back up settings asks `Back up settings?` and warns that the file can contain private data. `Back up` opens the system save picker, suggesting `snapkeymap-backup-<date>.json`. Success shows Settings backed up.
 - `backup-restore`: Restore settings opens the file picker. A valid file shows Restore settings? with Restore and Cancel. Success shows Settings restored.
 - `backup-validation`: invalid, oversized or newer-format backups show an error without applying settings.
 
@@ -21,7 +21,7 @@ Preconditions:
 - Choose two unique test filenames. Leave existing backups alone.
 
 1. Record gesture rows with their lock states, timing, confirmations, pause summary and theme with `sk ui` and `sk shot`. Ringer presets are covered by the JSON comparison in step 6.
-2. Tap Back up settings, inspect the privacy warning, then tap Continue. Use `sk ui --all` in the system picker and `sk tap --all` for its controls. The checked ColorOS picker opens Download and uses uppercase `SAVE`.
+2. Tap Back up settings, inspect the privacy warning, then tap `Back up`. Use `sk ui --all` in the system picker and `sk tap --all` for its controls. The checked ColorOS picker opens Download and uses uppercase `SAVE`.
 3. Replace the suggested filename with a unique `snapkeymap-verify-<run>-before.json`. Tap the name field with `sk tap --all`, select all with `adb shell input keycombination 113 29`, then send `input keyevent KEYCODE_DEL` and `input text <name>`. Save it. Verify that exact file exists and is nonempty under `/sdcard/Download` without printing its contents.
 4. Tap Restore settings. In the picker, tap Search, type the unique basename, and select the exact file. System controls require `sk tap --all`.
 5. Capture Restore settings? and its replacement warning. Tap Restore once. Capture the result and recheck the visible settings.
