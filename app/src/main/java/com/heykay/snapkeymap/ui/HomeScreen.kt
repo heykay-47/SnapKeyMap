@@ -31,9 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -48,7 +46,6 @@ import androidx.compose.material.icons.rounded.AvTimer
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Restore
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -181,7 +178,7 @@ fun HomeScreen(
                     output.bufferedWriter(Charsets.UTF_8).use { it.write(text) }
                 }
             }
-            Toast.makeText(context, if (result.isSuccess) "Settings backed up" else "Couldn't write the backup file.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, if (result.isSuccess) "Settings backed up" else "Couldn't write the backup file", Toast.LENGTH_SHORT).show()
         }
     }
     val restoreFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -212,7 +209,7 @@ fun HomeScreen(
                     }
                 },
                 onFailure = { error ->
-                    val message = if (error is IllegalArgumentException) error.message else "Couldn't read the backup file."
+                    val message = if (error is IllegalArgumentException) error.message else "Couldn't read the backup file"
                     Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                 },
             )
@@ -477,36 +474,32 @@ fun HomeScreen(
     if (showPausedApps) PausedAppsSheet(onDismiss = { showPausedApps = false })
     if (showDndDialog) DndAccessDialog(onDone = { showDndDialog = false })
     if (showBackupWarning) {
-        AlertDialog(
+        SnapDialog(
             onDismissRequest = { showBackupWarning = false },
-            title = { Text("Back up settings") },
-            text = { Text("The file can contain contact numbers, links and app names. It is saved only where you choose.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    showBackupWarning = false
-                    try {
-                        backupFile.launch("snapkeymap-backup-${LocalDate.now()}.json")
-                    } catch (_: ActivityNotFoundException) {
-                        Toast.makeText(context, "No file picker available", Toast.LENGTH_SHORT).show()
-                    }
-                }) { Text("Continue") }
+            title = "Back up settings?",
+            body = "The file can contain contact numbers, links and app names. It is saved only where you choose.",
+            confirm = DialogAction("Back up") {
+                showBackupWarning = false
+                try {
+                    backupFile.launch("snapkeymap-backup-${LocalDate.now()}.json")
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(context, "No file picker available", Toast.LENGTH_SHORT).show()
+                }
             },
-            dismissButton = { TextButton(onClick = { showBackupWarning = false }) { Text("Cancel") } },
+            dismiss = DialogAction("Cancel") { showBackupWarning = false },
         )
     }
     pendingRestore?.let { backup ->
-        AlertDialog(
+        SnapDialog(
             onDismissRequest = { pendingRestore = null },
-            title = { Text("Restore settings?") },
-            text = { Text("This replaces your gesture actions, ringer presets, paused apps, timing, theme, confirmations and the learned key.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    SnapEngine.store.update { backup.applyTo(it) }
-                    pendingRestore = null
-                    Toast.makeText(context, "Settings restored", Toast.LENGTH_SHORT).show()
-                }) { Text("Restore") }
+            title = "Restore settings?",
+            body = "This replaces your gesture actions, ringer presets, paused apps, timing, theme, confirmations and the learned key.",
+            confirm = DialogAction("Restore") {
+                SnapEngine.store.update { backup.applyTo(it) }
+                pendingRestore = null
+                Toast.makeText(context, "Settings restored", Toast.LENGTH_SHORT).show()
             },
-            dismissButton = { TextButton(onClick = { pendingRestore = null }) { Text("Cancel") } },
+            dismiss = DialogAction("Cancel") { pendingRestore = null },
         )
     }
     if (showUnlockHint) UnlockHintDialog(onDismiss = {
@@ -538,12 +531,12 @@ fun HomeScreen(
 
 @Composable
 private fun WhatsNewDialog(versionName: String, notes: String, onDismiss: () -> Unit, onGetUpdates: () -> Unit) {
-    AlertDialog(
+    SnapDialog(
         onDismissRequest = onDismiss,
-        title = { Text("What's new in $versionName") },
-        text = { Text(notes, modifier = Modifier.verticalScroll(rememberScrollState())) },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } },
-        dismissButton = { TextButton(onClick = onGetUpdates) { Text("Get updates") } },
+        title = "What's new in $versionName",
+        body = notes,
+        confirm = DialogAction("OK", onDismiss),
+        dismiss = DialogAction("Get updates", onGetUpdates),
     )
 }
 
@@ -556,78 +549,71 @@ private fun PlayFeeDialog(onDismiss: () -> Unit) {
         context.openSafely(Intent(Intent.ACTION_VIEW, url.toUri()))
         onDismiss()
     }
-    AlertDialog(
+    // The one-off tea comes first, as the easiest yes for a one-time fee.
+    SnapStackedDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Help bring SnapKey Map to the Play Store") },
-        text = {
-            Text("Google charges a one-time \$25 fee to publish an app on the Play Store. " +
-                "If SnapKey Map is useful to you, any amount helps cover it. " +
-                "The app stays free and open source either way.")
-        },
-        // Stacked, end-aligned, in a set order on every width: the one-off tea first,
-        // as the easiest yes for a one-time fee, then Sponsors, then Not now.
-        confirmButton = {
-            Column(horizontalAlignment = Alignment.End) {
-                TextButton(onClick = { open(teaUrl) }) { Text(stringResource(R.string.buy_me_a_tea)) }
-                TextButton(onClick = { open(sponsorsUrl) }) { Text(stringResource(R.string.github_sponsors)) }
-                TextButton(onClick = onDismiss) { Text("Not now") }
-            }
-        },
+        title = "Help bring SnapKey Map to the Play Store",
+        body = "Google charges a one-time \$25 fee to publish an app on the Play Store. " +
+            "If SnapKey Map is useful to you, any amount helps cover it. " +
+            "The app stays free and open source either way.",
+        actions = listOf(
+            DialogAction(stringResource(R.string.buy_me_a_tea)) { open(teaUrl) },
+            DialogAction(stringResource(R.string.github_sponsors)) { open(sponsorsUrl) },
+        ),
+        dismiss = DialogAction("Not now", onDismiss),
     )
 }
 
 @Composable
 internal fun UnlockHintDialog(onDismiss: () -> Unit) {
-    AlertDialog(
+    SnapDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Only when unlocked") },
-        text = {
-            Text("With the lock on, this action won't run while your phone is locked, so presses in a pocket or bag do nothing. " +
-                "Tap the lock again to turn it off.")
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Got it") } },
+        title = "Only when unlocked",
+        body = "With the lock on, this action won't run while your phone is locked, so presses in a pocket or bag do nothing. " +
+            "Tap the lock again to turn it off.",
+        confirm = DialogAction("OK", onDismiss),
     )
 }
 
 @Composable
 private fun TimingDialog(config: Config, onDismiss: () -> Unit) {
-    AlertDialog(
+    SnapDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Timing") },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text("Double-press window: ${config.doublePressWindowMs} ms")
-                Slider(
-                    value = config.doublePressWindowMs.toFloat(),
-                    onValueChange = { value ->
-                        SnapEngine.store.update { it.copy(doublePressWindowMs = (value / 25).roundToInt() * 25L) }
-                    },
-                    valueRange = 200f..600f,
-                    steps = 15,
-                    modifier = Modifier.semantics { contentDescription = "Double-press window in milliseconds" },
-                )
-                Text("How long a single press waits after release for another press.", style = MaterialTheme.typography.bodySmall)
-                Text("Press & hold: ${config.holdMs} ms")
-                Slider(
-                    value = config.holdMs.toFloat(),
-                    onValueChange = { value ->
-                        SnapEngine.store.update { it.copy(holdMs = (value / 25).roundToInt() * 25L) }
-                    },
-                    valueRange = 300f..1200f,
-                    steps = 35,
-                    modifier = Modifier.semantics { contentDescription = "Hold time in milliseconds" },
-                )
-                Text("How long to keep the key down for a hold.", style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = {
-                    SnapEngine.store.update { it.copy(doublePressWindowMs = 350L, holdMs = 650L) }
-                }) { Text("Reset to defaults") }
-            }
+        title = "Timing",
+        confirm = DialogAction("Done", onDismiss),
+        dismiss = DialogAction("Reset") {
+            SnapEngine.store.update { it.copy(doublePressWindowMs = 350L, holdMs = 650L) }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
-    )
+    ) {
+        Text("Double-press window: ${config.doublePressWindowMs} ms")
+        Slider(
+            value = config.doublePressWindowMs.toFloat(),
+            onValueChange = { value ->
+                SnapEngine.store.update { it.copy(doublePressWindowMs = (value / 25).roundToInt() * 25L) }
+            },
+            valueRange = 200f..600f,
+            steps = 15,
+            modifier = Modifier.semantics {
+                contentDescription = "Double-press window in milliseconds"
+                stateDescription = "${config.doublePressWindowMs} milliseconds"
+            },
+        )
+        Text("How long a single press waits after release for another press.", style = MaterialTheme.typography.bodySmall)
+        Text("Press and hold: ${config.holdMs} ms")
+        Slider(
+            value = config.holdMs.toFloat(),
+            onValueChange = { value ->
+                SnapEngine.store.update { it.copy(holdMs = (value / 25).roundToInt() * 25L) }
+            },
+            valueRange = 300f..1200f,
+            steps = 35,
+            modifier = Modifier.semantics {
+                contentDescription = "Hold time in milliseconds"
+                stateDescription = "${config.holdMs} milliseconds"
+            },
+        )
+        Text("How long to keep the key down for a hold.", style = MaterialTheme.typography.bodySmall)
+    }
 }
 
 @Composable

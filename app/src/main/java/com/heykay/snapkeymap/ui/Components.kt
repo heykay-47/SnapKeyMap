@@ -10,13 +10,20 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -68,6 +75,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.heykay.snapkeymap.DeviceAction
@@ -199,6 +207,82 @@ fun NoteCard(
                 }
             }
         }
+    }
+}
+
+class DialogAction(val label: String, val onClick: () -> Unit)
+
+/**
+ * The app's one dialog shape: at most two text buttons, [dismiss] before [confirm].
+ * [body] and [content] share one scrolling column, so the title and buttons stay pinned.
+ */
+@Composable
+fun SnapDialog(
+    onDismissRequest: () -> Unit,
+    confirm: DialogAction,
+    dismiss: DialogAction? = null,
+    confirmEnabled: Boolean = true,
+    title: String? = null,
+    icon: ImageVector? = null,
+    body: String? = null,
+    content: (@Composable ColumnScope.() -> Unit)? = null,
+) {
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        confirmButton = { TextButton(onClick = confirm.onClick, enabled = confirmEnabled) { Text(confirm.label) } },
+        dismissButton = if (dismiss == null) null else { { TextButton(onClick = dismiss.onClick) { Text(dismiss.label) } } },
+        icon = if (icon == null) null else { { Icon(icon, contentDescription = null) } },
+        title = if (title == null) null else { { Text(title) } },
+        text = dialogText(body, content),
+    )
+}
+
+/**
+ * [SnapDialog] with its [actions] stacked top to bottom above [dismiss]. Only for the Play Store fee
+ * pop-up, whose two support links can't share one confirm button.
+ */
+@Composable
+fun SnapStackedDialog(
+    onDismissRequest: () -> Unit,
+    title: String,
+    body: String,
+    actions: List<DialogAction>,
+    dismiss: DialogAction,
+) {
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        confirmButton = {
+            Column(horizontalAlignment = Alignment.End) {
+                (actions + dismiss).forEach { TextButton(onClick = it.onClick) { Text(it.label) } }
+            }
+        },
+        title = { Text(title) },
+        text = dialogText(body, null),
+    )
+}
+
+private fun dialogText(body: String?, content: (@Composable ColumnScope.() -> Unit)?): (@Composable () -> Unit)? =
+    if (body == null && content == null) null else {
+        {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (body != null) Text(body)
+                if (content != null) content()
+            }
+        }
+    }
+
+/** A "Don't ask again" checkbox whose label toggles it too. */
+@Composable
+fun DontAskAgainCheckbox(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth()
+            .toggleable(value = checked, onValueChange = onCheckedChange, role = Role.Checkbox)
+            .minimumInteractiveComponentSize(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null)
+        Text("Don't ask again")
     }
 }
 
