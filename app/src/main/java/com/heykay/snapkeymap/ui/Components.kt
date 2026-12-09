@@ -89,14 +89,17 @@ import com.heykay.snapkeymap.SnapAction
 @Composable
 fun SnapScaffold(
     title: String,
+    modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     titleLeadingContent: (@Composable () -> Unit)? = null,
+    bottomBar: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        bottomBar = bottomBar,
         topBar = {
             TopAppBar(
                 title = {
@@ -177,6 +180,16 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
         modifier = modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() },
+    )
+}
+
+/** The card that groups settings rows and content blocks, in one tone on every screen. */
+@Composable
+fun SettingsCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        content = content,
     )
 }
 

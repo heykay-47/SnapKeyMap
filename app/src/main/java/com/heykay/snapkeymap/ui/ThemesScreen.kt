@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -17,13 +16,10 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -49,7 +45,7 @@ fun ThemesScreen(onDone: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SectionHeader("Mode")
-            ThemeCard {
+            SettingsCard(Modifier.selectableGroup()) {
                 ThemeMode.entries.forEachIndexed { index, mode ->
                     if (index > 0) HorizontalDivider()
                     ListItem(
@@ -66,7 +62,7 @@ fun ThemesScreen(onDone: () -> Unit) {
                 }
             }
             SectionHeader("Colours")
-            ThemeCard {
+            SettingsCard(Modifier.selectableGroup()) {
                 availableThemeColors.forEachIndexed { index, colors ->
                     if (index > 0) HorizontalDivider()
                     val scheme = themeColorScheme(colors, dark, config.pureBlack)
@@ -93,7 +89,7 @@ fun ThemesScreen(onDone: () -> Unit) {
                 }
             }
             SectionHeader("Dark mode")
-            ThemeCard {
+            SettingsCard {
                 ListItem(
                     modifier = Modifier.toggleable(
                         value = config.pureBlack,
@@ -110,15 +106,5 @@ fun ThemesScreen(onDone: () -> Unit) {
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun ThemeCard(content: @Composable () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
-        Column(Modifier.selectableGroup()) { content() }
     }
 }

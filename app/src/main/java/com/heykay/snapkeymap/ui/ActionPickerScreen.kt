@@ -12,6 +12,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,6 +53,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
@@ -168,7 +172,9 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
                         icon = { VectorIcon(actionIcon(current)) },
                         title = "Current",
                         subtitle = current.label,
+                        subtitleDescription = current.spokenLabel,
                         selected = true,
+                        role = Role.Button,
                     ) { onDone() }
                 }
             }
@@ -201,7 +207,9 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
                             icon = { VectorIcon(actionIcon(SnapAction.Ringer(RingerMode.entries.toList()))) },
                             title = "Ringer mode",
                             subtitle = (current as? SnapAction.Ringer)?.label ?: "Choose which modes to cycle through",
+                            subtitleDescription = (current as? SnapAction.Ringer)?.spokenLabel,
                             selected = current is SnapAction.Ringer,
+                            role = Role.Button,
                         ) { showRingerDialog = true }
                     }
                     items(actions, key = { "device:" + it.name }) { device ->
@@ -226,6 +234,7 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
                         title = "Call a contact…",
                         subtitle = (current as? SnapAction.CallContact)?.label ?: "Open the dialer with their number filled in",
                         selected = current is SnapAction.CallContact,
+                        role = Role.Button,
                     ) {
                         try {
                             contactResult.launch(Intent(Intent.ACTION_PICK, Phone.CONTENT_URI))
@@ -243,6 +252,7 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
                         subtitle = (current as? SnapAction.OpenLink)?.url
                             ?: "A website, or a deep link like a WhatsApp chat or Spotify playlist",
                         selected = current is SnapAction.OpenLink,
+                        role = Role.Button,
                     ) { showLinkDialog = true }
                 }
                 if (showShortcut) item {
@@ -252,6 +262,8 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
                         subtitle = (current as? SnapAction.OpenShortcut)?.name
                             ?: "Direct dial, a Tasker task, directions home, and more",
                         selected = current is SnapAction.OpenShortcut,
+                        role = Role.Button,
+                        expanded = showShortcuts,
                     ) { showShortcuts = !showShortcuts }
                 }
                 if (showShortcut && showShortcuts) {
@@ -272,6 +284,7 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
                                 icon = { AppIcon(entry.component) },
                                 title = entry.label,
                                 selected = false,
+                                role = Role.Button,
                                 indent = true,
                             ) {
                                 try {
@@ -342,21 +355,42 @@ private fun PickRow(
     title: String,
     selected: Boolean,
     subtitle: String? = null,
+    subtitleDescription: String? = null,
+    role: Role = Role.RadioButton,
+    expanded: Boolean? = null,
     indent: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val interaction = if (role == Role.RadioButton) {
+        Modifier.selectable(selected = selected, role = role, onClick = onClick)
+    } else {
+        // A row that opens something else isn't a choice itself, but still says whether it's in use.
+        Modifier.clickable(role = role, onClick = onClick).semantics {
+            val states = listOfNotNull(
+                "Selected".takeIf { selected },
+                expanded?.let { if (it) "Expanded" else "Collapsed" },
+            )
+            if (states.isNotEmpty()) stateDescription = states.joinToString(", ")
+        }
+    }
     ListItem(
-        modifier = Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(start = if (indent) 40.dp else 0.dp),
+        modifier = interaction.padding(start = if (indent) 40.dp else 0.dp),
         leadingContent = icon,
         headlineContent = { Text(title) },
         supportingContent = if (subtitle != null) {
-            { Text(subtitle, maxLines = 2) }
+            {
+                Text(
+                    subtitle,
+                    maxLines = 2,
+                    modifier = if (subtitleDescription == null) Modifier
+                    else Modifier.semantics { contentDescription = subtitleDescription },
+                )
+            }
         } else {
             null
         },
         trailingContent = if (selected) {
-            { Icon(Icons.Rounded.Check, contentDescription = "Selected", tint = MaterialTheme.colorScheme.primary) }
+            { Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
         } else {
             null
         },

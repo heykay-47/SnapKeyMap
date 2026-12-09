@@ -18,6 +18,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -53,7 +56,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.heykay.snapkeymap.RingerMode
@@ -126,7 +131,7 @@ private fun PresetList(
     onNew: () -> Unit,
 ) {
     SheetTitle("Ringer mode", "Each press moves to the next mode, then starts over.")
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         presets.forEach { modes ->
             PresetCard(modes, selected = modes == selected, onClick = { onPick(modes) }, onEdit = { onEdit(modes) })
         }
@@ -144,27 +149,34 @@ private fun PresetCard(modes: List<RingerMode>, selected: Boolean, onClick: () -
     SelectableCard(selected = selected, onClick = onClick) {
         ModeSequence(modes, Modifier.weight(1f))
         if (selected) {
-            Icon(Icons.Rounded.CheckCircle, contentDescription = "Selected", tint = colors.primary)
+            Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = colors.primary)
         }
         IconButton(onClick = onEdit) {
-            Icon(Icons.Rounded.Edit, contentDescription = "Edit ${SnapAction.Ringer(modes).label}")
+            Icon(Icons.Rounded.Edit, contentDescription = "Edit ${SnapAction.Ringer(modes).spokenLabel}")
         }
     }
 }
 
+/** A card that is one choice in a group. [role] is [Role.RadioButton] for one-of-many, [Role.Checkbox] for on/off. */
 @Composable
 internal fun SelectableCard(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    role: Role = Role.RadioButton,
     contentPadding: PaddingValues = PaddingValues(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 4.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(16.dp)
+    val selection = if (role == Role.Checkbox) {
+        Modifier.toggleable(value = selected, role = role, onValueChange = { onClick() })
+    } else {
+        Modifier.selectable(selected = selected, role = role, onClick = onClick)
+    }
     Card(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        modifier = modifier.fillMaxWidth().clip(shape).then(selection),
+        shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = if (selected) colors.secondaryContainer else colors.surfaceContainerHighest,
         ),
@@ -258,8 +270,8 @@ private fun PresetEditor(
 }
 
 @Composable
-internal fun SheetTitle(title: String, subtitle: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+internal fun SheetTitle(title: String, subtitle: String, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, style = MaterialTheme.typography.titleLarge)
         Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

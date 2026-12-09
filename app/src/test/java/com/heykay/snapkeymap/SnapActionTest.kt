@@ -76,6 +76,14 @@ class SnapActionTest {
     }
 
     @Test
+    fun spokenLabelsReadRingerArrowsAsThen() {
+        assertEquals("Ring, then Silent, then Vibrate", SnapAction.Ringer(
+            listOf(RingerMode.RING, RingerMode.SILENT, RingerMode.VIBRATE),
+        ).spokenLabel)
+        assertEquals("Open Maps", SnapAction.OpenApp("com.example.maps", "Maps").spokenLabel)
+    }
+
+    @Test
     fun invalidSavedCyclesAreRejected() {
         listOf("[]", "[\"RING\"]", "[\"RING\",\"RING\"]", "[\"RING\",\"UNKNOWN\"]").forEach { modes ->
             assertNull(SnapAction.fromJson("""{"type":"ringer","modes":$modes}"""))

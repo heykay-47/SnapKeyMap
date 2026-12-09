@@ -319,10 +319,7 @@ fun HomeScreen(
             }
             item { SectionHeader("What the Snap Key does") }
             item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                ) {
+                SettingsCard {
                     Gesture.entries.forEachIndexed { index, gesture ->
                         if (index > 0) HorizontalDivider()
                         GestureRow(
@@ -359,10 +356,7 @@ fun HomeScreen(
             }
 
             item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                ) {
+                SettingsCard {
                     ListItem(
                         modifier = Modifier.clickable { showTiming = true },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -408,10 +402,7 @@ fun HomeScreen(
             }
             item { SectionHeader("Backup") }
             item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                ) {
+                SettingsCard {
                     ListItem(
                         modifier = Modifier.clickable { showBackupWarning = true },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -794,7 +785,14 @@ internal fun GestureRow(
             if (available) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Icon(actionIcon(action), contentDescription = null, modifier = Modifier.size(16.dp))
-                    Text(if (missingApp) "App not installed" else action.label, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        if (missingApp) "App not installed" else action.label,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics {
+                            contentDescription = if (missingApp) "App not installed" else action.spokenLabel
+                        },
+                    )
                 }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -79,6 +79,10 @@ sealed interface SnapAction {
             is Ringer -> modes.joinToString(" → ") { it.label }
         }
 
+    /** [label] for TalkBack, which reads "→" aloud as "right arrow". */
+    val spokenLabel: String
+        get() = if (this is Ringer) modes.joinToString(", then ") { it.label } else label
+
     fun toJson(): String {
         val json = JSONObject()
         when (this) {

@@ -31,11 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -113,11 +110,8 @@ internal fun PausedAppsSheet(onDismiss: () -> Unit) {
                                 } else it.pausedApps + entry.packageName)
                             }
                         },
-                        modifier = Modifier.semantics {
-                            role = Role.Checkbox
-                            stateDescription = if (selected) "Paused" else "Not paused"
-                            toggleableState = ToggleableState(selected)
-                        },
+                        modifier = Modifier.semantics { stateDescription = if (selected) "Paused" else "Not paused" },
+                        role = Role.Checkbox,
                         contentPadding = PaddingValues(16.dp),
                     ) {
                         AppIcon(entry.component)

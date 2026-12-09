@@ -8,9 +8,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -19,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -229,8 +233,9 @@ private fun AdbLogAccessInstructions() {
                 "Open a terminal (Command Prompt on Windows) in the unzipped platform-tools folder.",
         ) {
             OutlinedButton(onClick = { context.shareText(PLATFORM_TOOLS_URL) }) {
-                Icon(Icons.Rounded.Share, contentDescription = null)
-                Text("  Send the link to my computer")
+                Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                Text("Send the link to my computer")
             }
         }
         GuideStep(
@@ -251,12 +256,14 @@ private fun AdbLogAccessInstructions() {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = { context.copyText(command) }) {
-                    Icon(Icons.Rounded.ContentCopy, contentDescription = null)
-                    Text("  Copy")
+                    Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                    Text("Copy")
                 }
                 TextButton(onClick = { context.shareText(command) }) {
-                    Icon(Icons.Rounded.Share, contentDescription = null)
-                    Text("  Share")
+                    Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                    Text("Share")
                 }
             }
         }
