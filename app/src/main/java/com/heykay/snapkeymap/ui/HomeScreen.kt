@@ -68,6 +68,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
@@ -96,6 +97,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.net.toUri
 import com.heykay.snapkeymap.Gesture
 import com.heykay.snapkeymap.ActionRunner
 import com.heykay.snapkeymap.Config
@@ -161,6 +163,7 @@ fun HomeScreen(
     var showUnlockHint by rememberSaveable { mutableStateOf(false) }
     var showBackupWarning by rememberSaveable { mutableStateOf(false) }
     var pendingRestore by remember { mutableStateOf<SettingsBackup?>(null) }
+    var showPlayFeeAsk by rememberSaveable { mutableStateOf(!config.playFeeAskSeen) }
     val scope = rememberCoroutineScope()
     val backupFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -519,6 +522,36 @@ fun HomeScreen(
         SnapEngine.store.update { it.copy(unlockHintShown = true) }
         showUnlockHint = false
     })
+    if (showPlayFeeAsk) {
+        LaunchedEffect(Unit) { SnapEngine.store.update { it.copy(playFeeAskSeen = true) } }
+        PlayFeeDialog(onDismiss = { showPlayFeeAsk = false })
+    }
+}
+
+@Composable
+private fun PlayFeeDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val teaUrl = stringResource(R.string.buy_me_a_tea_url)
+    val sponsorsUrl = stringResource(R.string.github_sponsors_url)
+    fun open(url: String) {
+        context.openSafely(Intent(Intent.ACTION_VIEW, url.toUri()))
+        onDismiss()
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Help bring SnapKey Map to the Play Store") },
+        text = {
+            Text("Google charges a one-time \$25 fee to publish an app on the Play Store. " +
+                "If SnapKey Map is useful to you, any amount helps cover it. " +
+                "The app stays free and open source either way.")
+        },
+        // The dialog wraps these buttons onto new rows when they don't fit in one.
+        confirmButton = {
+            TextButton(onClick = { open(teaUrl) }) { Text(stringResource(R.string.buy_me_a_tea)) }
+            TextButton(onClick = { open(sponsorsUrl) }) { Text(stringResource(R.string.github_sponsors)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Not now") } },
+    )
 }
 
 @Composable

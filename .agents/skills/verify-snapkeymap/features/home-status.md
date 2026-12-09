@@ -36,3 +36,4 @@ Preconditions:
 - The card updates every second, so the "Ns ago" text changes between dumps. Match it with `--contains "Last: press"`.
 - The user leaves the app off between tests. `Turned off` at the start isn't a bug.
 - `Paused` after a reboot is expected without Shizuku: Android asks for log access only while the app is in front.
+- After an update, Home shows the `Help bring SnapKey Map to the Play Store` dialog once. Tap `Not now` to close it; it does not come back.
