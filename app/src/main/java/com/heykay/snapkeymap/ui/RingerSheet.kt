@@ -28,7 +28,6 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Vibration
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -213,15 +212,10 @@ private fun PresetEditor(
                 color = colors.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { showWhy = true }) { Text("Why?") }
+            TextButton(onClick = { showWhy = !showWhy }) { Text(if (showWhy) "Hide" else "Why?") }
         }
         if (showWhy) {
-            AlertDialog(
-                onDismissRequest = { showWhy = false },
-                title = { Text("Why does Silent turn on Do Not Disturb?") },
-                text = { Text(SILENT_DND_EXPLANATION) },
-                confirmButton = { TextButton(onClick = { showWhy = false }) { Text("OK") } },
-            )
+            Text(SILENT_DND_EXPLANATION, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         }
     }
     Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerHighest, modifier = Modifier.fillMaxWidth()) {
