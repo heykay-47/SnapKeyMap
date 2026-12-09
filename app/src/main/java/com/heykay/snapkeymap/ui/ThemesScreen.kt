@@ -74,6 +74,11 @@ fun ThemesScreen(onDone: () -> Unit) {
                         ),
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         headlineContent = { Text(colors.label) },
+                        supportingContent = if (colors == ThemeColors.WALLPAPER) {
+                            { Text("Follows your phone's system colours") }
+                        } else {
+                            null
+                        },
                         leadingContent = {
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 listOf(scheme.primary, scheme.secondaryContainer, scheme.surface).forEach {

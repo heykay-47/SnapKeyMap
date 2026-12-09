@@ -9,7 +9,7 @@ Home lets the user tune how gestures are told apart, choose whether confirmation
 - `pause-in-apps`: the `Pause in apps` row opens a sheet of launcher apps to tick, with `Clear all`.
 - `dnd-access`: the `Do Not Disturb access` row opens `Allow Do Not Disturb access?` with `Not now` (`Done` once access is granted) and one confirm: `Allow with Shizuku` when Shizuku is available and hasn't failed, otherwise `Open settings`. With access already granted it shows `Do Not Disturb access granted.` and stays open. If access is granted while it's open, it closes by itself. Granting access changes phone settings, so ask before you tap a confirm.
 - `unlocked-only`: each gesture row's lock, `Only when unlocked`, marked `checked` when on. The first time it's turned on, an `Only when unlocked` dialog with `OK` appears.
-- `theme`: the `Theme` toolbar icon opens the `Themes` screen. `Mode` has `System default`, `Light` and `Dark`. `Colours` has `Wallpaper` (Android 12 and later only), `Blue`, `Green`, `Amber` and `Monochrome`, each with three colour dots. `Pure black (AMOLED)` is a switch that is disabled, with `Only applies in dark mode.`, when the resolved mode is light. Every choice applies at once.
+- `theme`: the `Theme` toolbar icon opens the `Themes` screen. `Mode` has `System default`, `Light` and `Dark`. `Colours` has `Wallpaper` (Android 12 and later only, with `Follows your phone's system colours`), `Blue`, `Green`, `Amber` and `Monochrome`, each with three colour dots. `Pure black (AMOLED)` is a switch that is disabled, with `Only applies in dark mode.`, when the resolved mode is light. Every choice applies at once.
 
 ## How to get to it (user POV)
 
@@ -34,6 +34,7 @@ Preconditions:
 
 ## Gotchas
 
+- `Wallpaper` shows the system's Material You palette, not the wallpaper itself. ColorOS can keep an old palette after a new wallpaper, especially a live one, so the app stays blue. Before calling it an app bug, read `adb shell settings get secure theme_customization_overlay_packages` (the `system_palette` seed and `color_source`) and `adb shell cmd overlay lookup android android:color/system_accent1_500` (the colour every app gets). If those are blue, the app is right.
 - Slider positions come from the slider's bounds, which shift when the dialog scrolls. Read the bounds from a fresh `sk ui` before every swipe.
 - Values outside the range are clamped (200–600 and 300–1200), so a long swipe lands on the end of the range.
 - A swipe moves the thumb to its start point first, so start on the thumb: x = left + (value − min) / (max − min) × width. A swipe that starts elsewhere jumps the value before it drags.
