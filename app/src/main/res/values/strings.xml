@@ -17,6 +17,7 @@
     <string name="support_description">SnapKey Map is free and open source. If it helps you, you can support its development.</string>
     <string name="buy_me_a_tea">Buy Me a Tea</string>
     <string name="github_sponsors">Sponsor on GitHub</string>
+    <string name="telegram_group">Telegram support group</string>
     <string name="repository_url" translatable="false">https://github.com/heykay-47/SnapKeyMap</string>
     <string name="author_profile_url" translatable="false">https://github.com/heykay-47</string>
     <string name="buy_me_a_tea_url" translatable="false">https://buymeatea.in/heykay47</string>

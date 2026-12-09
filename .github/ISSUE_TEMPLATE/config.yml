@@ -1,0 +1,7 @@
+contact_links:
+  - name: Ask a question on Telegram
+    url: https://t.me/snapkeymap
+    about: Setup help and questions. Report bugs here on GitHub so they can be tracked.
+  - name: Support development
+    url: https://github.com/sponsors/heykay-47
+    about: SnapKey Map is free. GitHub Sponsors or Buy Me a Tea (https://buymeatea.in/heykay47) keeps it going.

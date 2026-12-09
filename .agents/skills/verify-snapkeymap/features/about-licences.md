@@ -5,7 +5,7 @@ About shows the app's name, version and author, links to the source code and to 
 ## Sub-features
 
 - `about-version`: About shows `Version <versionName> · By Krithik (heykay-47)`.
-- `about-links`: `Source code`, `Author’s GitHub`, `Buy Me a Tea` and `Sponsor on GitHub` open the browser.
+- `about-links`: `Source code`, `Author’s GitHub`, `Telegram support group`, `Buy Me a Tea` and `Sponsor on GitHub` open the browser or Telegram.
 - `licences-index`: `Open-source licences` lists the libraries, then `Complete attribution notices`, then `Licence texts`.
 - `licences-detail`: tapping a library shows its name, versions, `Project website`, `Read complete attribution notices` and the full licence text.
 

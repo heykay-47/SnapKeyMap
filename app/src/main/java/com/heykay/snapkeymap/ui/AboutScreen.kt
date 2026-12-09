@@ -63,6 +63,7 @@ fun AboutScreen(onDone: () -> Unit, onLicenses: () -> Unit) {
     val profileUrl = stringResource(R.string.author_profile_url)
     val teaUrl = stringResource(R.string.buy_me_a_tea_url)
     val sponsorsUrl = stringResource(R.string.github_sponsors_url)
+    val telegramUrl = stringResource(R.string.telegram_group_url)
 
     SnapScaffold(title = stringResource(R.string.about_title), onBack = onDone) { padding ->
         Column(
@@ -100,6 +101,9 @@ fun AboutScreen(onDone: () -> Unit, onLicenses: () -> Unit) {
                         LinkButton(stringResource(R.string.view_author_profile), Modifier.weight(1f)) {
                             context.openSafely(Intent(Intent.ACTION_VIEW, Uri.parse(profileUrl)))
                         }
+                    }
+                    LinkButton(stringResource(R.string.telegram_group), Modifier.fillMaxWidth()) {
+                        context.openSafely(Intent(Intent.ACTION_VIEW, Uri.parse(telegramUrl)))
                     }
                 }
             }
