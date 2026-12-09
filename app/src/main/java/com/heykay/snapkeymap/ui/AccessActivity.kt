@@ -25,7 +25,7 @@ class AccessActivity : ComponentActivity() {
         }
         setContent {
             val config by SnapEngine.store.config.collectAsStateWithLifecycle()
-            SnapTheme(config.theme) {
+            SnapTheme(config) {
                 if (need == AccessNeed.DO_NOT_DISTURB) DndAccessDialog(
                     onDone = ::finish,
                     onDontAskAgain = {
