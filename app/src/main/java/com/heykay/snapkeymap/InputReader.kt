@@ -36,8 +36,10 @@ internal class InputReader(
 
     @Synchronized
     fun start() {
-        if (session?.active == true || !canUseShizuku()) return
-        if (session != null) onLive(false)
+        val previous = session
+        if (previous?.active == true || !canUseShizuku()) return
+        // Report a dead session once. If its own report already ran, a second one would double the retry delay again.
+        if (previous != null && !previous.lossReported) onLive(false)
         val next = Session()
         session = next
         worker.execute { next.run() }
@@ -52,6 +54,9 @@ internal class InputReader(
 
     private inner class Session {
         @Volatile var active = true
+            private set
+        /** Set on the main thread when this session's end reached [onLive]. */
+        var lossReported = false
             private set
         private val stream = ShizukuLogStream(context, ShizukuLogService.INPUT)
 
@@ -87,7 +92,12 @@ internal class InputReader(
                 stream.close()
                 val endedOnItsOwn = active
                 active = false
-                if (endedOnItsOwn) dispatch { if (session === this) onLive(false) }
+                if (endedOnItsOwn) dispatch {
+                    if (session === this) {
+                        lossReported = true
+                        onLive(false)
+                    }
+                }
             }
         }
     }
