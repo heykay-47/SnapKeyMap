@@ -5,15 +5,15 @@ SnapKey Map maps the Oppo Find X9's Snap Key to apps and actions. These terms ar
 ## The key and its gestures
 
 **Snap Key**:
-The programmable hardware key on the Oppo Find X9. Its own system action is set to None while SnapKey Map handles it.
-_Avoid_: Plus Key, quick key, shortcut button
+The programmable hardware key on the Oppo Find X9. Its own system action is set to None while SnapKey Map handles it. OnePlus calls the same kind of key the **Plus Key**. Say Plus Key only when talking about OnePlus phones.
+_Avoid_: quick key, shortcut button
 
 **Gesture**:
 One of four ways to use the **Snap Key**: Press, Double press, Press & hold, and Tap, then hold. Each gesture has at most one **Action**.
 _Avoid_: Trigger, click type
 
 **Learned key**:
-The key code SnapKey Map recognises as the **Snap Key**, saved after **Teaching**.
+The key event or system log line that SnapKey Map recognises as the **Snap Key**, saved after **Teaching**.
 _Avoid_: Taught key, key binding
 
 **Teaching**:
