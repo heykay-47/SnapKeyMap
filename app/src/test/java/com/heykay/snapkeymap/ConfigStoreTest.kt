@@ -1,0 +1,83 @@
+package com.heykay.snapkeymap
+
+import com.heykay.snapkeymap.ui.HomeDialog
+import com.heykay.snapkeymap.ui.homeDialogs
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ConfigStoreTest {
+    @Test
+    fun themeAndAccessPromptChoicesSurviveAReload() {
+        val prefs = FakePreferences()
+        ConfigStore(prefs) { false }.update {
+            it.copy(
+                theme = ThemeMode.DARK,
+                themeColors = ThemeColors.AMBER,
+                pureBlack = true,
+                playFeeAskSeen = true,
+                dontAskAccess = setOf(AccessNeed.SERVICE),
+            )
+        }
+
+        val reloaded = ConfigStore(prefs) { false }.config.value
+
+        assertEquals(ThemeMode.DARK, reloaded.theme)
+        assertEquals(ThemeColors.AMBER, reloaded.themeColors)
+        assertTrue(reloaded.pureBlack)
+        assertTrue(reloaded.playFeeAskSeen)
+        assertEquals(setOf(AccessNeed.SERVICE), reloaded.dontAskAccess)
+    }
+
+    @Test
+    fun turningThemeAndAccessPromptChoicesOffAlsoSurvivesAReload() {
+        val prefs = FakePreferences(mapOf(
+            "setup_complete" to true,
+            "theme_colors" to "GREEN",
+            "pure_black" to true,
+            "play_fee_ask_seen" to true,
+            "dont_ask_access" to setOf("SERVICE", "DO_NOT_DISTURB"),
+        ))
+        ConfigStore(prefs) { false }.update {
+            it.copy(themeColors = ThemeColors.WALLPAPER, pureBlack = false, dontAskAccess = emptySet())
+        }
+
+        val reloaded = ConfigStore(prefs) { false }.config.value
+
+        assertEquals(ThemeColors.WALLPAPER, reloaded.themeColors)
+        assertFalse(reloaded.pureBlack)
+        assertTrue(reloaded.playFeeAskSeen)
+        assertEquals(emptySet<AccessNeed>(), reloaded.dontAskAccess)
+    }
+
+    @Test
+    fun unknownStoredThemeColoursAndAccessNamesLoadAsDefaults() {
+        val prefs = FakePreferences(mapOf(
+            "setup_complete" to true,
+            "theme_colors" to "PURPLE",
+            "dont_ask_access" to setOf("SERVICE", "CAMERA"),
+        ))
+
+        val loaded = ConfigStore(prefs) { false }.config.value
+
+        assertEquals(ThemeColors.WALLPAPER, loaded.themeColors)
+        assertEquals(setOf(AccessNeed.SERVICE), loaded.dontAskAccess)
+    }
+
+    @Test
+    fun freshInstallHasNoWhatsNewButAnUpgradeFromAnOlderVersionDoes() {
+        val fresh = ConfigStore(FakePreferences(emptyMap()), installedVersionCode = 10200) { false }.config.value
+        assertEquals(emptyList<HomeDialog>(), homeDialogs(fresh.copy(playFeeAskSeen = true), 10200, hasNotes = true))
+
+        val upgraded = ConfigStore(FakePreferences(), installedVersionCode = 10200) { false }.config.value
+        assertEquals(listOf(HomeDialog.WHATS_NEW), homeDialogs(upgraded.copy(playFeeAskSeen = true), 10200, hasNotes = true))
+    }
+
+    @Test
+    fun seenVersionSurvivesReload() {
+        val prefs = FakePreferences()
+        ConfigStore(prefs, installedVersionCode = 10300) { false }.update { it.copy(whatsNewSeenVersionCode = 10300) }
+        assertEquals(10300, ConfigStore(prefs, installedVersionCode = 10300) { false }.config.value.whatsNewSeenVersionCode)
+    }
+}
