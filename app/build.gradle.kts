@@ -71,6 +71,31 @@ android.defaultConfig.let { config ->
     }
 }
 
+abstract class WhatsNewAsset : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val changelog: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val dir = outputDir.get().asFile
+        dir.deleteRecursively()
+        dir.mkdirs()
+        changelog.files.filter { it.isFile }.forEach { it.copyTo(dir.resolve("whats_new.txt")) }
+    }
+}
+
+// A version without a changelog builds fine and shows no What's new.
+androidComponents.onVariants { variant ->
+    val task = tasks.register<WhatsNewAsset>("${variant.name}WhatsNewAsset") {
+        changelog.from(rootProject.file("fastlane/metadata/android/en-US/changelogs/${android.defaultConfig.versionCode}.txt"))
+    }
+    variant.sources.assets?.addGeneratedSourceDirectory(task, WhatsNewAsset::outputDir)
+}
+
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2025.10.01"))
     implementation("androidx.core:core-ktx:1.17.0")

@@ -1,6 +1,8 @@
 package com.heykay.snapkeymap
 
 import android.content.SharedPreferences
+import com.heykay.snapkeymap.ui.HomeDialog
+import com.heykay.snapkeymap.ui.homeDialogs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -99,6 +101,22 @@ class ConfigStoreTeachingTest {
         assertEquals(0, prefs.commits)
     }
 
+    @Test
+    fun freshInstallHasNoWhatsNewButAnUpgradeFromAnOlderVersionDoes() {
+        val fresh = ConfigStore(FakePreferences(emptyMap()), installedVersionCode = 10200) { false }.config.value
+        assertEquals(emptyList<HomeDialog>(), homeDialogs(fresh.copy(playFeeAskSeen = true), 10200, hasNotes = true))
+
+        val upgraded = ConfigStore(FakePreferences(), installedVersionCode = 10200) { false }.config.value
+        assertEquals(listOf(HomeDialog.WHATS_NEW), homeDialogs(upgraded.copy(playFeeAskSeen = true), 10200, hasNotes = true))
+    }
+
+    @Test
+    fun seenVersionSurvivesReload() {
+        val prefs = FakePreferences()
+        ConfigStore(prefs, installedVersionCode = 10300) { false }.update { it.copy(whatsNewSeenVersionCode = 10300) }
+        assertEquals(10300, ConfigStore(prefs, installedVersionCode = 10300) { false }.config.value.whatsNewSeenVersionCode)
+    }
+
     private fun readySession() = TeachingSession(TeachingAccess(true, false, false)).apply {
         listOf(7000L, 11000L, 15000L, 18200L).forEach {
             observe(KeySample.Accessibility(142, 88, true), it)
@@ -113,12 +131,14 @@ class ConfigStoreTeachingTest {
 
     private enum class Outcome { TRUE, FALSE, THROW }
 
-    private class FakePreferences : SharedPreferences {
-        private val memory = mutableMapOf<String, Any>(
+    private class FakePreferences(
+        initial: Map<String, Any> = mapOf(
             "setup_complete" to true, "key_code" to 141, "scan_code" to 87, "theme" to "LIGHT",
             "other_boolean" to false, "other_int" to 12, "other_long" to 13L,
             "other_float" to 1.5f, "other_string" to "retained", "other_set" to setOf("retained"),
-        )
+        ),
+    ) : SharedPreferences {
+        private val memory = initial.toMutableMap()
         var disk: Map<String, Any> = memory.toMap()
             private set
         val outcomes = ArrayDeque<Outcome>()

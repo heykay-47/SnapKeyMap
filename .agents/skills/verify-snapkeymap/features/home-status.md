@@ -37,3 +37,4 @@ Preconditions:
 - The user leaves the app off between tests. `Turned off` at the start isn't a bug.
 - `Paused` after a reboot is expected without Shizuku: Android asks for log access only while the app is in front.
 - After an update, Home shows the `Help bring SnapKey Map to the Play Store` dialog once. Its buttons are stacked, top to bottom: `Buy Me a Tea`, `Sponsor on GitHub`, `Not now`. Tap `Not now` to close it; it does not come back.
+- After an update that has release notes, Home shows `What's new in <version>` once, after the Play Store dialog if both are due. Tap `OK` to close it; a fresh install never shows it.

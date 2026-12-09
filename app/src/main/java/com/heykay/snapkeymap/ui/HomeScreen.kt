@@ -163,7 +163,14 @@ fun HomeScreen(
     var showUnlockHint by rememberSaveable { mutableStateOf(false) }
     var showBackupWarning by rememberSaveable { mutableStateOf(false) }
     var pendingRestore by remember { mutableStateOf<SettingsBackup?>(null) }
-    var showPlayFeeAsk by rememberSaveable { mutableStateOf(!config.playFeeAskSeen) }
+    val installed = remember { context.packageManager.getPackageInfo(context.packageName, 0) }
+    val whatsNew = remember {
+        runCatching { context.assets.open("whats_new.txt").bufferedReader().use { it.readText().trim() } }
+            .getOrNull()?.takeIf { it.isNotEmpty() }
+    }
+    var dialogs by rememberSaveable {
+        mutableStateOf(homeDialogs(config, installed.longVersionCode.toInt(), whatsNew != null))
+    }
     val scope = rememberCoroutineScope()
     val backupFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -522,10 +529,38 @@ fun HomeScreen(
         SnapEngine.store.update { it.copy(unlockHintShown = true) }
         showUnlockHint = false
     })
-    if (showPlayFeeAsk) {
-        LaunchedEffect(Unit) { SnapEngine.store.update { it.copy(playFeeAskSeen = true) } }
-        PlayFeeDialog(onDismiss = { showPlayFeeAsk = false })
+    when (dialogs.firstOrNull()) {
+        HomeDialog.PLAY_FEE -> {
+            LaunchedEffect(Unit) { SnapEngine.store.update { it.copy(playFeeAskSeen = true) } }
+            PlayFeeDialog(onDismiss = { dialogs = dialogs.drop(1) })
+        }
+        HomeDialog.WHATS_NEW -> {
+            LaunchedEffect(Unit) {
+                SnapEngine.store.update { it.copy(whatsNewSeenVersionCode = installed.longVersionCode.toInt()) }
+            }
+            WhatsNewDialog(
+                versionName = installed.versionName.orEmpty(),
+                notes = whatsNew.orEmpty(),
+                onDismiss = { dialogs = dialogs.drop(1) },
+                onGetUpdates = {
+                    dialogs = dialogs.drop(1)
+                    onAbout()
+                },
+            )
+        }
+        null -> Unit
     }
+}
+
+@Composable
+private fun WhatsNewDialog(versionName: String, notes: String, onDismiss: () -> Unit, onGetUpdates: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("What's new in $versionName") },
+        text = { Text(notes, modifier = Modifier.verticalScroll(rememberScrollState())) },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } },
+        dismissButton = { TextButton(onClick = onGetUpdates) { Text("Get updates") } },
+    )
 }
 
 @Composable

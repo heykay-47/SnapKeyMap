@@ -163,7 +163,7 @@ class SettingsBackupTest {
         val json = json()
         assertTrue(json.getJSONObject("actions").get("SINGLE") is JSONObject)
         assertTrue(json.get("ringerPresets") is JSONArray)
-        listOf("enabled", "setupComplete", "introSeen", "grantMethod", "setupSkipped", "unlockHintShown", "playFeeAskSeen").forEach {
+        listOf("enabled", "setupComplete", "introSeen", "grantMethod", "setupSkipped", "unlockHintShown", "playFeeAskSeen", "whatsNewSeenVersionCode").forEach {
             assertFalse("Backup must not contain $it", json.has(it))
             assertFalse("Key must not contain $it", json.getJSONObject("key").has(it))
         }
@@ -174,6 +174,12 @@ class SettingsBackupTest {
         val backup = parsed(backupToJson(source.copy(playFeeAskSeen = true)))
         assertFalse(backup.applyTo(Config(playFeeAskSeen = false)).playFeeAskSeen)
         assertTrue(backup.applyTo(Config(playFeeAskSeen = true)).playFeeAskSeen)
+    }
+
+    @Test
+    fun restoreKeepsThisPhonesWhatsNewState() {
+        val backup = parsed(backupToJson(source.copy(whatsNewSeenVersionCode = 10300)))
+        assertEquals(10200, backup.applyTo(Config(whatsNewSeenVersionCode = 10200)).whatsNewSeenVersionCode)
     }
 
     private fun json(): JSONObject = JSONObject(backupToJson(source))

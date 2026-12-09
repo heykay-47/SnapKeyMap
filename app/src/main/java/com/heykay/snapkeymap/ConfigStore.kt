@@ -37,6 +37,8 @@ data class Config(
     val introSeen: Boolean = false,
     /** Local to this phone, so backups leave it out. */
     val playFeeAskSeen: Boolean = false,
+    /** Local to this phone, so backups leave it out. */
+    val whatsNewSeenVersionCode: Int = 0,
     /** Null until the user confirms a method, so an interrupted first run starts with the choice. */
     val grantMethod: GrantMethod? = null,
     val setupSkipped: Set<SetupPage> = emptySet(),
@@ -79,10 +81,12 @@ internal fun Config.editRingerPreset(oldModes: List<RingerMode>, newModes: List<
 
 class ConfigStore internal constructor(
     private val prefs: SharedPreferences,
+    private val installedVersionCode: Int = 0,
     private val hasLogPermission: () -> Boolean,
 ) {
     constructor(context: Context) : this(
         context.getSharedPreferences("snapkey", Context.MODE_PRIVATE),
+        context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode.toInt(),
         { context.checkSelfPermission(Manifest.permission.READ_LOGS) == PackageManager.PERMISSION_GRANTED },
     )
 
@@ -169,6 +173,11 @@ class ConfigStore internal constructor(
                 keyCode >= 0 || prefs.getString("input_code", null) != null || tag != null || message != null ||
                 prefs.getString("log_key_code", null) != null),
             playFeeAskSeen = prefs.getBoolean("play_fee_ask_seen", false),
+            // A fresh install has nothing new to show. Older versions always persist setup_complete.
+            whatsNewSeenVersionCode = prefs.getInt(
+                "whats_new_seen_version_code",
+                if (prefs.contains("setup_complete")) 0 else installedVersionCode,
+            ),
             grantMethod = GrantMethod.entries.firstOrNull { it.name == prefs.getString("grant_method", null) },
             setupSkipped = setOf(SetupPage.BATTERY, SetupPage.NOTIFICATIONS).filter {
                 it.name in prefs.getStringSet("setup_skipped", emptySet()).orEmpty()
@@ -199,6 +208,7 @@ class ConfigStore internal constructor(
             putBoolean("setup_complete", config.setupComplete)
             putBoolean("intro_seen", config.introSeen)
             putBoolean("play_fee_ask_seen", config.playFeeAskSeen)
+            putInt("whats_new_seen_version_code", config.whatsNewSeenVersionCode)
             putString("grant_method", config.grantMethod?.name)
             putStringSet("setup_skipped", config.setupSkipped.map { it.name }.toSet())
             Gesture.entries.forEach { putString("action_${it.name}", config.action(it).toJson()) }
