@@ -8,7 +8,7 @@ Home lets the user tune how gestures are told apart, choose whether confirmation
 - `confirmations`: the `Show confirmations` row toggles pop-ups such as Vibrate or Do Not Disturb on. Errors always show.
 - `pause-in-apps`: the `Pause in apps` row opens a sheet of launcher apps to tick, with `Clear all`.
 - `dnd-access`: the `Do Not Disturb access` row opens `Allow Do Not Disturb access?` with `Not now` (`Done` once access is granted) and one confirm: `Allow with Shizuku` when Shizuku is available and hasn't failed, otherwise `Open settings`. With access already granted it shows `Do Not Disturb access granted.` and stays open. If access is granted while it's open, it closes by itself. Granting access changes phone settings, so ask before you tap a confirm.
-- `unlocked-only`: each gesture row's lock, `Only when unlocked, off` / `Only when unlocked, on`. The first time it's turned on, an `Only when unlocked` dialog with `OK` appears.
+- `unlocked-only`: each gesture row's lock, `Only when unlocked`, marked `checked` when on. The first time it's turned on, an `Only when unlocked` dialog with `OK` appears.
 - `theme`: the `Theme` toolbar icon opens the `Themes` screen. `Mode` has `System default`, `Light` and `Dark`. `Colours` has `Wallpaper` (Android 12 and later only), `Blue`, `Green`, `Amber` and `Monochrome`, each with three colour dots. `Pure black (AMOLED)` is a switch that is disabled, with `Only applies in dark mode.`, when the resolved mode is light. Every choice applies at once.
 
 ## How to get to it (user POV)
@@ -23,13 +23,13 @@ Preconditions:
 
 - Baseline from the README.
 - Record `Double <n> ms · Hold <n> ms`, the confirmations switch and the paused-apps summary from `sk scroll down` then `sk ui settings-before`.
-- Use a screenshot for the confirmations switch; its state is not exposed in this phone's XML. Scroll the status card offscreen before tapping settings or lock icons.
+- The `Show confirmations` row is a switch, so `sk ui` should mark it `checked` when on. Take a screenshot as well until a phone run confirms that. Scroll the status card offscreen before tapping settings or lock icons.
 - Record the theme mode, colours and pure black state, not just whether the screen is dark. The Themes screen's rows are radio buttons and a switch, so `sk ui` shows which is checked.
 
 - **Timing.** Run `sk tap Timing --expect "Double-press window"`, then `sk ui timing`. The dialog shows `Double-press window: <n> ms` and `Press and hold: <n> ms`, matching the row. Move a slider with `/mnt/c/platform-tools/adb.exe shell input swipe` across the slider bounds from `sk ui`, then confirm the label changed in 25 ms steps. Run `sk tap Done`, and check that the row's summary shows the new values. Restore by dragging back to the recorded values; use `Reset` only if they were 350 / 650.
 - **Show confirmations.** Run `sk tap "Show confirmations"`, then `sk shot confirmations`. The switch changes visually. Tap again and take a second screenshot to prove restoration.
 - **Pause in apps.** Run `sk tap "Pause in apps" --expect "Clear all"`, then `sk ui paused`. The sheet lists launcher apps. Close it with `sk back` without ticking anything, unless the journey needs a paused app.
-- **Only when unlocked.** Run `sk tap "Only when unlocked, off" --index 0`, then `sk ui lock`. If the first-use hint appears, ask before dismissing it; that hint state cannot be restored. Otherwise verify `Only when unlocked, on`, then toggle back to the recorded state.
+- **Only when unlocked.** Run `sk tap "Only when unlocked" --index 0`, then `sk ui lock`. If the first-use hint appears, ask before dismissing it; that hint state cannot be restored. Otherwise verify that the first `Only when unlocked` is `checked`, then toggle back to the recorded state.
 - **Theme.** Run `sk tap Theme --expect Themes`, then `sk ui themes`. Tap a mode or colour, take a `sk shot`, and check that the screen recolours without leaving the page. With `Dark` chosen, toggle `Pure black (AMOLED)` and compare screenshots: the background turns black and the cards stay dark grey. Tap the recorded choices again, then `sk back`.
 
 ## Gotchas

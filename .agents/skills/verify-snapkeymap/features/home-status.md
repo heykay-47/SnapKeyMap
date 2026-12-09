@@ -26,7 +26,7 @@ Preconditions:
 
 - **Read the status.** Run `sk doctor`, `sk launch` and `sk shot status`. Read the real title and body from the screenshot. A dump can show a false accessibility warning even when doctor reports the service on.
 - **Details.** If `sk tap Details` is blocked by the transient warning, ask the user to expand it. Then `sk ui details` names the log source and the last key press. Collapse it after the check.
-- **Master switch.** The switch has no label. Ask the user to flip it twice, or use the [Quick Settings tile](./quick-settings-tile.md). Capture the actual card with `sk shot` after each flip. With System logs, consent may need renewal; do not finish until the starting switch and listening state are restored.
+- **Master switch.** The switch is labelled `Use SnapKey Map` and is marked `checked` when on. Flip it twice with `sk tap "Use SnapKey Map"` or the [Quick Settings tile](./quick-settings-tile.md). Capture the actual card with `sk shot` after each flip. With System logs, consent may need renewal; do not finish until the starting switch and listening state are restored.
 - **Fix.** Only with the user's agreement: `sk tap Fix` leaves the app (accessibility settings or another screen). Check where it went with `sk ui --all`, then `sk back`.
 - **Live detection.** Ask the user for one Snap Key press, then run `sk shot pressed`. A working setup shows `Last: press` and a recent age. Check the assigned action's side effect with `sk state`, then undo that effect.
 

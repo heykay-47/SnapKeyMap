@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -88,6 +89,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.app.NotificationManagerCompat
@@ -371,9 +373,11 @@ fun HomeScreen(
                     )
                     HorizontalDivider()
                     ListItem(
-                        modifier = Modifier.clickable {
-                            SnapEngine.store.update { it.copy(showConfirmations = !it.showConfirmations) }
-                        },
+                        modifier = Modifier.toggleable(
+                            value = config.showConfirmations,
+                            role = Role.Switch,
+                            onValueChange = { on -> SnapEngine.store.update { it.copy(showConfirmations = on) } },
+                        ),
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         headlineContent = { Text("Show confirmations") },
                         supportingContent = { Text("Pop-ups such as Vibrate or Do Not Disturb on. Errors always show.") },
@@ -657,94 +661,108 @@ private fun StatusCard(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = if (ready) colors.primaryContainer else colors.surfaceContainerHighest,
+            contentColor = if (ready) colors.onPrimaryContainer else colors.onSurface,
         ),
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.semantics {
-                            liveRegion = LiveRegionMode.Polite
-                            stateDescription = if (ready && last != null) {
-                                "Last: ${last.gesture.title.lowercase()} at " +
-                                    java.text.DateFormat.getTimeInstance(java.text.DateFormat.MEDIUM).format(Date(last.atMs))
-                            } else if (ready) "Press the Snap Key to try it." else body
-                        })
-                    Text(body, style = MaterialTheme.typography.bodyMedium)
-                }
-                Spacer(Modifier.size(12.dp))
-                Switch(checked = enabled, onCheckedChange = onEnabledChange)
-            }
-            CardTextButton(
-                text = if (showDetails) "Hide details" else "Details",
-                modifier = Modifier.heightIn(min = 48.dp),
-                onClick = { showDetails = !showDetails },
-            )
-            if (showDetails) {
-                Text(
-                    listOfNotNull(
-                        listeningSince?.let {
-                            "Listening since ${timeFormat.format(Date(it))}" +
-                                when {
-                                    precise -> " · Precise input via Shizuku"
-                                    logSource == LogSource.SHIZUKU && access == LogAccess.FULL -> " · Logs via Shizuku"
-                                    config.needsLogAccess -> " · System logs"
-                                    else -> ""
-                                }
-                        },
-                        lastKeySeenAt?.let { "Last key press ${timeFormat.format(Date(it))}" } ?: "No key press yet",
-                    ).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                )
-                if (config.needsLogAccess && ((config.inputKey == null &&
-                    (inputLive || (logSource == LogSource.SHIZUKU && access == LogAccess.FULL))) ||
-                    (config.logSignature?.hasExplicitKeyEdges == true && config.logKeyCode == null))) {
-                    Text(
-                        "Teach the Snap Key again for more precise detection.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant,
+        // On primaryContainer, the switch, buttons and secondary text take the card's content colour.
+        val cardScheme = if (ready) colors.copy(
+            primary = colors.onPrimaryContainer,
+            onPrimary = colors.primaryContainer,
+            onSurfaceVariant = colors.onPrimaryContainer,
+            outline = colors.onPrimaryContainer,
+        ) else colors
+        MaterialTheme(colorScheme = cardScheme) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(title, style = MaterialTheme.typography.headlineSmall,
+                            modifier = Modifier.semantics {
+                                liveRegion = LiveRegionMode.Polite
+                                stateDescription = if (ready && last != null) {
+                                    "Last: ${last.gesture.title.lowercase()} at " +
+                                        java.text.DateFormat.getTimeInstance(java.text.DateFormat.MEDIUM).format(Date(last.atMs))
+                                } else if (ready) "Press the Snap Key to try it." else body
+                            })
+                        Text(body, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Spacer(Modifier.size(12.dp))
+                    Switch(
+                        checked = enabled,
+                        onCheckedChange = onEnabledChange,
+                        modifier = Modifier.semantics { contentDescription = "Use SnapKey Map" },
                     )
                 }
-                Row(Modifier.offset(x = (-12).dp)) {
-                    TextButton(onClick = {
-                        val info = gatherReportInfo(context, config, precise)
-                        val wallOffset = System.currentTimeMillis() - SnapEngine.now()
-                        val secondsFormat = java.text.DateFormat.getTimeInstance(java.text.DateFormat.MEDIUM)
-                        val report = buildReport(info, config, SnapEngine.detections.value) {
-                            secondsFormat.format(Date(wallOffset + it))
-                        }
-                        context.getSystemService(ClipboardManager::class.java)
-                            .setPrimaryClip(ClipData.newPlainText("SnapKey Map bug report", report))
-                        if (Build.VERSION.SDK_INT < 33) Toast.makeText(context, "Report copied", Toast.LENGTH_SHORT).show()
-                    }) { Text("Copy report") }
-                    TextButton(onClick = {
-                        val info = gatherReportInfo(context, config, precise)
-                        val wallOffset = System.currentTimeMillis() - SnapEngine.now()
-                        val url = bugReportUrl(info, config, SnapEngine.lastGesture.value) {
-                            timeFormat.format(Date(wallOffset + it))
-                        }
-                        try {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                        } catch (_: ActivityNotFoundException) {
-                            Toast.makeText(context, "No browser available to open the bug form", Toast.LENGTH_SHORT).show()
-                        }
-                    }) { Text("Report a bug") }
-                }
-            }
-            if (warning != null) {
-                Button(onClick = onFix) { Text("Fix") }
-            } else if (enabled && !listening && access != LogAccess.WAITING) {
-                Button(onClick = { SnapEngine.connect() }) { Text("Connect") }
-            }
-            if (warning == null && enabled && canAskShizuku) {
-                Text(
-                    "Shizuku is running. Allow SnapKey Map in Shizuku and you won't be asked for log access after restarts.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
+                CardTextButton(
+                    text = if (showDetails) "Hide details" else "Details",
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    onClick = { showDetails = !showDetails },
                 )
-                OutlinedButton(onClick = { runCatching { Shizuku.requestPermission(SHIZUKU_LOG_REQUEST) } }) {
-                    Text("Use Shizuku")
+                if (showDetails) {
+                    Text(
+                        listOfNotNull(
+                            listeningSince?.let {
+                                "Listening since ${timeFormat.format(Date(it))}" +
+                                    when {
+                                        precise -> " · Precise input via Shizuku"
+                                        logSource == LogSource.SHIZUKU && access == LogAccess.FULL -> " · Logs via Shizuku"
+                                        config.needsLogAccess -> " · System logs"
+                                        else -> ""
+                                    }
+                            },
+                            lastKeySeenAt?.let { "Last key press ${timeFormat.format(Date(it))}" } ?: "No key press yet",
+                        ).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = cardScheme.onSurfaceVariant,
+                    )
+                    if (config.needsLogAccess && ((config.inputKey == null &&
+                        (inputLive || (logSource == LogSource.SHIZUKU && access == LogAccess.FULL))) ||
+                        (config.logSignature?.hasExplicitKeyEdges == true && config.logKeyCode == null))) {
+                        Text(
+                            "Teach the Snap Key again for more precise detection.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = cardScheme.onSurfaceVariant,
+                        )
+                    }
+                    Row(Modifier.offset(x = (-12).dp)) {
+                        TextButton(onClick = {
+                            val info = gatherReportInfo(context, config, precise)
+                            val wallOffset = System.currentTimeMillis() - SnapEngine.now()
+                            val secondsFormat = java.text.DateFormat.getTimeInstance(java.text.DateFormat.MEDIUM)
+                            val report = buildReport(info, config, SnapEngine.detections.value) {
+                                secondsFormat.format(Date(wallOffset + it))
+                            }
+                            context.getSystemService(ClipboardManager::class.java)
+                                .setPrimaryClip(ClipData.newPlainText("SnapKey Map bug report", report))
+                            if (Build.VERSION.SDK_INT < 33) Toast.makeText(context, "Report copied", Toast.LENGTH_SHORT).show()
+                        }) { Text("Copy report") }
+                        TextButton(onClick = {
+                            val info = gatherReportInfo(context, config, precise)
+                            val wallOffset = System.currentTimeMillis() - SnapEngine.now()
+                            val url = bugReportUrl(info, config, SnapEngine.lastGesture.value) {
+                                timeFormat.format(Date(wallOffset + it))
+                            }
+                            try {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                            } catch (_: ActivityNotFoundException) {
+                                Toast.makeText(context, "No browser available to open the bug form", Toast.LENGTH_SHORT).show()
+                            }
+                        }) { Text("Report a bug") }
+                    }
+                }
+                if (warning != null) {
+                    Button(onClick = onFix) { Text("Fix") }
+                } else if (enabled && !listening && access != LogAccess.WAITING) {
+                    Button(onClick = { SnapEngine.connect() }) { Text("Connect") }
+                }
+                if (warning == null && enabled && canAskShizuku) {
+                    Text(
+                        "Shizuku is running. Allow SnapKey Map in Shizuku and you won't be asked for log access after restarts.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = cardScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(onClick = { runCatching { Shizuku.requestPermission(SHIZUKU_LOG_REQUEST) } }) {
+                        Text("Use Shizuku")
+                    }
                 }
             }
         }
@@ -797,7 +815,7 @@ internal fun GestureRow(
                         IconToggleButton(checked = unlockedOnly, onCheckedChange = onUnlockedOnlyChange) {
                             Icon(
                                 if (unlockedOnly) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
-                                contentDescription = if (unlockedOnly) "Only when unlocked, on" else "Only when unlocked, off",
+                                contentDescription = "Only when unlocked",
                                 tint = if (unlockedOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }

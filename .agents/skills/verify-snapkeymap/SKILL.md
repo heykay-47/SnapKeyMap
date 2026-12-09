@@ -72,8 +72,8 @@ The UI is Jetpack Compose with no test tags, so the handles are visible text and
 Stable handles in the app (see `features/` for each journey):
 
 - Home toolbar: `Theme`, `Help` and `About` (content descriptions). `Theme` opens the Themes screen.
-- Status card: title `Ready`, `Turned off`, `Paused` or `Needs attention`, followed by the body text. The switch next to the title is the master toggle. It has no label, so it's the clickable element without a label at the right of the title row. Also `Details`/`Hide details`, `Fix` and `Connect`.
-- Gesture rows: `Press`, `Double press`, `Press & hold`, `Tap, then hold`, each followed by its current action's label. Each row has a lock toggle labelled `Only when unlocked, off` or `Only when unlocked, on`.
+- Status card: title `Ready`, `Turned off`, `Paused` or `Needs attention`, followed by the body text. The switch next to the title is the master toggle, labelled `Use SnapKey Map`. Also `Details`/`Hide details`, `Fix` and `Connect`.
+- Gesture rows: `Press`, `Double press`, `Press & hold`, `Tap, then hold`, each followed by its current action's label. Each row has a lock toggle labelled `Only when unlocked`, marked `checked` when on.
 - Try buttons: `Try Press`, `Try Double press`, `Try Press & hold`, `Try Tap, then hold`, when the gesture is available and has an action.
 - Settings: `Timing`, `Show confirmations`, `Pause in apps`, `Back up settings`, `Restore settings`.
 - Details: `Copy report` and `Report a bug`. See [Bug report](features/bug-report.md) before using the clipboard or browser.
