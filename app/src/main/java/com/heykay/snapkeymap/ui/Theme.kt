@@ -57,7 +57,7 @@ fun resolveDark(mode: ThemeMode): Boolean = when (mode) {
 fun themeColorScheme(colors: ThemeColors, dark: Boolean, pureBlack: Boolean): ColorScheme {
     val context = LocalContext.current
     val shown = shownThemeColors(colors, Build.VERSION.SDK_INT)
-    val scheme = if (shown == ThemeColors.WALLPAPER) {
+    val scheme = if (shown == ThemeColors.WALLPAPER && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else {
         presetScheme(shown, dark)
