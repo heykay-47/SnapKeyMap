@@ -4,7 +4,7 @@ Help explains how to get started, how to troubleshoot, and whether the app is sa
 
 ## Sub-features
 
-- `help-read`: the `Help` screen with `Run setup again`, `Getting started`, `Troubleshooting`, `Is it safe?` and `Full help on the website`.
+- `help-read`: the `Help` screen with `Run setup again`, `Getting started`, `Troubleshooting`, `Is it safe?`, `Telegram support group` (its `Join the group` button opens t.me in the browser or Telegram; don't tap it during a read-only pass) and `Full help on the website`.
 - `setup-rerun`: `Run setup` resets setup completion, skipped steps, the grant method and the current page. It opens setup at the method choice. Actions and the taught key are kept.
 - `intro`: the first-run intro, controlled by the stored `introSeen` flag.
 

@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Settings
@@ -26,13 +27,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.heykay.snapkeymap.R
 
 @Composable
 fun HelpScreen(onDone: () -> Unit, onRunSetup: () -> Unit) {
     val context = LocalContext.current
+    val telegramUrl = stringResource(R.string.telegram_group_url)
     SnapScaffold(title = "Help", onBack = onDone) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
@@ -104,6 +108,15 @@ fun HelpScreen(onDone: () -> Unit, onRunSetup: () -> Unit) {
                     context.openSafely(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/heykay-47/SnapKeyMap")))
                 },
             )
+            NoteCard(
+                icon = Icons.Rounded.Forum,
+                title = "Telegram support group",
+                body = "Ask questions, share setups and hear about new releases. Bugs still go to GitHub so they can be tracked.",
+            ) {
+                CardTextButton("Join the group") {
+                    context.openSafely(Intent(Intent.ACTION_VIEW, Uri.parse(telegramUrl)))
+                }
+            }
             Button(
                 onClick = {
                     context.openSafely(Intent(Intent.ACTION_VIEW, Uri.parse("https://heykay-47.github.io/SnapKeyMap/help.html")))

@@ -151,6 +151,8 @@ The third-party GSAP files in [`docs/vendor/gsap`](docs/vendor/gsap/README.md) r
 
 # Support
 
+For questions and setup help, join the [SnapKey Map Telegram group](https://t.me/snapkeymap). Report bugs on GitHub so they can be tracked.
+
 SnapKey Map is free and has no ads. If it saves you a few taps, you can support its development.
 
 <p align="center">
