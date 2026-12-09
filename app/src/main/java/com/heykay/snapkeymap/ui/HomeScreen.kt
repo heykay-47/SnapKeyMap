@@ -545,12 +545,15 @@ private fun PlayFeeDialog(onDismiss: () -> Unit) {
                 "If SnapKey Map is useful to you, any amount helps cover it. " +
                 "The app stays free and open source either way.")
         },
-        // The dialog wraps these buttons onto new rows when they don't fit in one.
+        // Stacked, end-aligned, in a set order on every width: the one-off tea first,
+        // as the easiest yes for a one-time fee, then Sponsors, then Not now.
         confirmButton = {
-            TextButton(onClick = { open(teaUrl) }) { Text(stringResource(R.string.buy_me_a_tea)) }
-            TextButton(onClick = { open(sponsorsUrl) }) { Text(stringResource(R.string.github_sponsors)) }
+            Column(horizontalAlignment = Alignment.End) {
+                TextButton(onClick = { open(teaUrl) }) { Text(stringResource(R.string.buy_me_a_tea)) }
+                TextButton(onClick = { open(sponsorsUrl) }) { Text(stringResource(R.string.github_sponsors)) }
+                TextButton(onClick = onDismiss) { Text("Not now") }
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Not now") } },
     )
 }
 
