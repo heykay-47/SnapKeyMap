@@ -16,8 +16,8 @@ android {
         minSdk = 29
         targetSdk = 36
         // F-Droid reads both as literals from this file.
-        versionCode = 10200
-        versionName = "1.2.0"
+        versionCode = 10300
+        versionName = "1.3.0"
     }
 
     // F-Droid can't inspect the dependency list that Google encrypts into the signing block.
