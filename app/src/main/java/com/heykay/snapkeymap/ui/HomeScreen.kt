@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -125,11 +126,21 @@ private const val SHIZUKU_LOG_REQUEST = 2
 private const val MAX_BACKUP_BYTES = 1024 * 1024
 
 private data class HomeChecks(
-    val hasLogPermission: Boolean = false,
-    val notificationsAllowed: Boolean = true,
-    val backgroundAllowed: Boolean = true,
-    val canAskShizuku: Boolean = false,
-    val now: Long = SnapEngine.now(),
+    val hasLogPermission: Boolean,
+    val notificationsAllowed: Boolean,
+    val backgroundAllowed: Boolean,
+    val canAskShizuku: Boolean,
+)
+
+private fun readHomeChecks(context: Context) = HomeChecks(
+    hasLogPermission = SnapEngine.hasLogPermission(),
+    notificationsAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled(),
+    backgroundAllowed = context.getSystemService(PowerManager::class.java)
+        .isIgnoringBatteryOptimizations(context.packageName),
+    canAskShizuku = runCatching {
+        Shizuku.pingBinder() && !Shizuku.isPreV11() &&
+            Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED
+    }.getOrDefault(false),
 )
 
 @Composable
@@ -183,38 +194,47 @@ fun HomeScreen(
             Toast.makeText(context, if (result.isSuccess) "Settings backed up" else "Couldn't write the backup file", Toast.LENGTH_SHORT).show()
         }
     }
+    // The picked file survives rotation; the parsed backup is read from it again if the dialog was showing.
+    var restoreUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     val restoreFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    val input = checkNotNull(context.contentResolver.openInputStream(uri))
-                    val text = input.use { stream ->
-                        val bytes = ByteArray(MAX_BACKUP_BYTES + 1)
-                        var size = 0
-                        while (size < bytes.size) {
-                            val count = stream.read(bytes, size, bytes.size - size)
-                            if (count < 0) break
-                            size += count
-                        }
-                        require(size <= MAX_BACKUP_BYTES) { "The backup file is too large. Choose a file smaller than 1 MB." }
-                        String(bytes, 0, size, Charsets.UTF_8)
+        if (uri != null) restoreUri = uri
+    }
+    LaunchedEffect(restoreUri) {
+        val uri = restoreUri ?: return@LaunchedEffect
+        val result = withContext(Dispatchers.IO) {
+            runCatching {
+                val input = checkNotNull(context.contentResolver.openInputStream(uri))
+                val text = input.use { stream ->
+                    val bytes = ByteArray(MAX_BACKUP_BYTES + 1)
+                    var size = 0
+                    while (size < bytes.size) {
+                        val count = stream.read(bytes, size, bytes.size - size)
+                        if (count < 0) break
+                        size += count
                     }
-                    parseBackup(text)
+                    require(size <= MAX_BACKUP_BYTES) { "The backup file is too large. Choose a file smaller than 1 MB." }
+                    String(bytes, 0, size, Charsets.UTF_8)
                 }
+                parseBackup(text)
             }
-            result.fold(
-                onSuccess = { parsed ->
-                    when (parsed) {
-                        is BackupResult.Ok -> pendingRestore = parsed.backup
-                        is BackupResult.Error -> Toast.makeText(context, parsed.message, Toast.LENGTH_LONG).show()
+        }
+        val error = result.fold(
+            onSuccess = { parsed ->
+                when (parsed) {
+                    is BackupResult.Ok -> {
+                        pendingRestore = parsed.backup
+                        null
                     }
-                },
-                onFailure = { error ->
-                    val message = if (error is IllegalArgumentException) error.message else "Couldn't read the backup file"
-                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-                },
-            )
+                    is BackupResult.Error -> parsed.message
+                }
+            },
+            onFailure = { error ->
+                (error as? IllegalArgumentException)?.message ?: "Couldn't read the backup file"
+            },
+        )
+        if (error != null) {
+            restoreUri = null
+            Toast.makeText(context, error, Toast.LENGTH_LONG).show()
         }
     }
     val pausedSummary by produceState("None", config.pausedApps, resumes, lifecycle) {
@@ -230,19 +250,11 @@ fun HomeScreen(
             }
         }
     }
-    val checks by produceState(HomeChecks(), lifecycle, resumes) {
+    // Seeded with a real read, so the first frame doesn't guess "Needs attention".
+    val checks by produceState(remember { readHomeChecks(context) }, lifecycle, resumes) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
-                value = HomeChecks(
-                    hasLogPermission = SnapEngine.hasLogPermission(),
-                    notificationsAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled(),
-                    backgroundAllowed = context.getSystemService(PowerManager::class.java)
-                        .isIgnoringBatteryOptimizations(context.packageName),
-                    canAskShizuku = runCatching {
-                        Shizuku.pingBinder() && !Shizuku.isPreV11() &&
-                            Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED
-                    }.getOrDefault(false),
-                )
+                value = readHomeChecks(context)
                 delay(1000)
             }
         }
@@ -307,7 +319,6 @@ fun HomeScreen(
                     logSource = logSource,
                     precise = precise,
                     inputLive = inputLive,
-                    now = checks.now,
                     canAskShizuku = checks.canAskShizuku,
                 )
             }
@@ -485,16 +496,20 @@ fun HomeScreen(
         )
     }
     pendingRestore?.let { backup ->
+        val close = {
+            pendingRestore = null
+            restoreUri = null
+        }
         SnapDialog(
-            onDismissRequest = { pendingRestore = null },
+            onDismissRequest = close,
             title = "Restore settings?",
             body = "This replaces your gesture actions, ringer presets, paused apps, timing, theme, confirmations and the learned key.",
             confirm = DialogAction("Restore") {
                 SnapEngine.store.update { backup.applyTo(it) }
-                pendingRestore = null
+                close()
                 Toast.makeText(context, "Settings restored", Toast.LENGTH_SHORT).show()
             },
-            dismiss = DialogAction("Cancel") { pendingRestore = null },
+            dismiss = DialogAction("Cancel", close),
         )
     }
     if (showUnlockHint) UnlockHintDialog(onDismiss = {
@@ -626,14 +641,25 @@ private fun StatusCard(
     logSource: LogSource?,
     precise: Boolean,
     inputLive: Boolean,
-    now: Long,
     canAskShizuku: Boolean,
 ) {
     val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val timeFormat = DateFormat.getTimeFormat(context)
     var showDetails by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     val ready = warning == null && enabled && listening
+    // Only "Last: …s ago" needs a clock, so only this card ticks, and only while it shows one.
+    val now by produceState(SnapEngine.now(), ready, last, lifecycle) {
+        if (ready && last != null) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    value = SnapEngine.now()
+                    delay(1000)
+                }
+            }
+        }
+    }
     val (title, body) = when {
         warning != null -> "Needs attention" to warning
         !enabled -> "Turned off" to "The Snap Key does what Oppo set it to."
