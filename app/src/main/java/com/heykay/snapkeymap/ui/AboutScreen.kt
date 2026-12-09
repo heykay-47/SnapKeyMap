@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.EmojiFoodBeverage
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -64,6 +65,8 @@ fun AboutScreen(onDone: () -> Unit, onLicenses: () -> Unit) {
     val teaUrl = stringResource(R.string.buy_me_a_tea_url)
     val sponsorsUrl = stringResource(R.string.github_sponsors_url)
     val telegramUrl = stringResource(R.string.telegram_group_url)
+    val fdroidUrl = stringResource(R.string.fdroid_url)
+    val obtainiumUrl = stringResource(R.string.obtainium_url)
 
     SnapScaffold(title = stringResource(R.string.about_title), onBack = onDone) { padding ->
         Column(
@@ -104,6 +107,25 @@ fun AboutScreen(onDone: () -> Unit, onLicenses: () -> Unit) {
                     }
                     LinkButton(stringResource(R.string.telegram_group), Modifier.fillMaxWidth()) {
                         context.openSafely(Intent(Intent.ACTION_VIEW, Uri.parse(telegramUrl)))
+                    }
+                }
+            }
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+            ) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.SystemUpdate, contentDescription = null)
+                        Spacer(Modifier.width(12.dp))
+                        Text(stringResource(R.string.updates_heading), style = MaterialTheme.typography.titleLarge)
+                    }
+                    Text(stringResource(R.string.updates_description), style = MaterialTheme.typography.bodyMedium)
+                    SupportButton(Icons.Rounded.SystemUpdate, stringResource(R.string.open_fdroid)) {
+                        context.openSafely(Intent(Intent.ACTION_VIEW, Uri.parse(fdroidUrl)))
+                    }
+                    SupportButton(Icons.Rounded.SystemUpdate, stringResource(R.string.add_to_obtainium)) {
+                        context.openSafely(Intent(Intent.ACTION_VIEW, Uri.parse(obtainiumUrl)))
                     }
                 }
             }

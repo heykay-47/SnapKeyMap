@@ -17,6 +17,9 @@
   <a href="https://f-droid.org/en/packages/com.heykay.snapkeymap/">
     <img src="https://f-droid.org/badge/get-it-on.png" alt="Get it on F-Droid" height="80">
   </a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.heykay.snapkeymap%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fheykay-47%2FSnapKeyMap%22%2C%22author%22%3A%22heykay-47%22%2C%22name%22%3A%22SnapKey%20Map%22%7D">
+    <img src="docs/badges/get-it-on-obtainium.png" alt="Get it on Obtainium" height="54">
+  </a>
 </p>
 
 <p align="center">
@@ -114,7 +117,7 @@ These sources establish the presence of the button, not app compatibility. Avail
 
 # Get started
 
-1. Install [SnapKey Map from F-Droid](https://f-droid.org/en/packages/com.heykay.snapkeymap/) for update notifications, or download `SnapKeyMap-*.apk` from [GitHub Releases](https://github.com/heykay-47/SnapKeyMap/releases/latest) and install it manually.
+1. Install [SnapKey Map from F-Droid](https://f-droid.org/en/packages/com.heykay.snapkeymap/) for update notifications, [add it to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.heykay.snapkeymap%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fheykay-47%2FSnapKeyMap%22%2C%22author%22%3A%22heykay-47%22%2C%22name%22%3A%22SnapKey%20Map%22%7D) to get updates from GitHub Releases, or download `SnapKeyMap-*.apk` from [GitHub Releases](https://github.com/heykay-47/SnapKeyMap/releases/latest) and install it manually.
 2. Set your phone's built-in Snap Key / Plus Key action to **None** or **No action** in Settings. Open SnapKey Map and follow the setup wizard. It gives the app log access through Shizuku or ADB, turns on the accessibility service, and teaches it your key.
 3. Assign actions to the gestures and test each one. **Last:** in the Ready card shows what the app detected.
 

@@ -15,6 +15,10 @@
     <string name="view_author_profile">Author’s GitHub</string>
     <string name="support_heading">Support development</string>
     <string name="support_description">SnapKey Map is free and open source. If it helps you, you can support its development.</string>
+    <string name="updates_heading">Get updates</string>
+    <string name="updates_description">SnapKey Map doesn't connect to the internet, so it can't check for updates itself. F-Droid and Obtainium can check and install them for you.</string>
+    <string name="open_fdroid">Open in F-Droid</string>
+    <string name="add_to_obtainium">Add to Obtainium</string>
     <string name="buy_me_a_tea">Buy Me a Tea</string>
     <string name="github_sponsors">Sponsor on GitHub</string>
     <string name="telegram_group">Telegram support group</string>
@@ -23,5 +27,7 @@
     <string name="buy_me_a_tea_url" translatable="false">https://buymeatea.in/heykay47</string>
     <string name="github_sponsors_url" translatable="false">https://github.com/sponsors/heykay-47</string>
     <string name="telegram_group_url" translatable="false">https://t.me/snapkeymap</string>
+    <string name="fdroid_url" translatable="false">https://f-droid.org/en/packages/com.heykay.snapkeymap/</string>
+    <string name="obtainium_url" translatable="false" formatted="false">https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.heykay.snapkeymap%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fheykay-47%2FSnapKeyMap%22%2C%22author%22%3A%22heykay-47%22%2C%22name%22%3A%22SnapKey%20Map%22%7D</string>
     <string name="service_description">Lets SnapKey Map notice when you press the Snap Key and run the action you picked: open an app, take a screenshot, go home, and so on. It can receive hardware key events from other apps when Android delivers them. It acts only on the key you taught it and lets other keys through unchanged. It checks package and class names in window events to identify app activities and pause in apps you choose. It does not read what is on your screen.</string>
 </resources>
