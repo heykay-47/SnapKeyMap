@@ -1,18 +1,19 @@
 # Timing and settings
 
-Home lets the user tune how gestures are told apart, choose whether confirmation pop-ups show, pause the key inside chosen apps, limit a gesture to when the phone is unlocked, and pick a theme.
+Home lets the user tune how gestures are told apart, choose whether confirmation pop-ups show, pause the key inside chosen apps, grant Do Not Disturb access, limit a gesture to when the phone is unlocked, and pick a theme.
 
 ## Sub-features
 
 - `timing`: the `Timing` row (`Double <n> ms · Hold <n> ms`) opens a dialog with two sliders, `Double-press window in milliseconds` (200–600 ms) and `Hold time in milliseconds` (300–1200 ms), plus `Reset to defaults` (350 / 650) and `Done`.
 - `confirmations`: the `Show confirmations` row toggles pop-ups such as Vibrate or Do Not Disturb on. Errors always show.
 - `pause-in-apps`: the `Pause in apps` row opens a sheet of launcher apps to tick, with `Clear all`.
+- `dnd-access`: the `Do Not Disturb access` row (`For Do Not Disturb and Silent actions`) opens `Allow Do Not Disturb access` with `Open settings`, `Allow with Shizuku` when Shizuku is available, and `Done`. When access is granted, the dialog shows `Do Not Disturb access granted.` Inspect it and close it with `Done`. Don't grant or revoke access during a pass.
 - `unlocked-only`: each gesture row's lock, `Only when unlocked, off` / `Only when unlocked, on`. The first time it's turned on, an `Only when unlocked` dialog with `Got it` appears.
 - `theme`: the `Theme` toolbar icon opens `System default`, `Light` and `Dark`.
 
 ## How to get to it (user POV)
 
-- Home, below the gesture rows: `Timing`, `Show confirmations`, `Pause in apps`.
+- Home, below the gesture rows: `Timing`, `Show confirmations`, `Pause in apps`, `Do Not Disturb access`.
 - Home gesture rows: the lock icon on the right.
 - Home toolbar: `Theme`.
 
@@ -35,5 +36,7 @@ Preconditions:
 
 - Slider positions come from the slider's bounds, which shift when the dialog scrolls. Read the bounds from a fresh `sk ui` before every swipe.
 - Values outside the range are clamped (200–600 and 300–1200), so a long swipe lands on the end of the range.
+- A swipe moves the thumb to its start point first, so start on the thumb: x = left + (value − min) / (max − min) × width. A swipe that starts elsewhere jumps the value before it drags.
+- `Reset to defaults` sets 350 / 650 at once. On 2026-12-09, leaving Home for About and coming back kept a changed value; that proves persistence.
 - `Show confirmations` changes only pop-ups for success. Errors still show, so an error toast doesn't prove the switch is broken.
 - The `Only when unlocked` dialog appears only once, ever. If it doesn't show, it was dismissed in an earlier run.

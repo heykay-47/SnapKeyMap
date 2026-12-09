@@ -6,7 +6,7 @@ The status card at the top of Home tells the user whether the Snap Key is being 
 
 - `status-ready`: `Ready`, with `Press the Snap Key to try it.` or `Last: <gesture> · just now` / `· Ns ago`.
 - `status-attention`: `Needs attention`, with `Accessibility is off. Turn it on to run your actions.`, `Log access is missing. Grant it again to detect the key.`, or `Teach the Snap Key again so it can be detected.`, plus a `Fix` button.
-- `status-paused`: `Paused`. WAITING says `Tap "Allow" on the pop-up.`; declined access says `Log access was declined. Wait a minute, then tap Connect and choose Allow.` Otherwise the card asks the user to tap Connect. Connect appears only when not waiting for consent.
+- `status-paused`: `Paused`. WAITING says `Tap "Allow" on the pop-up.`; declined access says `Log access was declined. Wait a minute, then tap Connect and choose Allow.` Otherwise it says `Tap Connect to start listening for the Snap Key again.` Connect appears only when the switch is on, no warning shows and the app isn't waiting for consent.
 - `status-off`: without a warning, the master switch off shows `Turned off` / `The Snap Key does what Oppo set it to.` Warnings take priority over this title.
 - `status-details`: `Details` shows `Listening since <time> · <source>` (`Precise input via Shizuku`, `Logs via Shizuku` or `System logs`) and `Last key press <time>` or `No key press yet`.
 - `status-report`: Details also holds `Copy report` and `Report a bug`; follow [Bug report](./bug-report.md) before using them.

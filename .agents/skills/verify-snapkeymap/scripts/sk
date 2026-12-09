@@ -30,6 +30,7 @@ SCREEN_TITLES = [
 # warning and a Fix button only in the dump. Afterwards the card shrinks and every row below moves up.
 DUMP_ONLY_WARNING = "Accessibility is off. Turn it on to run your actions."
 LEARN_DUMP_ONLY_WARNING = "Turn on the SnapKey Map service first"
+TOOLBAR_LABELS = ("Back", "Theme", "Help", "About")
 IDLE_FOREGROUND = {PACKAGE, "com.android.launcher", "com.android.systemui", "NotificationShade"}
 
 
@@ -52,6 +53,13 @@ def adb(*args, binary=False, check=True, timeout=60):
 
 def sh(command, check=False):
     return adb("shell", command, check=check).strip()
+
+
+def screen_size():
+    sizes = re.findall(r"(\d+)x(\d+)", sh("wm size", check=True))
+    if not sizes:
+        sys.exit("adb returned no screen size; run `sk doctor` and retry")
+    return tuple(map(int, sizes[-1]))
 
 
 def run_dir(required=True):
@@ -255,9 +263,15 @@ def tap_once(args):
     node, (x1, y1, x2, y2) = hits[args.index or 0]
     if node.get("enabled") == "false":
         sys.exit(f"BLOCKED: {args.label!r} is disabled")
-    w, h = map(int, re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1])
+    w, h = screen_size()
     if not (0 <= x1 < x2 <= w and 0 <= y1 < y2 <= h):
         sys.exit(f"BLOCKED: {args.label!r} has empty or out-of-screen bounds; scroll it into view")
+    if not args.all and args.label not in TOOLBAR_LABELS:
+        # Scrolled content keeps its dump bounds under the app bar, so a tap there hits the bar or status bar.
+        bar = [b[3] for label in TOOLBAR_LABELS for _, b in find(xml, label, app_only=True) if b[1] < h // 5]
+        if bar and (y1 + y2) // 2 < max(bar):
+            sys.exit(f"BLOCKED: {args.label!r} is behind the app bar; `sk scroll up` until it is below the bar, "
+                     "then tap again.")
     for title, remedy in (
         (DUMP_ONLY_WARNING, "Run `sk scroll down --px 700` (more with Details open) until `sk ui` "
                             "no longer lists the card, then tap again."),
@@ -272,6 +286,7 @@ def tap_once(args):
     log(f"tap {args.label!r} at {x},{y}")
     print(f"tapped {args.label!r} at {x},{y}")
     time.sleep(args.settle)
+    return x1, y1, x2, y2
 
 
 def seen(label, timeout):
@@ -284,7 +299,7 @@ def seen(label, timeout):
 
 
 def cmd_tap(args):
-    tap_once(args)
+    bounds = tap_once(args)
     if not args.expect:
         return
     # Taps right after a screen change are sometimes dropped; tap again once.
@@ -294,6 +309,10 @@ def cmd_tap(args):
             print(f"found {args.expect!r}")
             return
         if attempt == 0:
+            still = [b for _, b in find(dump_xml(), args.label, args.contains, app_only=not args.all)]
+            if bounds not in still:
+                sys.exit(f"the screen changed after tapping {args.label!r}, but {args.expect!r} is not on "
+                         "screen; not tapping again. Inspect with `sk ui`, scrolling if needed.")
             print(f"{args.expect!r} not on screen yet; tapping again")
             log(f"retry tap {args.label!r}")
             tap_once(args)
@@ -322,7 +341,7 @@ def cmd_shot(args):
 
 
 def cmd_scroll(args):
-    w, h = map(int, re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1])
+    w, h = screen_size()
     top, bottom = int(h * 0.3), int(h * 0.75)
     duration = 300
     if args.px is not None:

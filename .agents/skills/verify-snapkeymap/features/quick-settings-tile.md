@@ -18,18 +18,19 @@ Preconditions:
 
 - Baseline from the README. Record the master switch, real card state and tile layout before changing anything.
 - The tile must be present. Ask before adding it, and agree whether it stays after the test.
-- On this phone, approved temporary addition works with `adb shell cmd statusbar add-tile com.heykay.snapkeymap/.SnapTileService`. Removal uses `remove-tile` with the same component. Record `settings get secure sysui_qs_tiles` first; compare the list after removal. Never rewrite the whole list.
+- On this phone, approved temporary addition works with `adb shell cmd statusbar add-tile com.heykay.snapkeymap/.SnapTileService`. Removal uses `remove-tile` with the same component. Record `settings get secure sysui_qs_tiles` first; compare the list after removal. Never rewrite the whole list. ColorOS doesn't write the added tile into `sysui_qs_tiles`, so also prove removal with a panel dump that has no `Snap Key` node.
 
 1. Save `sk shot home-before`. Open the panel with `adb shell cmd statusbar expand-settings`.
 2. Inspect only Snap Key nodes from the hierarchy where possible. A full `sk ui --all` or screenshot can include private notification content.
-3. On the checked phone, the clickable tile node has description `Snap Key`, text On or Off, and a checked flag. Use fresh bounds and tap it once with `sk tap --all "Snap Key" --index <clickable-node-index>`.
+3. On the checked phone, the clickable tile node has description `Snap Key`, text On or Off, and a checked flag. Use fresh bounds and tap it once with `sk tap --all "Snap Key" --index <clickable-node-index>`. It was index 1 on 2026-12-09: index 0 is the caption.
 4. Collapse the panel with `adb shell cmd statusbar collapse`. Return to the app and capture `sk shot home-after` to prove the switch changed.
-5. Repeat to restore the original switch. With System logs, check the listening state too. If Paused asks for consent, let the user reconnect from the foreground; the switch alone is not proof of Ready.
-6. Remove a tile added only for this test. Compare the stored tile list with the original and leave Home in its starting state.
+5. Repeat to restore the original switch. With System logs, check the listening state too. Turning the app on from the tile can raise Android's `Allow SnapKey Map to access all device logs?` dialog over Home. Let the user answer it. If Paused asks for consent, let the user reconnect from the foreground; the switch alone is not proof of Ready.
+6. For long-press, go to the launcher with `adb shell input keyevent KEYCODE_HOME`, open the panel, then long-press the tile's fresh centre with `adb shell input swipe <x> <y> <x> <y> 1200`. `dumpsys window | grep mCurrentFocus` should then show SnapKey Map's MainActivity.
+7. Remove a tile added only for this test. Compare the stored tile list with the original and leave Home in its starting state.
 
 ## Gotchas
 
 - Multiple nodes can say Snap Key; choose the clickable tile, not its caption. Read the current node list rather than assuming an index.
 - Do not manufacture Set up in app by clearing the taught key or revoking access.
 - A Paused card was observed after toggling from the panel on 1.2.0. Ready was present again on resume. The cause was not established; do not call it a confirmed tile defect.
-- Long-press and locked-phone behavior need separate live checks. A tap test does not prove them.
+- Long-press and locked-phone behavior need separate live checks. A tap test does not prove them. Long-press from the launcher was proven on 2026-12-09; the locked-phone tap has not been driven.

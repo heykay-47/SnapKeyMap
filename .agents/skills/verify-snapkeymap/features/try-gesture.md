@@ -10,7 +10,7 @@ The play button beside an assigned gesture runs its action without a Snap Key pr
 
 ## How to get to it (user POV)
 
-- Home, beside each available assigned gesture, to the left of its lock icon.
+- Home, beside each available assigned gesture, to the left of its lock icon. Try runs even when the gesture is set to Only when unlocked.
 
 ## Driving it with sk
 

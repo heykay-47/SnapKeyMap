@@ -168,6 +168,25 @@ class HelperTests(unittest.TestCase):
                 self.run_cli("tap", "Target", rejected=True)
                 self.assertEqual(self.inputs, [])
 
+    def test_tap_expect_retries_only_a_dropped_tap(self):
+        shell = self.shell
+        def tap_changes_screen(command, check=False):
+            result = shell(command, check)
+            if command.startswith("input tap"):
+                self.xml = hierarchy(node(bounds="[200,600][300,700]"))
+            return result
+        self.enterContext(patch.object(sk, "sh", tap_changes_screen))
+        self.allowed_inputs = ["input tap 60 70"]
+        _, err = self.run_cli("tap", "Target", "--expect", "Elsewhere", rejected=True)
+        self.assertIn("screen changed", err)
+        self.assertEqual(self.inputs, ["input tap 60 70"])
+
+        self.inputs.clear()
+        self.xml = hierarchy(node())
+        self.enterContext(patch.object(sk, "sh", shell))
+        self.run_cli("tap", "Target", "--expect", "Elsewhere", rejected=True)
+        self.assertEqual(self.inputs, ["input tap 60 70", "input tap 60 70"])
+
     def test_tap_rejects_invalid_index_and_requires_disambiguation(self):
         self.xml = hierarchy(node(), node(bounds="[200,20][300,120]"))
         for flags in ([], ["--index", "-1"], ["--index", "2"], ["--index", "999999"]):
@@ -205,6 +224,25 @@ class HelperTests(unittest.TestCase):
         self.xml = hierarchy(node("Press", bounds="[0,200][500,300]"))
         self.run_cli("tap", "Press")
         self.assertEqual(self.inputs, self.allowed_inputs)
+
+    def test_tap_rejects_target_scrolled_behind_app_bar(self):
+        self.responses["wm size"] = "Physical size: 1256x2760"
+        toolbar = (node("SnapKey Map", bounds="[196,203][738,301]"), node("About", bounds="[1116,210][1200,294]"))
+        self.xml = hierarchy(*toolbar, node("Copy report", bounds="[126,0][393,39]"))
+        _, err = self.run_cli("tap", "Copy report", rejected=True)
+        self.assertIn("behind the app bar", err)
+        self.assertEqual(self.inputs, [])
+        self.allowed_inputs = ["input tap 259 650", "input tap 1158 252"]
+        self.xml = hierarchy(*toolbar, node("Copy report", bounds="[126,615][393,685]"))
+        self.run_cli("tap", "Copy report")
+        self.run_cli("tap", "About")
+        self.assertEqual(self.inputs, self.allowed_inputs)
+
+    def test_scroll_reports_missing_screen_size_without_swiping(self):
+        self.responses["wm size"] = ""
+        _, err = self.run_cli("scroll", "down", rejected=True)
+        self.assertIn("no screen size", err)
+        self.assertEqual(self.inputs, [])
 
     def test_scroll_rejects_invalid_distances(self):
         for px in ("0", "-1", "1701", "999999999"):

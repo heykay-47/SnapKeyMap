@@ -61,7 +61,7 @@ The UI is Jetpack Compose with no test tags, so the handles are visible text and
 | Command | What it does |
 |---|---|
 | `sk ui [name]` | Lists and saves app-owned nodes only, including in mixed-window dumps. `--all` explicitly includes system dialogs and other apps. |
-| `sk tap "<label>"` | Taps an app-owned label. Use `--all` for an agreed system window, `--contains` for a substring, and `--index N` for duplicates. Invalid bounds, disabled targets and known shifting layouts are blocked. `--expect "<label>"` checks the result and may retry once; omit it for non-idempotent actions such as Try and toggles. |
+| `sk tap "<label>"` | Taps an app-owned label. Use `--all` for an agreed system window, `--contains` for a substring, and `--index N` for duplicates. Invalid bounds, disabled targets, known shifting layouts and app targets scrolled behind the app bar are blocked. `--expect "<label>"` checks the result and may retry once; omit it for non-idempotent actions such as Try and toggles. |
 | `sk wait "<label>" [--timeout S]` | Waits until the label is on screen. |
 | `sk scroll down` / `sk scroll up` | Swipes the list. `--px 700` makes a slower drag of about 700 pixels. Scroll Home's status card offscreen before tapping rows below it. |
 | `sk back` | Presses the system Back key. |

@@ -1,6 +1,6 @@
 # Back up and restore settings
 
-The Backup section saves the current configuration to a JSON file or restores a chosen backup. A valid restore replaces mappings, timing, theme and the learned key after confirmation.
+The Backup section saves the current configuration to a JSON file or restores a chosen backup. After confirmation, a valid restore replaces gesture actions, ringer presets, unlocked-only gestures, paused apps, timing, theme, Show confirmations and the learned key.
 
 ## Sub-features
 
@@ -10,7 +10,7 @@ The Backup section saves the current configuration to a JSON file or restores a 
 
 ## How to get to it (user POV)
 
-- Scroll Home below Pause in apps to Back up settings and Restore settings.
+- Scroll Home to the `Backup` section, below the settings card, for Back up settings and Restore settings.
 
 ## Driving it with sk
 
@@ -20,9 +20,9 @@ Preconditions:
 - Restore only the current backup created by this run. Keep its contents out of chat, logs, Git and screenshots.
 - Choose two unique test filenames. Leave existing backups alone.
 
-1. Record gesture rows, timing, confirmations, pause summary and theme with `sk ui` and `sk shot`.
+1. Record gesture rows with their lock states, timing, confirmations, pause summary and theme with `sk ui` and `sk shot`. Ringer presets are covered by the JSON comparison in step 6.
 2. Tap Back up settings, inspect the privacy warning, then tap Continue. Use `sk ui --all` in the system picker and `sk tap --all` for its controls. The checked ColorOS picker opens Download and uses uppercase `SAVE`.
-3. Replace the suggested filename with a unique `snapkeymap-verify-<run>-before.json`. Save it. Verify that exact file exists and is nonempty under `/sdcard/Download` without printing its contents.
+3. Replace the suggested filename with a unique `snapkeymap-verify-<run>-before.json`. Tap the name field with `sk tap --all`, select all with `adb shell input keycombination 113 29`, then send `input keyevent KEYCODE_DEL` and `input text <name>`. Save it. Verify that exact file exists and is nonempty under `/sdcard/Download` without printing its contents.
 4. Tap Restore settings. In the picker, tap Search, type the unique basename, and select the exact file. System controls require `sk tap --all`.
 5. Capture Restore settings? and its replacement warning. Tap Restore once. Capture the result and recheck the visible settings.
 6. Save a second current backup as `snapkeymap-verify-<run>-after.json`. Read both through `adb exec-out cat` into a local Python process and compare the parsed JSON objects. Print only equality results. Require full equality, including `actions` and `key`, before deleting the baseline file.
