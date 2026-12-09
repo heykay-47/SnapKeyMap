@@ -55,8 +55,8 @@ internal class InputReader(
     private inner class Session {
         @Volatile var active = true
             private set
-        /** Set on the main thread when this session's end reached [onLive]. */
-        var lossReported = false
+        /** Set when this session's end reached [onLive]. */
+        @Volatile var lossReported = false
             private set
         private val stream = ShizukuLogStream(context, ShizukuLogService.INPUT)
 

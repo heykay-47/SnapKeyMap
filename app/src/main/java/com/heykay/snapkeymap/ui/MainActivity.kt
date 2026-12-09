@@ -60,8 +60,8 @@ private fun SnapKeyMapApp() {
     // Keeps each screen's saved state, such as Home's scroll and Help's open sections, while another screen shows.
     val screens = rememberSaveableStateHolder()
     val goHome = {
-        // A picker opens fresh each time, without the last search.
-        if (route.startsWith("pick:")) screens.removeState(route)
+        // A picker and Log access open fresh each time, without the last search or message.
+        if (route.startsWith("pick:") || route == "log-access") screens.removeState(route)
         route = "home"
     }
     if (route != "home" && route != "intro") BackHandler(onBack = goHome)
@@ -77,6 +77,7 @@ private fun SnapKeyMapApp() {
             }
             route == "help" -> HelpScreen(onDone = goHome, onRunSetup = {
                 setupPage = null
+                screens.removeState("setup")
                 SnapEngine.store.update {
                     it.copy(setupComplete = false, grantMethod = null, setupSkipped = emptySet())
                 }
