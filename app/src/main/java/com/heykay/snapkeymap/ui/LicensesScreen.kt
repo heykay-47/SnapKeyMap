@@ -89,7 +89,7 @@ fun LicensesScreen(onDone: () -> Unit) {
     SnapScaffold(title = "Open-source licences", onBack = onBack) { padding ->
         if (selectedEntry == null) {
             Column(
-                modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(indexScroll).padding(16.dp),
+                modifier = Modifier.fillMaxSize().verticalScroll(indexScroll).padding(padding).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text("Libraries", style = MaterialTheme.typography.titleMedium,
@@ -118,8 +118,8 @@ fun LicensesScreen(onDone: () -> Unit) {
                     context.assets.open("licenses/${selectedEntry.document}").bufferedReader().use { it.readText() }
                 }
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(padding)
-                        .verticalScroll(rememberScrollState()).padding(16.dp),
+                    modifier = Modifier.fillMaxSize()
+                        .verticalScroll(rememberScrollState()).padding(padding).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Text(selectedEntry.title, style = MaterialTheme.typography.titleLarge,

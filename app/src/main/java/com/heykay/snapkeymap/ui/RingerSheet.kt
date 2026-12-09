@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -129,7 +131,7 @@ private fun PresetList(
             PresetCard(modes, selected = modes == selected, onClick = { onPick(modes) }, onEdit = { onEdit(modes) })
         }
     }
-    FilledTonalButton(onClick = onNew, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+    FilledTonalButton(onClick = onNew, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Text("New preset")
@@ -279,7 +281,7 @@ private fun ModeSequence(
                     modifier = Modifier.padding(top = 12.dp).size(16.dp),
                 )
             }
-            Column(Modifier.width(52.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.widthIn(min = 52.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 ModeBadge(mode)
                 Spacer(Modifier.height(4.dp))
                 Text(mode.label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 1)

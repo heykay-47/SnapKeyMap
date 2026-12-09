@@ -112,7 +112,7 @@ fun SetupScreen(
         }
     }
     val checks = checksState ?: return
-    var selectedMethod by remember(config.grantMethod) {
+    var selectedMethod by rememberSaveable(config.grantMethod) {
         mutableStateOf(config.grantMethod ?: if (checks.shizukuRunning) GrantMethod.SHIZUKU else GrantMethod.ADB)
     }
     fun isDone(page: SetupPage): Boolean = when (page) {
