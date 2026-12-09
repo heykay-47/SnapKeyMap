@@ -77,11 +77,8 @@ internal fun DndAccessDialog(
                 } catch (e: Exception) {
                     e.message ?: "Couldn't allow access. Try Open settings."
                 }
-                // On success, stay busy until the poll sees the grant and closes the dialog.
-                if (error != null) {
-                    shizukuError = error
-                    busy = false
-                }
+                shizukuError = error
+                busy = false
             }
         }
     } else {
@@ -100,7 +97,7 @@ internal fun DndAccessDialog(
         },
         confirm = confirm,
         confirmEnabled = !busy,
-        dismiss = DialogAction(if (onDontAskAgain == null) "Done" else "Not now", close),
+        dismiss = DialogAction(if (granted) "Done" else "Not now", close),
     ) {
         if (granted) Text("Do Not Disturb access granted.") else shizukuError?.let { Text(it) }
         if (onDontAskAgain != null) DontAskAgainCheckbox(dontAskAgain) { dontAskAgain = it }

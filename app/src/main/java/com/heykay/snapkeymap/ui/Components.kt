@@ -223,7 +223,6 @@ fun SnapDialog(
     dismiss: DialogAction? = null,
     confirmEnabled: Boolean = true,
     title: String? = null,
-    icon: ImageVector? = null,
     body: String? = null,
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
@@ -231,7 +230,6 @@ fun SnapDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = { TextButton(onClick = confirm.onClick, enabled = confirmEnabled) { Text(confirm.label) } },
         dismissButton = if (dismiss == null) null else { { TextButton(onClick = dismiss.onClick) { Text(dismiss.label) } } },
-        icon = if (icon == null) null else { { Icon(icon, contentDescription = null) } },
         title = if (title == null) null else { { Text(title) } },
         text = dialogText(body, content),
     )
