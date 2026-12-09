@@ -1,5 +1,6 @@
 package com.heykay.snapkeymap.ui
 
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -34,14 +35,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.heykay.snapkeymap.SnapEngine
-import com.heykay.snapkeymap.ThemeColors
 import com.heykay.snapkeymap.ThemeMode
 
 @Composable
 fun ThemesScreen(onDone: () -> Unit) {
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
     val dark = resolveDark(config.theme)
-    val selectedColors = config.themeColors.takeIf { it in availableThemeColors } ?: ThemeColors.BLUE
+    val selectedColors = shownThemeColors(config.themeColors, Build.VERSION.SDK_INT)
     SnapScaffold(title = "Themes", onBack = onDone) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)

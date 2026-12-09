@@ -44,8 +44,7 @@ val ThemeColors.label: String
     }
 
 val availableThemeColors: List<ThemeColors> =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) ThemeColors.entries
-    else ThemeColors.entries - ThemeColors.WALLPAPER
+    ThemeColors.entries.filter { shownThemeColors(it, Build.VERSION.SDK_INT) == it }
 
 @Composable
 fun resolveDark(mode: ThemeMode): Boolean = when (mode) {
@@ -57,10 +56,11 @@ fun resolveDark(mode: ThemeMode): Boolean = when (mode) {
 @Composable
 fun themeColorScheme(colors: ThemeColors, dark: Boolean, pureBlack: Boolean): ColorScheme {
     val context = LocalContext.current
-    val scheme = if (colors == ThemeColors.WALLPAPER && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    val shown = shownThemeColors(colors, Build.VERSION.SDK_INT)
+    val scheme = if (shown == ThemeColors.WALLPAPER) {
         if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else {
-        presetScheme(colors, dark)
+        presetScheme(shown, dark)
     }
     return if (dark && pureBlack) {
         scheme.copy(
