@@ -25,4 +25,12 @@ class HomeDialogsTest {
             homeDialogs(asked.copy(playFeeAskSeen = false), 10201, hasNotes = true),
         )
     }
+
+    @Test fun playFeeAskAloneShowsWithoutAnUpdate() {
+        assertEquals(listOf(HomeDialog.PLAY_FEE), homeDialogs(asked.copy(playFeeAskSeen = false), 10200, hasNotes = true))
+    }
+
+    @Test fun downgradeShowsNothing() {
+        assertEquals(emptyList<HomeDialog>(), homeDialogs(asked, 10100, hasNotes = true))
+    }
 }

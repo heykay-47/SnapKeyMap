@@ -1,7 +1,9 @@
 package com.heykay.snapkeymap
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SnapActionTest {
@@ -36,17 +38,33 @@ class SnapActionTest {
     }
 
     @Test
-    fun withoutAccessSilentIsSkippedButTheCycleNeverLeavesTheChosenModes() {
+    fun withoutAccessSilentIsSkippedForTheNextModeInTheUsersCycle() {
+        val ring = RingerMode.RING
+        val vibrate = RingerMode.VIBRATE
+        val silent = RingerMode.SILENT
+        // cycle, current mode, expected mode without Do Not Disturb access
+        listOf(
+            Triple(listOf(ring, silent, vibrate), ring, vibrate),
+            Triple(listOf(ring, vibrate, silent), vibrate, ring),
+            Triple(listOf(ring, vibrate, silent), ring, vibrate),
+            Triple(listOf(silent, ring), ring, ring),
+            Triple(listOf(silent, vibrate), null, vibrate),
+            Triple(listOf(vibrate, silent), vibrate, vibrate),
+        ).forEach { (modes, current, expected) ->
+            assertEquals("$modes at $current", expected, SnapAction.Ringer(modes).nextMode(current, allowSilent = false))
+        }
+    }
+
+    @Test
+    fun withoutAccessTheCycleNeverLandsOnSilentOrLeavesTheChosenModes() {
         cycles().forEach { modes ->
             val action = SnapAction.Ringer(modes)
             (RingerMode.entries + null).forEach { current ->
-                val requested = action.nextMode(current)
-                val expected = if (requested == RingerMode.SILENT) action.nextMode(requested) else requested
-                assertEquals(expected, action.nextMode(current, allowSilent = false))
+                val next = action.nextMode(current, allowSilent = false)
+                assertNotEquals("$modes at $current", RingerMode.SILENT, next)
+                assertTrue("$modes at $current", next in modes)
             }
         }
-        assertEquals(RingerMode.VIBRATE, SnapAction.Ringer(listOf(RingerMode.VIBRATE, RingerMode.SILENT))
-            .nextMode(RingerMode.VIBRATE, allowSilent = false))
     }
 
     @Test

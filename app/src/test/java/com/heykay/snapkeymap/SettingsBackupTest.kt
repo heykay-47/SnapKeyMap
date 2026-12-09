@@ -36,6 +36,8 @@ class SettingsBackupTest {
         pureBlack = true,
         setupComplete = true,
         introSeen = true,
+        playFeeAskSeen = true,
+        whatsNewSeenVersionCode = 10300,
         grantMethod = GrantMethod.SHIZUKU,
         setupSkipped = setOf(SetupPage.BATTERY, SetupPage.NOTIFICATIONS),
         dontAskAccess = setOf(AccessNeed.DO_NOT_DISTURB, AccessNeed.SERVICE),
@@ -51,6 +53,8 @@ class SettingsBackupTest {
             setupSkipped = setOf(SetupPage.NOTIFICATIONS),
             unlockHintShown = true,
             dontAskAccess = setOf(AccessNeed.SERVICE),
+            playFeeAskSeen = false,
+            whatsNewSeenVersionCode = 10200,
         )
         val actionKinds = listOf(
             SnapAction.NoAction,
@@ -73,6 +77,8 @@ class SettingsBackupTest {
                     setupSkipped = destination.setupSkipped,
                     unlockHintShown = destination.unlockHintShown,
                     dontAskAccess = destination.dontAskAccess,
+                    playFeeAskSeen = destination.playFeeAskSeen,
+                    whatsNewSeenVersionCode = destination.whatsNewSeenVersionCode,
                 ), backup.applyTo(destination))
             }
         }
@@ -89,6 +95,8 @@ class SettingsBackupTest {
             setupSkipped = defaults.setupSkipped,
             unlockHintShown = defaults.unlockHintShown,
             dontAskAccess = defaults.dontAskAccess,
+            playFeeAskSeen = defaults.playFeeAskSeen,
+            whatsNewSeenVersionCode = defaults.whatsNewSeenVersionCode,
         ))
     }
 
