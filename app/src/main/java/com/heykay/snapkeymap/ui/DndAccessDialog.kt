@@ -38,10 +38,10 @@ internal fun DndAccessDialog(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
-    var shizukuError by remember { mutableStateOf<String?>(null) }
+    var shizukuError by rememberSaveable { mutableStateOf<String?>(null) }
     var dontAskAgain by rememberSaveable { mutableStateOf(false) }
     val grantedAtOpen = rememberSaveable { notifications.isNotificationPolicyAccessGranted }
-    val granted by produceState(notifications.isNotificationPolicyAccessGranted, lifecycle) {
+    val granted by produceState(remember { notifications.isNotificationPolicyAccessGranted }, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 value = notifications.isNotificationPolicyAccessGranted
@@ -49,7 +49,7 @@ internal fun DndAccessDialog(
             }
         }
     }
-    val shizukuAvailable by produceState(canUseShizuku(), lifecycle) {
+    val shizukuAvailable by produceState(remember { canUseShizuku() }, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 value = canUseShizuku()

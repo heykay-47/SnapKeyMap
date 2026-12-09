@@ -106,7 +106,7 @@ fun SetupScreen(
             .isIgnoringBatteryOptimizations(context.packageName),
         notifications = NotificationManagerCompat.from(context).areNotificationsEnabled(),
     )
-    val checksState by produceState<SetupChecks?>(null, resumes, lifecycle) {
+    val checks by produceState(remember { readChecks() }, resumes, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 value = readChecks()
@@ -114,7 +114,6 @@ fun SetupScreen(
             }
         }
     }
-    val checks = checksState ?: return
     var selectedMethod by rememberSaveable(config.grantMethod) {
         mutableStateOf(config.grantMethod ?: if (checks.shizukuRunning) GrantMethod.SHIZUKU else GrantMethod.ADB)
     }

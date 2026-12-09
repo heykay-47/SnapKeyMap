@@ -36,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -106,7 +107,7 @@ internal fun LogAccessInstructions(method: GrantMethod? = null) {
     val scope = rememberCoroutineScope()
     var shizukuRunning by remember { mutableStateOf(runCatching { Shizuku.pingBinder() }.getOrDefault(false)) }
     var busy by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<String?>(null) }
+    var message by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(resumes, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -138,8 +139,10 @@ internal fun LogAccessInstructions(method: GrantMethod? = null) {
 
     DisposableEffect(Unit) {
         val listener = Shizuku.OnRequestPermissionResultListener { requestCode, result ->
-            if (requestCode == SHIZUKU_REQUEST && busy) {
+            // Not gated on busy: after a rotation busy is reset, but the answer to our request still counts.
+            if (requestCode == SHIZUKU_REQUEST) {
                 if (result == PackageManager.PERMISSION_GRANTED) {
+                    busy = true
                     grant.value()
                 } else {
                     busy = false

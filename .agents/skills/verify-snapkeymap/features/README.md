@@ -16,6 +16,7 @@ This folder is the maintained source for verifying what SnapKey Map does for a u
 - Use exact visible labels and content descriptions with `sk tap`. Never tap raw coordinates for app elements: the layout moves with the status card's state.
 - Use `sk tap --expect "<label>"` for repeatable navigation. For Try, Restore and toggles, tap once and check separately with `sk wait`, a screenshot or a state comparison.
 - Compose lists show only what's on screen. `sk scroll down` before you look for lower items.
+- Each screen keeps its scroll position and open sections while another screen shows, so Home may come back scrolled and Help with cards open. The action picker always opens fresh.
 - Home's status card resizes during a dump. Before tapping a row below it, scroll the card offscreen with `sk scroll down --px 700` and inspect fresh bounds. Use screenshots for the actual card state.
 - Use `sk tap --all` only for an agreed system window. Default dumps and taps stay inside SnapKey Map.
 - Snap Key presses come from the user. Ask for exactly one gesture at a time, and say which one.

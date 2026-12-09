@@ -26,7 +26,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,6 +44,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.heykay.snapkeymap.LearnResult
 import com.heykay.snapkeymap.LogAccess
 import com.heykay.snapkeymap.SnapAccessibilityService
@@ -52,12 +55,14 @@ import com.heykay.snapkeymap.TeachingSession
 import com.heykay.snapkeymap.TeachingState
 import kotlinx.coroutines.delay
 
-private data class LearnPrompt(val prompt: String, val detail: String, val progress: Float)
+private data class LearnPrompt(val prompt: String, val detail: String)
 
 @Composable
 fun LearnScreen(onDone: () -> Unit) {
     var handle by remember { mutableStateOf<TeachingHandle?>(null) }
-    var prompt by remember { mutableStateOf(LearnPrompt("Hands off", "Don't touch the phone for a moment…", 0f)) }
+    var prompt by remember { mutableStateOf(LearnPrompt("Hands off", "Don't touch the phone for a moment…")) }
+    // Written every 50 ms but read only when the bar draws, so the screen recomposes only when the text changes.
+    var progress by remember { mutableFloatStateOf(0f) }
     val teaching by SnapEngine.teaching.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val cancel = {
@@ -70,7 +75,8 @@ fun LearnScreen(onDone: () -> Unit) {
         onDone()
     }
     val retry = {
-        prompt = LearnPrompt("Hands off", "Don't touch the phone for a moment…", 0f)
+        prompt = LearnPrompt("Hands off", "Don't touch the phone for a moment…")
+        progress = 0f
         handle = SnapEngine.beginTeaching()
     }
 
@@ -82,7 +88,8 @@ fun LearnScreen(onDone: () -> Unit) {
             while (true) {
                 val elapsed = SnapEngine.now() - start
                 if (elapsed >= millis) break
-                prompt = LearnPrompt(title, detail, elapsed / millis.toFloat())
+                prompt = LearnPrompt(title, detail)
+                progress = elapsed / millis.toFloat()
                 delay(50)
             }
             return start..SnapEngine.now()
@@ -109,8 +116,8 @@ fun LearnScreen(onDone: () -> Unit) {
                 if (elapsed < TeachingSession.CHECK_MS) "Press a different key once, then release it" else "Hands off",
                 if (elapsed < TeachingSession.CHECK_MS) "A volume key is recommended. Do not touch the Snap Key."
                 else "Checking the last events…",
-                (elapsed / duration.toFloat()).coerceIn(0f, 1f),
             )
+            progress = (elapsed / duration.toFloat()).coerceIn(0f, 1f)
             delay(50)
         }
         SnapEngine.finishDifferentKeyCheck(owner)
@@ -142,14 +149,15 @@ fun LearnScreen(onDone: () -> Unit) {
         ) {
             when (val current = teaching.takeIf { handle != null }) {
                 null, TeachingState.Closed -> Intro(onStart = retry)
-                TeachingState.Capturing, is TeachingState.Checking -> Running(prompt, onCancel = leave)
+                TeachingState.Capturing, is TeachingState.Checking -> Running(prompt, progress = { progress }, onCancel = leave)
                 else -> TeachingResult(
                     state = current,
                     onCheck = {
                         prompt = LearnPrompt(
                             "Press a different key once, then release it",
-                            "A volume key is recommended. Do not touch the Snap Key.", 0f,
+                            "A volume key is recommended. Do not touch the Snap Key.",
                         )
+                        progress = 0f
                         handle?.let(SnapEngine::checkDifferentKey)
                     },
                     onSave = { handle?.let { if (SnapEngine.saveTeaching(it)) onDone() } },
@@ -167,8 +175,16 @@ private fun Intro(onStart: () -> Unit) {
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
     val access by SnapEngine.logAccess.collectAsStateWithLifecycle()
     val serviceOn by SnapAccessibilityService.running.collectAsStateWithLifecycle()
-    val resumes by SnapEngine.uiResumes.collectAsStateWithLifecycle()
-    val hasLogPermission = remember(resumes) { SnapEngine.hasLogPermission() }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    // Polled, because an ADB grant from a computer arrives while this screen stays open.
+    val hasLogPermission by produceState(remember { SnapEngine.hasLogPermission() }, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                value = SnapEngine.hasLogPermission()
+                delay(1000)
+            }
+        }
+    }
     val logReady = !hasLogPermission || access == LogAccess.FULL
 
     Text(
@@ -223,7 +239,7 @@ private fun Intro(onStart: () -> Unit) {
 }
 
 @Composable
-private fun Running(state: LearnPrompt, onCancel: () -> Unit) {
+private fun Running(state: LearnPrompt, progress: () -> Float, onCancel: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -237,7 +253,7 @@ private fun Running(state: LearnPrompt, onCancel: () -> Unit) {
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
         Text(state.detail, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-        LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth())
+        LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth())
         OutlinedButton(onClick = onCancel) { Text("Cancel") }
     }
 }
