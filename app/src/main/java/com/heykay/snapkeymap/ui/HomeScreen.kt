@@ -38,7 +38,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.BatteryChargingFull
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
@@ -53,8 +52,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -111,7 +108,6 @@ import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.SnapAccessibilityService
 import com.heykay.snapkeymap.SnapAction
 import com.heykay.snapkeymap.SnapEngine
-import com.heykay.snapkeymap.ThemeMode
 import com.heykay.snapkeymap.buildReport
 import com.heykay.snapkeymap.bugReportUrl
 import com.heykay.snapkeymap.gatherReportInfo
@@ -144,6 +140,7 @@ fun HomeScreen(
     onLogAccess: () -> Unit,
     onAbout: () -> Unit,
     onHelp: () -> Unit,
+    onThemes: () -> Unit,
 ) {
     val context = LocalContext.current
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
@@ -158,7 +155,6 @@ fun HomeScreen(
     val inputLive by SnapEngine.inputLive.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val layoutDirection = LocalLayoutDirection.current
-    var showThemeMenu by rememberSaveable { mutableStateOf(false) }
     var showTiming by rememberSaveable { mutableStateOf(false) }
     var showPausedApps by rememberSaveable { mutableStateOf(false) }
     var showDndDialog by rememberSaveable { mutableStateOf(false) }
@@ -270,25 +266,8 @@ fun HomeScreen(
             }
         },
         actions = {
-            Box {
-                IconButton(onClick = { showThemeMenu = true }) {
-                    Icon(config.theme.icon, contentDescription = "Theme")
-                }
-                DropdownMenu(expanded = showThemeMenu, onDismissRequest = { showThemeMenu = false }) {
-                    ThemeMode.entries.forEach { mode ->
-                        DropdownMenuItem(
-                            text = { Text(mode.label) },
-                            leadingIcon = { Icon(mode.icon, contentDescription = null) },
-                            trailingIcon = {
-                                if (mode == config.theme) Icon(Icons.Rounded.Check, contentDescription = null)
-                            },
-                            onClick = {
-                                SnapEngine.store.update { it.copy(theme = mode) }
-                                showThemeMenu = false
-                            },
-                        )
-                    }
-                }
+            IconButton(onClick = onThemes) {
+                Icon(config.theme.icon, contentDescription = "Theme")
             }
             IconButton(onClick = onHelp) {
                 Icon(Icons.AutoMirrored.Rounded.HelpOutline, contentDescription = "Help")

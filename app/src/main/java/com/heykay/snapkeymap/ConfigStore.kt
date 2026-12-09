@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.update
 import org.json.JSONArray
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
+enum class ThemeColors { WALLPAPER, BLUE, GREEN, AMBER, MONO }
 enum class GrantMethod { SHIZUKU, ADB }
 enum class SetupPage { METHOD, LOG_ACCESS, ACCESSIBILITY, BATTERY, NOTIFICATIONS, TEACH, ACTIONS }
 
@@ -33,6 +34,8 @@ data class Config(
     val doublePressWindowMs: Long = 350L,
     val holdMs: Long = 650L,
     val theme: ThemeMode = ThemeMode.SYSTEM,
+    val themeColors: ThemeColors = ThemeColors.WALLPAPER,
+    val pureBlack: Boolean = false,
     val setupComplete: Boolean = false,
     val introSeen: Boolean = false,
     /** Local to this phone, so backups leave it out. */
@@ -145,6 +148,7 @@ class ConfigStore internal constructor(
         val tag = prefs.getString("log_tag", null)
         val message = prefs.getString("log_message", null)
         val theme = prefs.getString("theme", null)
+        val themeColors = prefs.getString("theme_colors", null)
         val config = Config(
             enabled = prefs.getBoolean("enabled", true),
             showConfirmations = prefs.getBoolean("show_confirmations", true),
@@ -166,6 +170,8 @@ class ConfigStore internal constructor(
             doublePressWindowMs = prefs.getLong("double_press_window", 350L).coerceIn(200L, 600L),
             holdMs = prefs.getLong("hold_ms", 650L).coerceIn(300L, 1200L),
             theme = ThemeMode.entries.firstOrNull { it.name == theme } ?: ThemeMode.SYSTEM,
+            themeColors = ThemeColors.entries.firstOrNull { it.name == themeColors } ?: ThemeColors.WALLPAPER,
+            pureBlack = prefs.getBoolean("pure_black", false),
             setupComplete = prefs.getBoolean("setup_complete", false),
             // Older versions persist setup_complete on first open, even before any step is finished.
             introSeen = prefs.getBoolean("intro_seen", prefs.contains("setup_complete") ||
@@ -209,6 +215,8 @@ class ConfigStore internal constructor(
             putStringSet("unlocked_only", config.unlockedOnly.map { it.name }.toSet())
             putBoolean("unlock_hint_shown", config.unlockHintShown)
             putString("theme", config.theme.name)
+            putString("theme_colors", config.themeColors.name)
+            putBoolean("pure_black", config.pureBlack)
             putBoolean("setup_complete", config.setupComplete)
             putBoolean("intro_seen", config.introSeen)
             putBoolean("play_fee_ask_seen", config.playFeeAskSeen)

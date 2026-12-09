@@ -33,7 +33,7 @@ class MainActivity : ComponentActivity() {
                 )
                 onDispose { }
             }
-            SnapTheme(config.theme) { SnapKeyMapApp() }
+            SnapTheme(config) { SnapKeyMapApp() }
         }
     }
 
@@ -77,6 +77,7 @@ private fun SnapKeyMapApp() {
         })
         route == "about" -> AboutScreen(onDone = goHome, onLicenses = { route = "licenses" })
         route == "licenses" -> LicensesScreen(onDone = { route = "about" })
+        route == "themes" -> ThemesScreen(onDone = goHome)
         route == "learn" -> LearnScreen(onDone = goHome)
         route == "log-access" -> LogAccessScreen(onDone = goHome)
         route.startsWith("pick:") -> ActionPickerScreen(
@@ -96,6 +97,7 @@ private fun SnapKeyMapApp() {
             onLogAccess = { route = "log-access" },
             onAbout = { route = "about" },
             onHelp = { route = "help" },
+            onThemes = { route = "themes" },
         )
     }
 }

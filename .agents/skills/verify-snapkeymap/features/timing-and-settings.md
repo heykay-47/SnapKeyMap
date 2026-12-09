@@ -9,7 +9,7 @@ Home lets the user tune how gestures are told apart, choose whether confirmation
 - `pause-in-apps`: the `Pause in apps` row opens a sheet of launcher apps to tick, with `Clear all`.
 - `dnd-access`: the `Do Not Disturb access` row (`For Do Not Disturb and Silent actions`) opens `Allow Do Not Disturb access` with `Open settings`, `Allow with Shizuku` when Shizuku is available, and `Done`. When access is granted, the dialog shows `Do Not Disturb access granted.` Inspect it and close it with `Done`. Don't grant or revoke access during a pass.
 - `unlocked-only`: each gesture row's lock, `Only when unlocked, off` / `Only when unlocked, on`. The first time it's turned on, an `Only when unlocked` dialog with `Got it` appears.
-- `theme`: the `Theme` toolbar icon opens `System default`, `Light` and `Dark`.
+- `theme`: the `Theme` toolbar icon opens the `Themes` screen. `Mode` has `System default`, `Light` and `Dark`. `Colours` has `Wallpaper` (Android 12 and later only), `Blue`, `Green`, `Amber` and `Monochrome`, each with three colour dots. `Pure black (AMOLED)` is a switch that is disabled, with `Only applies in dark mode.`, when the resolved mode is light. Every choice applies at once.
 
 ## How to get to it (user POV)
 
@@ -24,13 +24,13 @@ Preconditions:
 - Baseline from the README.
 - Record `Double <n> ms · Hold <n> ms`, the confirmations switch and the paused-apps summary from `sk scroll down` then `sk ui settings-before`.
 - Use a screenshot for the confirmations switch; its state is not exposed in this phone's XML. Scroll the status card offscreen before tapping settings or lock icons.
-- Record the theme mode, not just whether the screen is dark. If the menu exposes no selection, ask the user or read only the `theme` field from an agreed current backup without printing the backup.
+- Record the theme mode, colours and pure black state, not just whether the screen is dark. The Themes screen's rows are radio buttons and a switch, so `sk ui` shows which is checked.
 
 - **Timing.** Run `sk tap Timing --expect "Reset to defaults"`, then `sk ui timing`. The dialog shows `Double-press window: <n> ms` and `Press & hold: <n> ms`, matching the row. Move a slider with `/mnt/c/platform-tools/adb.exe shell input swipe` across the slider bounds from `sk ui`, then confirm the label changed in 25 ms steps. Run `sk tap Done`, and check that the row's summary shows the new values. Restore by dragging back to the recorded values; use `Reset to defaults` only if they were 350 / 650.
 - **Show confirmations.** Run `sk tap "Show confirmations"`, then `sk shot confirmations`. The switch changes visually. Tap again and take a second screenshot to prove restoration.
 - **Pause in apps.** Run `sk tap "Pause in apps" --expect "Clear all"`, then `sk ui paused`. The sheet lists launcher apps. Close it with `sk back` without ticking anything, unless the journey needs a paused app.
 - **Only when unlocked.** Run `sk tap "Only when unlocked, off" --index 0`, then `sk ui lock`. If the first-use hint appears, ask before dismissing it; that hint state cannot be restored. Otherwise verify `Only when unlocked, on`, then toggle back to the recorded state.
-- **Theme.** Run `sk tap Theme`, then `sk ui --all theme-menu` (the menu is a popup window). Pick a mode, take a `sk shot`, then pick the recorded mode again.
+- **Theme.** Run `sk tap Theme --expect Themes`, then `sk ui themes`. Tap a mode or colour, take a `sk shot`, and check that the screen recolours without leaving the page. With `Dark` chosen, toggle `Pure black (AMOLED)` and compare screenshots: the background turns black and the cards stay dark grey. Tap the recorded choices again, then `sk back`.
 
 ## Gotchas
 

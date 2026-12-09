@@ -15,6 +15,8 @@ data class SettingsBackup(
     val doublePressWindowMs: Long,
     val holdMs: Long,
     val theme: ThemeMode,
+    val themeColors: ThemeColors,
+    val pureBlack: Boolean,
     val showConfirmations: Boolean,
     val keyEvent: LearnedKey?,
     val inputKey: InputKey?,
@@ -31,6 +33,8 @@ data class SettingsBackup(
         doublePressWindowMs = doublePressWindowMs,
         holdMs = holdMs,
         theme = theme,
+        themeColors = themeColors,
+        pureBlack = pureBlack,
         showConfirmations = showConfirmations,
         keyEvent = keyEvent,
         inputKey = inputKey,
@@ -57,6 +61,8 @@ fun backupToJson(config: Config): String = JSONObject().apply {
     put("doublePressWindowMs", config.doublePressWindowMs)
     put("holdMs", config.holdMs)
     put("theme", config.theme.name)
+    put("themeColors", config.themeColors.name)
+    put("pureBlack", config.pureBlack)
     put("showConfirmations", config.showConfirmations)
     put("key", JSONObject().apply {
         put("keyEvent", config.keyEvent?.let {
@@ -110,6 +116,8 @@ fun parseBackup(text: String): BackupResult = try {
         doublePressWindowMs = json.backupLong("doublePressWindowMs"),
         holdMs = json.backupLong("holdMs"),
         theme = backupEnum<ThemeMode>(json.backupString("theme"), "theme"),
+        themeColors = ThemeColors.entries.firstOrNull { it.name == json.optString("themeColors") } ?: ThemeColors.WALLPAPER,
+        pureBlack = if (json.has("pureBlack")) json.backupBoolean("pureBlack") else false,
         showConfirmations = json.backupBoolean("showConfirmations"),
         keyEvent = keyEvent,
         inputKey = key.backupNullableString("inputKey")?.let(::InputKey),

@@ -32,6 +32,8 @@ class SettingsBackupTest {
         doublePressWindowMs = 500L,
         holdMs = 900L,
         theme = ThemeMode.DARK,
+        themeColors = ThemeColors.AMBER,
+        pureBlack = true,
         setupComplete = true,
         introSeen = true,
         grantMethod = GrantMethod.SHIZUKU,
@@ -88,6 +90,26 @@ class SettingsBackupTest {
             unlockHintShown = defaults.unlockHintShown,
             dontAskAccess = defaults.dontAskAccess,
         ))
+    }
+
+    @Test
+    fun themeColoursAndPureBlackDefaultWhenAbsentOrUnknown() {
+        val older = parsed(json().apply {
+            remove("themeColors")
+            remove("pureBlack")
+        }.toString()).applyTo(source)
+        assertEquals(ThemeColors.WALLPAPER, older.themeColors)
+        assertFalse(older.pureBlack)
+        assertEquals(ThemeMode.DARK, older.theme)
+
+        val unknown = parsed(json().put("themeColors", "PURPLE").toString()).applyTo(source)
+        assertEquals(ThemeColors.WALLPAPER, unknown.themeColors)
+        assertTrue(unknown.pureBlack)
+    }
+
+    @Test
+    fun rejectsPureBlackThatIsNotABoolean() {
+        assertRejected(json().put("pureBlack", "true").toString())
     }
 
     @Test
