@@ -116,7 +116,11 @@ fun parseBackup(text: String): BackupResult = try {
         doublePressWindowMs = json.backupLong("doublePressWindowMs"),
         holdMs = json.backupLong("holdMs"),
         theme = backupEnum<ThemeMode>(json.backupString("theme"), "theme"),
-        themeColors = ThemeColors.entries.firstOrNull { it.name == json.optString("themeColors") } ?: ThemeColors.WALLPAPER,
+        // Older backups have no theme colours, and an unknown preset falls back to Wallpaper. Other types are rejected.
+        themeColors = if (json.has("themeColors")) {
+            val name = json.backupString("themeColors")
+            ThemeColors.entries.firstOrNull { it.name == name } ?: ThemeColors.WALLPAPER
+        } else ThemeColors.WALLPAPER,
         pureBlack = if (json.has("pureBlack")) json.backupBoolean("pureBlack") else false,
         showConfirmations = json.backupBoolean("showConfirmations"),
         keyEvent = keyEvent,

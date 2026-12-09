@@ -121,6 +121,13 @@ class SettingsBackupTest {
     }
 
     @Test
+    fun rejectsThemeColoursThatAreNotText() {
+        listOf(5, true, JSONObject.NULL, JSONArray(listOf("AMBER"))).forEach { value ->
+            assertRejected(json().put("themeColors", value).toString())
+        }
+    }
+
+    @Test
     fun newerVersionHasAnActionableError() {
         assertEquals(
             BackupResult.Error("This backup is from a newer SnapKey Map. Update the app first."),
