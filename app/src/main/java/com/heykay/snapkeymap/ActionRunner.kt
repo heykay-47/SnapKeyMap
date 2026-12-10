@@ -13,8 +13,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.os.VibrationEffect
-import android.os.Vibrator
 import android.provider.MediaStore
 import android.provider.Settings
 import android.view.KeyEvent
@@ -40,6 +38,14 @@ object ActionRunner {
 
     fun init(context: Context) {
         runCatching { watchTorch(context.applicationContext) }
+    }
+
+    /** Vibrates, then runs the gesture's action. A Ringer action vibrates for its new mode instead. */
+    fun runGesture(context: Context, config: Config, gesture: Gesture, alwaysConfirm: Boolean = false) {
+        val action = config.action(gesture)
+        if (action == SnapAction.NoAction) return
+        if (action !is SnapAction.Ringer) vibrate(context, config.vibration(gesture))
+        run(context, action, alwaysConfirm)
     }
 
     fun run(context: Context, action: SnapAction, alwaysConfirm: Boolean = false) {
@@ -255,27 +261,7 @@ object ActionRunner {
     }
 
     private fun vibrateRinger(context: Context, mode: RingerMode) {
-        val vibrator = context.getSystemService(Vibrator::class.java) ?: return
-        vibrator.vibrate(mode.vibrationEffect(vibrator))
-    }
-
-    private fun RingerMode.vibrationEffect(vibrator: Vibrator): VibrationEffect = when (this) {
-        RingerMode.RING -> VibrationEffect.createOneShot(400L, VibrationEffect.DEFAULT_AMPLITUDE)
-        RingerMode.VIBRATE -> {
-            // Unsupported primitives silence the whole composition; use the waveform on those phones.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-                vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_CLICK)
-            ) {
-                VibrationEffect.startComposition()
-                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1.0f)
-                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1.0f, 70)
-                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1.0f, 70)
-                    .compose()
-            } else {
-                VibrationEffect.createWaveform(longArrayOf(0, 40, 90, 40, 90, 40), -1)
-            }
-        }
-        RingerMode.SILENT -> VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK)
+        vibrate(context, SnapEngine.store.config.value.vibration(mode))
     }
 
     private val RingerMode.audioMode: Int

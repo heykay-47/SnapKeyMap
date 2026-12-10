@@ -23,6 +23,11 @@ class SettingsBackupTest {
             Gesture.TAP_HOLD to SnapAction.OpenLink("https://example.com/path?q=backup"),
         ),
         ringerPresets = listOf(vibrateRing, ringSilent),
+        gestureVibrations = DEFAULT_GESTURE_VIBRATIONS + mapOf(
+            Gesture.SINGLE to VibrationChoice.Off,
+            Gesture.LONG to VibrationChoice.Preset(VibrationPattern.DOUBLE_CLICK),
+        ),
+        ringerVibrations = DEFAULT_RINGER_VIBRATIONS + (RingerMode.VIBRATE to VibrationChoice.Preset(VibrationPattern.CLICK)),
         keyEvent = LearnedKey(317, 759),
         inputKey = InputKey("KEY_F24"),
         logSignature = KeySignature("ExampleKey", "keyCode=# down", "1000"),
@@ -183,6 +188,48 @@ class SettingsBackupTest {
         assertRejected(json().apply { getJSONObject("key").getJSONObject("keyEvent").put("keyCode", 2147483648L) }.toString())
         assertRejected(json().apply { getJSONObject("key").remove("inputKey") }.toString())
         assertRejected(json().apply { getJSONObject("actions").getJSONObject("DOUBLE").put("number", 123) }.toString())
+    }
+
+    @Test
+    fun vibrationsDefaultWhenAbsentOrUnknown() {
+        val old = parsed(json().apply {
+            remove("gestureVibrations")
+            remove("ringerVibrations")
+        }.toString()).applyTo(source)
+        assertEquals(DEFAULT_GESTURE_VIBRATIONS, old.gestureVibrations)
+        assertEquals(DEFAULT_RINGER_VIBRATIONS, old.ringerVibrations)
+
+        val partial = parsed(json().apply {
+            getJSONObject("gestureVibrations").remove("SINGLE")
+            getJSONObject("ringerVibrations").remove("VIBRATE")
+        }.toString()).applyTo(source)
+        assertEquals(DEFAULT_GESTURE_VIBRATION, partial.vibration(Gesture.SINGLE))
+        assertEquals(VibrationChoice.Preset(VibrationPattern.DOUBLE_CLICK), partial.vibration(Gesture.LONG))
+        assertEquals(RingerMode.VIBRATE.defaultVibrationChoice, partial.vibration(RingerMode.VIBRATE))
+
+        val unknown = parsed(json().apply {
+            getJSONObject("gestureVibrations").put("SINGLE", JSONObject().put("type", "preset").put("pattern", "WOBBLE"))
+            getJSONObject("ringerVibrations").put("VIBRATE", JSONObject().put("type", "custom").put("timings", JSONArray(listOf(0, 40))))
+        }.toString()).applyTo(source)
+        assertEquals(DEFAULT_GESTURE_VIBRATION, unknown.vibration(Gesture.SINGLE))
+        assertEquals(VibrationChoice.Preset(VibrationPattern.DOUBLE_CLICK), unknown.vibration(Gesture.LONG))
+        assertEquals(RingerMode.VIBRATE.defaultVibrationChoice, unknown.vibration(RingerMode.VIBRATE))
+    }
+
+    @Test
+    fun rejectsVibrationsForUnknownGesturesOrModesAndOfTheWrongType() {
+        assertRejected(json().apply {
+            getJSONObject("gestureVibrations").put("TRIPLE", JSONObject(VibrationChoice.Off.toJson()))
+        }.toString())
+        assertRejected(json().apply {
+            getJSONObject("ringerVibrations").put("LOUD", JSONObject(VibrationChoice.Off.toJson()))
+        }.toString())
+        assertRejected(json().apply { getJSONObject("ringerVibrations").put("RING", "Off") }.toString())
+        assertRejected(json().apply { getJSONObject("gestureVibrations").put("SINGLE", JSONObject().put("pattern", "TICK")) }.toString())
+        assertRejected(json().apply { getJSONObject("gestureVibrations").put("SINGLE", JSONObject().put("type", 5)) }.toString())
+        listOf(5, true, JSONObject.NULL, JSONArray()).forEach { value ->
+            assertRejected(json().put("gestureVibrations", value).toString())
+        }
     }
 
     @Test

@@ -80,4 +80,36 @@ class ConfigStoreTest {
         ConfigStore(prefs, installedVersionCode = 10300) { false }.update { it.copy(whatsNewSeenVersionCode = 10300) }
         assertEquals(10300, ConfigStore(prefs, installedVersionCode = 10300) { false }.config.value.whatsNewSeenVersionCode)
     }
+
+    @Test
+    fun vibrationsSurviveAReload() {
+        val prefs = FakePreferences()
+        val store = ConfigStore(prefs) { false }
+        store.update {
+            it.copy(
+                gestureVibrations = it.gestureVibrations + (Gesture.DOUBLE to VibrationChoice.Off),
+                ringerVibrations = it.ringerVibrations + (RingerMode.SILENT to VibrationChoice.Preset(VibrationPattern.CLICK)),
+            )
+        }
+
+        val reloaded = ConfigStore(prefs) { false }.config.value
+
+        assertEquals(store.config.value, reloaded)
+        assertEquals(VibrationChoice.Off, reloaded.vibration(Gesture.DOUBLE))
+        assertEquals(VibrationChoice.Preset(VibrationPattern.CLICK), reloaded.vibration(RingerMode.SILENT))
+    }
+
+    @Test
+    fun unknownOrMissingStoredVibrationsLoadAsDefaults() {
+        val prefs = FakePreferences(mapOf(
+            "setup_complete" to true,
+            "vibration_DOUBLE" to """{"type":"custom","timings":[0,40]}""",
+            "ringer_vibration_SILENT" to """{"type":"preset","pattern":"WOBBLE"}""",
+        ))
+
+        val loaded = ConfigStore(prefs) { false }.config.value
+
+        assertEquals(DEFAULT_GESTURE_VIBRATIONS, loaded.gestureVibrations)
+        assertEquals(DEFAULT_RINGER_VIBRATIONS, loaded.ringerVibrations)
+    }
 }
