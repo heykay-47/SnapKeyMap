@@ -10,12 +10,22 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
-internal fun tileState(config: Config, hasLogPermission: Boolean): Int = when {
-    !config.isTaught || (config.needsLogAccess && !hasLogPermission) -> Tile.STATE_UNAVAILABLE
-    config.enabled -> Tile.STATE_ACTIVE
-    else -> Tile.STATE_INACTIVE
+/** Not-ready states stay Inactive, not Unavailable: SystemUI drops taps on unavailable tiles. */
+internal enum class TileState(val state: Int, val subtitle: Int, val opensApp: Boolean) {
+    ON(Tile.STATE_ACTIVE, R.string.snap_tile_on, opensApp = false),
+    OFF(Tile.STATE_INACTIVE, R.string.snap_tile_off, opensApp = false),
+    SET_UP(Tile.STATE_INACTIVE, R.string.snap_tile_setup, opensApp = true),
+    SERVICE_OFF(Tile.STATE_INACTIVE, R.string.snap_tile_service_off, opensApp = true),
+}
+
+internal fun tileState(config: Config, hasLogPermission: Boolean, serviceRunning: Boolean): TileState = when {
+    !config.isTaught || (config.needsLogAccess && !hasLogPermission) -> TileState.SET_UP
+    !config.needsLogAccess && !serviceRunning -> TileState.SERVICE_OFF
+    config.enabled -> TileState.ON
+    else -> TileState.OFF
 }
 
 class SnapTileService : TileService() {
@@ -24,10 +34,10 @@ class SnapTileService : TileService() {
     override fun onStartListening() {
         super.onStartListening()
         listeningScope?.cancel()
-        render(SnapEngine.store.config.value)
+        render()
         listeningScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).also { scope ->
             scope.launch {
-                SnapEngine.store.config.collect { render(it) }
+                combine(SnapEngine.store.config, SnapAccessibilityService.running) { _, _ -> }.collect { render() }
             }
         }
     }
@@ -50,24 +60,26 @@ class SnapTileService : TileService() {
     }
 
     private fun handleClick() {
-        val config = SnapEngine.store.config.value
-        if (tileState(config, SnapEngine.hasLogPermission()) == Tile.STATE_UNAVAILABLE) {
+        if (currentState().opensApp) {
             openApp()
         } else {
             SnapEngine.store.update { it.copy(enabled = !it.enabled) }
-            render(SnapEngine.store.config.value)
+            render()
         }
     }
 
-    private fun render(config: Config) {
+    private fun currentState() = tileState(
+        SnapEngine.store.config.value,
+        SnapEngine.hasLogPermission(),
+        SnapAccessibilityService.running.value,
+    )
+
+    private fun render() {
         val tile = qsTile ?: return
-        tile.state = tileState(config, SnapEngine.hasLogPermission())
+        val state = currentState()
+        tile.state = state.state
         tile.label = getString(R.string.snap_tile_label)
-        tile.subtitle = getString(when (tile.state) {
-            Tile.STATE_ACTIVE -> R.string.snap_tile_on
-            Tile.STATE_INACTIVE -> R.string.snap_tile_off
-            else -> R.string.snap_tile_setup
-        })
+        tile.subtitle = getString(state.subtitle)
         tile.updateTile()
     }
 
