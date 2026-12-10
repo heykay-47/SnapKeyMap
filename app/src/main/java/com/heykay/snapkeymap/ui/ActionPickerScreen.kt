@@ -125,6 +125,8 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
         val shortcut = IntentCompat.getParcelableExtra(data, Intent.EXTRA_SHORTCUT_INTENT, Intent::class.java)
         if (shortcut == null) {
             Toast.makeText(context, "That app's shortcuts can't be used here", Toast.LENGTH_LONG).show()
+        } else if (isDirectDial(shortcut.action)) {
+            Toast.makeText(context, "Direct-dial shortcuts aren't supported. Use Call a contact… instead.", Toast.LENGTH_LONG).show()
         } else {
             @Suppress("DEPRECATION")
             val name = data.getStringExtra(Intent.EXTRA_SHORTCUT_NAME) ?: "Shortcut"
@@ -225,7 +227,7 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
 
             val showCall = matches("Call a contact, dialer, phone number")
             val showLink = matches("Open a link, website, URL, deep link")
-            val showShortcut = matches("App shortcut, direct dial, Tasker")
+            val showShortcut = matches("App shortcut, Tasker")
             if (showCall || showLink || showShortcut) {
                 item { SectionHeader("More", Modifier.padding(horizontal = 16.dp)) }
                 if (showCall) item {
@@ -260,7 +262,7 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
                         icon = { VectorIcon(Icons.Rounded.Bolt) },
                         title = "App shortcut…",
                         subtitle = (current as? SnapAction.OpenShortcut)?.name
-                            ?: "Direct dial, a Tasker task, directions home, and more",
+                            ?: "A Tasker task, directions home, and more",
                         selected = current is SnapAction.OpenShortcut,
                         role = Role.Button,
                         expanded = showShortcuts,
@@ -407,7 +409,13 @@ private fun Loading() {
     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
 }
 
-private val iconCache = LruCache<String, ImageBitmap>(300)
+/** A direct-dial shortcut needs CALL_PHONE, which the app doesn't hold, so it would fail on every press. */
+internal fun isDirectDial(shortcutAction: String?): Boolean = shortcutAction == Intent.ACTION_CALL
+
+// Sized in bytes: the SnapKey Map service keeps the process, and this cache, alive.
+private val iconCache = object : LruCache<String, ImageBitmap>(8 * 1024 * 1024) {
+    override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
+}
 
 @Composable
 internal fun AppIcon(component: ComponentName) {
