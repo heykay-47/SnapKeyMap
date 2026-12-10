@@ -4,6 +4,7 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import org.json.JSONTokener
+import java.net.URLDecoder
 
 const val BACKUP_FORMAT = 1
 
@@ -92,8 +93,11 @@ fun parseBackup(text: String): BackupResult = try {
     val actionJson = json.getJSONObject("actions")
     val actions = actionJson.keys().asSequence().associate { name ->
         val gesture = backupEnum<Gesture>(name, "gesture")
-        val action = actionJson.getJSONObject(name)
-        gesture to requireNotNull(SnapAction.fromJson(action.toString())) { "Invalid action for $name." }
+        val action = requireNotNull(SnapAction.fromJson(actionJson.getJSONObject(name).toString())) { "Invalid action for $name." }
+        require(action !is SnapAction.OpenShortcut || !opensOwnPackage(action.intentUri)) {
+            "The ${gesture.title} action is a shortcut into SnapKey Map itself, which a backup can't assign."
+        }
+        gesture to action
     }
     val presetsJson = json.getJSONArray("ringerPresets")
     val presets = List(presetsJson.length()) { backupRingerModes(presetsJson.getJSONArray(it)) }
@@ -128,12 +132,44 @@ fun parseBackup(text: String): BackupResult = try {
         logSignature = signature,
         logKeyCode = key.backupNullableString("logKeyCode"),
         holdRepeats = key.backupBoolean("holdRepeats"),
-        releaseGapMs = key.backupLong("releaseGapMs"),
+        releaseGapMs = key.backupLong("releaseGapMs").coerceIn(RELEASE_GAP_RANGE_MS),
     ))
 } catch (_: JSONException) {
     BackupResult.Error("This file isn't a valid SnapKey Map backup. A required field is missing or malformed.")
 } catch (error: IllegalArgumentException) {
     BackupResult.Error(error.message ?: "This file isn't a valid SnapKey Map backup.")
+}
+
+/** Each Gesture's restored Action with what it opens, so the user can check a backup before restoring it. */
+fun SettingsBackup.actionSummary(): List<Pair<Gesture, String>> = Gesture.entries.map { gesture ->
+    gesture to when (val action = actions[gesture] ?: SnapAction.NoAction) {
+        is SnapAction.OpenApp -> "${action.label} (${action.packageName})"
+        is SnapAction.OpenShortcut -> "${action.name} (${shortcutTarget(action.intentUri) ?: action.intentUri})"
+        is SnapAction.CallContact -> "${action.label} (${action.number})"
+        else -> action.label
+    }
+}
+
+private const val OWN_PACKAGE = "com.heykay.snapkeymap"
+
+/** The `key=value` fields of an `intent:` URI's `#Intent;...;end` part, decoded. */
+private fun intentFields(intentUri: String): List<Pair<String, String>> =
+    intentUri.substringAfter("#Intent;", "").split(';').mapNotNull { field ->
+        field.split('=', limit = 2).takeIf { it.size == 2 }?.let { (key, value) ->
+            key to (runCatching { URLDecoder.decode(value.replace("+", "%2B"), "UTF-8") }.getOrNull() ?: value)
+        }
+    }
+
+/** The component, or else the package, a shortcut's intent names. */
+private fun shortcutTarget(intentUri: String): String? {
+    val fields = intentFields(intentUri)
+    fun field(key: String) = fields.firstOrNull { it.first == key }?.second?.takeIf { it.isNotBlank() }
+    return field("component") ?: field("package")
+}
+
+/** A shortcut into SnapKey Map could reach its own screens with a label that hides it, so a backup can't assign one. */
+private fun opensOwnPackage(intentUri: String): Boolean = intentFields(intentUri).any { (key, value) ->
+    (key == "component" || key == "package") && value.substringBefore('/') == OWN_PACKAGE
 }
 
 private inline fun <reified T : Enum<T>> backupEnum(name: String, field: String): T =

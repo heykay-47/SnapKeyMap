@@ -113,6 +113,7 @@ import com.heykay.snapkeymap.bugReportUrl
 import com.heykay.snapkeymap.gatherReportInfo
 import com.heykay.snapkeymap.backupToJson
 import com.heykay.snapkeymap.parseBackup
+import com.heykay.snapkeymap.actionSummary
 import java.time.LocalDate
 import java.util.Date
 import kotlin.math.roundToInt
@@ -503,7 +504,16 @@ fun HomeScreen(
         SnapDialog(
             onDismissRequest = close,
             title = "Restore settings?",
-            body = "This replaces your gesture actions, ringer presets, paused apps, timing, theme, confirmations and the learned key.",
+            body = "This replaces your gesture actions, ringer presets, paused apps, timing, theme, confirmations and the learned key. " +
+                "Check what each gesture will do:",
+            content = {
+                backup.actionSummary().forEach { (gesture, action) ->
+                    Column {
+                        Text(gesture.title, style = MaterialTheme.typography.labelLarge)
+                        Text(action, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            },
             confirm = DialogAction("Restore") {
                 SnapEngine.store.update { backup.applyTo(it) }
                 close()
