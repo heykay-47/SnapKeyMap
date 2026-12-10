@@ -114,11 +114,12 @@ object SnapEngine {
     private val binderReceived = Shizuku.OnBinderReceivedListener { main.post { connectShizukuIfNeeded() } }
     private val binderDead = Shizuku.OnBinderDeadListener {
         main.post {
-            inputReader.stop()
+            // Stop the Shizuku log reader first: dropping precise input restarts log detection on the local reader.
             if (wantsLog && sourceState.value == LogSource.SHIZUKU) {
                 reader.stop()
                 onAccessChanged(LogAccess.OFF)
             }
+            inputReader.stop()
         }
     }
     private val shizukuPermission = Shizuku.OnRequestPermissionResultListener { _, _ ->
@@ -133,7 +134,7 @@ object SnapEngine {
     }
     private val reconnect = Runnable {
         if (wantsLog && readersDemanded() && hasLogPermission()) {
-            if (uiVisible || !reader.needsForegroundConsent()) reader.start()
+            if (uiVisible || !reader.needsForegroundConsent()) startLogReader()
             else startBackgroundLogs()
         }
     }
@@ -156,7 +157,6 @@ object SnapEngine {
                 sourceState.value = it
             },
             dispatchAccess = { task -> main.post { task() }; Unit },
-            shouldParse = { !preciseState.value || delivery.stamp.handle != null },
             onStart = {
                 logGeneration++
                 teachingLogEdges.reset()
@@ -166,7 +166,11 @@ object SnapEngine {
         keyGestures = gestureDetector(DetectionSource.KEY_EVENT)
         logGestures = gestureDetector(DetectionSource.SYSTEM_LOG)
         inputGestures = gestureDetector(DetectionSource.PRECISE_INPUT)
-        inputReader = InputReader(app, ::onInputEvent, ::onInputLiveChanged, { delivery.stamp }) { task ->
+        inputReader = InputReader(
+            app, ::onInputEvent, ::onInputLiveChanged,
+            provesLive = { provesInputLive(it, store.config.value.inputKey, teachingSession != null) },
+            receipt = { delivery.stamp },
+        ) { task ->
             main.post { task() }; Unit
         }
         Notifications.createChannel(app)
@@ -204,7 +208,27 @@ object SnapEngine {
         if (!readersDemanded() || !hasLogPermission()) return
         wantLogs()
         main.removeCallbacks(reconnect)
-        reader.start(preferShizuku)
+        startLogReader(preferShizuku)
+    }
+
+    private fun logFilter() = logcatFilter(preciseState.value, teachingLogDemand, store.config.value)
+
+    /** Stops the log reader while precise input covers the Snap Key; otherwise starts it with the filter detection needs. */
+    private fun startLogReader(preferShizuku: Boolean = false) {
+        val filter = logFilter()
+        if (filter != null) {
+            reader.start(filter, preferShizuku)
+            return
+        }
+        reader.stop()
+        if (accessState.value != LogAccess.OFF) onAccessChanged(LogAccess.OFF)
+    }
+
+    /** Stops a log reader that precise input made redundant, or restarts one whose filter is out of date. */
+    private fun syncLogReader() {
+        val running = reader.filter
+        val filter = logFilter()
+        if (wantsLog && (filter == null || (running != null && running != filter))) startLogReader()
     }
 
     private fun wantLogs() {
@@ -226,7 +250,7 @@ object SnapEngine {
     internal fun releaseTeachingLogs() {
         if (teachingSession != null) return
         teachingLogDemand = false
-        if (!readersDemanded()) stop()
+        if (!readersDemanded()) stop() else syncLogReader()
     }
 
     fun stop() {
@@ -287,7 +311,7 @@ object SnapEngine {
     private fun startBackgroundLogs() {
         val config = store.config.value
         if (!config.enabled || !config.needsLogAccess || !config.isTaught || !hasLogPermission() ||
-            accessState.value == LogAccess.FULL || uiVisible) return
+            accessState.value == LogAccess.FULL || uiVisible || logFilter() == null) return
         wantLogs()
         if (!reader.needsForegroundConsent()) {
             connect()
@@ -360,7 +384,13 @@ object SnapEngine {
             inputPressed = releasedAfterSwitch
             inputDelivery.suppressUntilUp(config.inputKey.takeIf { alreadyHandled })
             preciseState.value = precise
+            // Outside Teaching the log reader was stopped; log detection takes over again.
+            if (!precise && !teachingLogDemand) {
+                main.removeCallbacks(reconnect)
+                reconnect.run()
+            }
         }
+        syncLogReader()
         updateListeningSince()
     }
 
@@ -408,7 +438,7 @@ object SnapEngine {
             if (!uiVisible) notifyIfPaused()
         }
         main.removeCallbacks(reconnect)
-        if (access == LogAccess.OFF && wantsLog && readersDemanded() && hasLogPermission()) {
+        if (access == LogAccess.OFF && wantsLog && readersDemanded() && hasLogPermission() && logFilter() != null) {
             main.postDelayed(reconnect, logRetry.nextDelayMs())
         }
     }
@@ -421,7 +451,7 @@ object SnapEngine {
     }
 
     // Called on the logcat thread for every line from another process.
-    private fun onLogLine(timestamp: String, uid: String, tid: String, tag: String, message: String) {
+    private fun onLogLine(timestamp: String, uid: String, tid: String, tag: String, message: String, current: () -> Boolean) {
         val stamp = delivery.stamp
         val time = now()
         if (preciseState.value && stamp.handle == null) return
@@ -430,7 +460,7 @@ object SnapEngine {
         val explicitEdges = isKnownOplusKeyLine(uid, tag, message)
         if (stamp.handle == null && !KeyMatching.matches(store.config.value.keyBinding(), sample)) return
         main.post {
-            if (generation != logGeneration) return@post
+            if (generation != logGeneration || !current()) return@post
             teachingLogEdges.deliver(delivery, stamp, timestamp, sample, store.config.value.keyBinding(), oplusEdges) {
                 val session = teachingSession
                 if (stamp.handle != null) {

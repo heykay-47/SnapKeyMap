@@ -174,6 +174,7 @@ private fun Intro(onStart: () -> Unit) {
     val context = LocalContext.current
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
     val access by SnapEngine.logAccess.collectAsStateWithLifecycle()
+    val precise by SnapEngine.preciseDetection.collectAsStateWithLifecycle()
     val serviceOn by SnapAccessibilityService.running.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     // Polled, because an ADB grant from a computer arrives while this screen stays open.
@@ -185,7 +186,8 @@ private fun Intro(onStart: () -> Unit) {
             }
         }
     }
-    val logReady = !hasLogPermission || access == LogAccess.FULL
+    // Precise input stops the log reader; Teaching starts it again.
+    val logReady = !hasLogPermission || access == LogAccess.FULL || precise
 
     Text(
         "You'll press the key 3 times, hold it once, then check a different key before saving. It takes about 30 seconds.",
@@ -216,7 +218,7 @@ private fun Intro(onStart: () -> Unit) {
                 "doesn't, so you'll probably need the log access step.",
         )
     }
-    if (hasLogPermission && access != LogAccess.FULL) {
+    if (!logReady) {
         NoteCard(
             icon = Icons.Rounded.Info,
             title = "Connect to the system log",

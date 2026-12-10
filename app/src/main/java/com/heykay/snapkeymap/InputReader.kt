@@ -26,6 +26,8 @@ internal class InputReader(
     private val context: Context,
     private val onEvent: (InputKeyEvent, Long, TeachingDelivery.Stamp) -> Unit,
     private val onLive: (Boolean) -> Unit,
+    /** Called on the dispatch thread; only an edge it accepts makes the reader live. */
+    private val provesLive: (InputKeyEvent) -> Boolean,
     private val receipt: () -> TeachingDelivery.Stamp,
     private val dispatch: (() -> Unit) -> Unit,
 ) {
@@ -77,8 +79,8 @@ internal class InputReader(
                         val stamp = receipt()
                         dispatch {
                             if (session === this && active) {
-                                // Opening a pipe alone does not prove getevent can read devices.
-                                if (!live) {
+                                // Opening a pipe or a touchscreen edge does not prove getevent can read the Snap Key.
+                                if (!live && provesLive(event)) {
                                     live = true
                                     onLive(true)
                                 }

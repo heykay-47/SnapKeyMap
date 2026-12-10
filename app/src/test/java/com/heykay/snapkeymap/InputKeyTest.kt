@@ -1,7 +1,9 @@
 package com.heykay.snapkeymap
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class InputKeyTest {
@@ -36,4 +38,27 @@ class InputKeyTest {
             "",
         ).forEach { assertNull(it, parseInputKeyEvent(it)) }
     }
+
+    @Test
+    fun onlyTheLearnedKeyProvesPreciseInputLive() {
+        val snap = InputKey("BTN_TRIGGER_HAPPY32")
+        assertTrue(provesInputLive(edge("BTN_TRIGGER_HAPPY32", down = true), snap, teaching = false))
+        assertTrue(provesInputLive(edge("BTN_TRIGGER_HAPPY32", down = false), snap, teaching = false))
+        listOf("BTN_TOUCH", "BTN_TOOL_FINGER", "KEY_VOLUMEUP", "BTN_TRIGGER_HAPPY3").forEach {
+            assertFalse(it, provesInputLive(edge(it, down = true), snap, teaching = false))
+        }
+        assertFalse(provesInputLive(edge("BTN_TRIGGER_HAPPY32", down = true), null, teaching = false))
+    }
+
+    @Test
+    fun anyKeyButTheTouchscreenProvesPreciseInputLiveDuringTeaching() {
+        listOf("BTN_TRIGGER_HAPPY32", "KEY_VOLUMEUP", "KEY_POWER").forEach {
+            assertTrue(it, provesInputLive(edge(it, down = true), null, teaching = true))
+        }
+        listOf("BTN_TOUCH", "BTN_TOOL_FINGER", "BTN_TOOL_PEN").forEach {
+            assertFalse(it, provesInputLive(edge(it, down = true), InputKey("BTN_TRIGGER_HAPPY32"), teaching = true))
+        }
+    }
+
+    private fun edge(code: String, down: Boolean) = InputKeyEvent(InputKey(code), down)
 }
