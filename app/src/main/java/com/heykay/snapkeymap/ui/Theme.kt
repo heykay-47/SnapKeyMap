@@ -1,5 +1,6 @@
 package com.heykay.snapkeymap.ui
 
+import android.app.UiModeManager
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.icons.Icons
@@ -46,12 +47,22 @@ val ThemeColors.label: String
 val availableThemeColors: List<ThemeColors> =
     ThemeColors.entries.filter { shownThemeColors(it, Build.VERSION.SDK_INT) == it }
 
-@Composable
-fun resolveDark(mode: ThemeMode): Boolean = when (mode) {
-    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+internal fun isDark(mode: ThemeMode, systemDark: Boolean): Boolean = when (mode) {
+    ThemeMode.SYSTEM -> systemDark
     ThemeMode.LIGHT -> false
     ThemeMode.DARK -> true
 }
+
+@Composable
+fun resolveDark(mode: ThemeMode): Boolean = isDark(mode, isSystemInDarkTheme())
+
+// UiModeManager.MODE_NIGHT_AUTO set for an app follows the phone's dark theme setting.
+internal val ThemeMode.appNightMode: Int
+    get() = when (this) {
+        ThemeMode.SYSTEM -> UiModeManager.MODE_NIGHT_AUTO
+        ThemeMode.LIGHT -> UiModeManager.MODE_NIGHT_NO
+        ThemeMode.DARK -> UiModeManager.MODE_NIGHT_YES
+    }
 
 @Composable
 fun themeColorScheme(colors: ThemeColors, dark: Boolean, pureBlack: Boolean): ColorScheme {

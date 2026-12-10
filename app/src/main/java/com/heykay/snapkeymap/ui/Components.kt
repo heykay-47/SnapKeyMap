@@ -367,13 +367,20 @@ fun DontAskAgainCheckbox(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     }
 }
 
+internal fun openFailureMessage(action: String?, scheme: String?): String =
+    if (action == Intent.ACTION_VIEW && (scheme == "http" || scheme == "https")) {
+        "Couldn't open the link. Install or turn on a web browser."
+    } else {
+        "Couldn't open that screen on this phone"
+    }
+
 fun Context.openSafely(intent: Intent) {
     try {
         startActivity(intent)
     } catch (e: ActivityNotFoundException) {
-        Toast.makeText(this, "Couldn't open that screen on this phone", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, openFailureMessage(intent.action, intent.scheme), Toast.LENGTH_SHORT).show()
     } catch (e: SecurityException) {
-        Toast.makeText(this, "Couldn't open that screen on this phone", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, openFailureMessage(intent.action, intent.scheme), Toast.LENGTH_SHORT).show()
     }
 }
 

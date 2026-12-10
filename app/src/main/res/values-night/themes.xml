@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.SnapKey" parent="android:Theme.Material.NoActionBar" />
+    <style name="Theme.SnapKey" parent="android:Theme.Material.NoActionBar">
+        <!-- Dark schemes are near black, and Pure black is black, so the starting window doesn't flash grey. -->
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
 </resources>
