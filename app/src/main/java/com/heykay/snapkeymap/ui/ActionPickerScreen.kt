@@ -67,7 +67,7 @@ import com.heykay.snapkeymap.RingerMode
 import com.heykay.snapkeymap.Section
 import com.heykay.snapkeymap.SnapAction
 import com.heykay.snapkeymap.SnapEngine
-import com.heykay.snapkeymap.canUseShizuku
+import com.heykay.snapkeymap.canUseNativeSilent
 import com.heykay.snapkeymap.editRingerPreset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -111,7 +111,7 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
 
     fun choose(action: SnapAction) {
         SnapEngine.store.update { it.copy(actions = it.actions + (gesture to action)) }
-        val needsDnd = action is SnapAction.Ringer && RingerMode.SILENT in action.modes && !canUseShizuku() ||
+        val needsDnd = action is SnapAction.Ringer && RingerMode.SILENT in action.modes && !canUseNativeSilent() ||
             action == SnapAction.Device(DeviceAction.DO_NOT_DISTURB)
         if (needsDnd && !context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted) {
             showDndDialog = true
