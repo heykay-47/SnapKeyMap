@@ -223,6 +223,69 @@ class SettingsBackupTest {
         assertEquals(10200, backup.applyTo(Config(whatsNewSeenVersionCode = 10200)).whatsNewSeenVersionCode)
     }
 
+    @Test
+    fun releaseGapOutsideTheTeachingRangeIsClamped() {
+        mapOf(-1L to 150L, 0L to 150L, 149L to 150L, 300L to 300L, 451L to 450L, Long.MAX_VALUE to 450L).forEach { (stored, expected) ->
+            val backup = parsed(json().apply { getJSONObject("key").put("releaseGapMs", stored) }.toString())
+            assertEquals(expected, backup.applyTo(Config()).releaseGapMs)
+        }
+    }
+
+    @Test
+    fun refusesShortcutsIntoSnapKeyMapItself() {
+        listOf(
+            "intent:#Intent;component=com.heykay.snapkeymap/.ui.AccessActivity;end",
+            "intent:#Intent;action=android.intent.action.MAIN;package=com.heykay.snapkeymap;end",
+            "intent:#Intent;component=com.heykay.snapkeymap%2F.MainActivity;end",
+            "intent:#Intent;package=com.example.other;component=com.heykay.snapkeymap/.MainActivity;end",
+        ).forEach { uri ->
+            val result = parseBackup(json().apply {
+                getJSONObject("actions").put("SINGLE", JSONObject(SnapAction.OpenShortcut(uri, "Weather").toJson()))
+            }.toString())
+            assertTrue("Expected $uri to be refused, got $result", result is BackupResult.Error)
+            assertTrue((result as BackupResult.Error).message.contains("SnapKey Map itself"))
+        }
+        parsed(json().apply {
+            getJSONObject("actions").put("SINGLE", JSONObject(
+                SnapAction.OpenShortcut("intent:#Intent;component=com.heykay.snapkeymapper/.Main;end", "Other").toJson(),
+            ))
+        }.toString())
+    }
+
+    @Test
+    fun summaryShowsWhatEachGestureOpens() {
+        val backup = parsed(backupToJson(source.copy(actions = mapOf(
+            Gesture.SINGLE to SnapAction.OpenApp("com.example.app", "Example app"),
+            Gesture.DOUBLE to SnapAction.CallContact("+123456789", "Example contact"),
+            Gesture.LONG to SnapAction.OpenShortcut(
+                "intent:#Intent;action=example;component=com.example.maps/.RouteActivity;end", "Route home",
+            ),
+            Gesture.TAP_HOLD to SnapAction.OpenLink("sms:+123456789"),
+        ))))
+        assertEquals(
+            listOf(
+                Gesture.SINGLE to "Open Example app (com.example.app)",
+                Gesture.DOUBLE to "Call Example contact (+123456789)",
+                Gesture.LONG to "Route home (com.example.maps/.RouteActivity)",
+                Gesture.TAP_HOLD to "Open sms:+123456789",
+            ),
+            backup.actionSummary(),
+        )
+        val sparse = parsed(backupToJson(source.copy(actions = mapOf(
+            Gesture.SINGLE to SnapAction.OpenShortcut("intent:#Intent;package=com.example.tasker;end", "Task"),
+            Gesture.DOUBLE to SnapAction.OpenShortcut("intent:#Intent;action=example;end", "Example"),
+        ))))
+        assertEquals(
+            listOf(
+                Gesture.SINGLE to "Task (com.example.tasker)",
+                Gesture.DOUBLE to "Example (intent:#Intent;action=example;end)",
+                Gesture.LONG to "Do nothing",
+                Gesture.TAP_HOLD to "Do nothing",
+            ),
+            sparse.actionSummary(),
+        )
+    }
+
     private fun json(): JSONObject = JSONObject(backupToJson(source))
 
     private fun parsed(text: String): SettingsBackup {
