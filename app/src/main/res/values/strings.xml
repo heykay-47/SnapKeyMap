@@ -5,6 +5,7 @@
     <string name="snap_tile_on">On</string>
     <string name="snap_tile_off">Off</string>
     <string name="snap_tile_setup">Set up in app</string>
+    <string name="snap_tile_service_off">Service off</string>
     <string name="about_title">About</string>
     <string name="back">Back</string>
     <string name="author_credit">By Krithik (heykay-47)</string>
