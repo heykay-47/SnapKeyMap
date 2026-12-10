@@ -215,13 +215,12 @@ internal class ShizukuLogStream(
         // Removing one user service must not kill the other reader.
         .tag(if (transaction == ShizukuLogService.INPUT) "input-reader" else "log-reader")
         .processNameSuffix(if (transaction == ShizukuLogService.INPUT) "input-reader" else "log-reader")
-        // 4: the logcat transaction carries a filter.
+        // 4: the logcat transaction carries tags and a start time.
         .version(4)
         .daemon(false)
     private val connected = CountDownLatch(1)
     @Volatile private var closed = false
     private var binder: IBinder? = null
-    @Volatile private var linked: IBinder? = null
     private var input: InputStream? = null
     private val death = IBinder.DeathRecipient { close() }
     private val connection = object : ServiceConnection {
@@ -235,15 +234,29 @@ internal class ShizukuLogStream(
         override fun onServiceDisconnected(name: ComponentName) = close()
     }
 
-    /** Starts the shell reader; opening again replaces its process and stream on the same binding. */
-    fun open(filter: List<String> = emptyList(), sinceMs: Long = 0L): InputStream {
-        val service = linked ?: bind().also { linked = it }
+    fun open(tags: List<String> = emptyList(), sinceMs: Long = 0L): InputStream {
+        main.post {
+            synchronized(this) {
+                if (!closed) {
+                    try {
+                        Shizuku.bindUserService(args, connection)
+                    } catch (_: Exception) {
+                        connected.countDown()
+                    }
+                }
+            }
+        }
+        if (!connected.await(15, TimeUnit.SECONDS)) throw IOException("Shizuku log reader timed out")
+        val service = synchronized(this) {
+            if (closed) throw IOException("Shizuku disconnected")
+            (binder ?: throw IOException("Shizuku log reader unavailable")).also { it.linkToDeath(death, 0) }
+        }
         val data = Parcel.obtain()
         val reply = Parcel.obtain()
         try {
             data.writeInterfaceToken(ShizukuLogService.DESCRIPTOR)
             if (transaction == ShizukuLogService.LOGCAT) {
-                data.writeStringList(filter)
+                data.writeStringList(tags)
                 data.writeLong(sinceMs)
             }
             if (!service.transact(transaction, data, reply, 0)) {
@@ -264,25 +277,6 @@ internal class ShizukuLogStream(
         } finally {
             data.recycle()
             reply.recycle()
-        }
-    }
-
-    private fun bind(): IBinder {
-        main.post {
-            synchronized(this) {
-                if (!closed) {
-                    try {
-                        Shizuku.bindUserService(args, connection)
-                    } catch (_: Exception) {
-                        connected.countDown()
-                    }
-                }
-            }
-        }
-        if (!connected.await(15, TimeUnit.SECONDS)) throw IOException("Shizuku log reader timed out")
-        return synchronized(this) {
-            if (closed) throw IOException("Shizuku disconnected")
-            (binder ?: throw IOException("Shizuku log reader unavailable")).also { it.linkToDeath(death, 0) }
         }
     }
 

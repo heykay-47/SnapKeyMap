@@ -22,6 +22,8 @@ class GestureDetector(
     private var handled = false
     private var phase = Phase.FIRST
     val hasHandledPress: Boolean get() = pressed && handled
+    /** No press is held and no double press can still follow. */
+    val idle: Boolean get() = !pressed && phase == Phase.FIRST
 
     private val longPress = Runnable {
         handled = true

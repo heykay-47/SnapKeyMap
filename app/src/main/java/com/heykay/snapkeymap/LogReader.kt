@@ -23,39 +23,78 @@ enum class LogSource { LOCAL, SHIZUKU }
 private const val KEY_CODE_TAG = "KEYLOG_PhoneWindowManagerExtImpl"
 // Never a logcat option, a filter separator or a wildcard.
 private val LOGCAT_TAG = Regex("""[^\s,:*-][^\s,:*]*""")
-private val LOGCAT_FILTER = Regex("""${LOGCAT_TAG.pattern}:V|\*:S""")
+private const val PROBE_TAG = "SnapKeyMap"
+private const val PROBE = "log access probe"
 
-/** Logcat filterspecs for the tags the learned key's log line needs, or empty to read every line. */
-internal fun logcatFilterSpecs(signature: KeySignature?, logKeyCode: String?): List<String> {
+/** The log tags the learned key's lines use, or empty to read every line. */
+internal fun logTags(signature: KeySignature?, logKeyCode: String?): List<String> {
     if (signature == null || !signature.isUsable) return emptyList()
     val tags = listOfNotNull(signature.tag, KEY_CODE_TAG.takeIf { signature.hasExplicitKeyEdges && logKeyCode != null })
-    if (!tags.all(LOGCAT_TAG::matches)) return emptyList()
-    return tags.map { "$it:V" } + "*:S"
+    return if (tags.all(LOGCAT_TAG::matches)) tags else emptyList()
 }
 
 /**
- * What the log reader streams: null while precise input covers the Snap Key, every line (empty)
- * during Teaching, and otherwise only the learned key's tags.
+ * The tags the log reader needs: null while precise input covers the Snap Key, every line (empty)
+ * during Teaching, and otherwise the learned key's tags.
  */
-internal fun logcatFilter(precise: Boolean, teaching: Boolean, config: Config): List<String>? = when {
+internal fun logcatTags(precise: Boolean, teaching: Boolean, config: Config): List<String>? = when {
     teaching -> emptyList()
     precise -> null
-    else -> logcatFilterSpecs(config.logSignature, config.logKeyCode)
+    else -> logTags(config.logSignature, config.logKeyCode)
 }
 
-/** A filtered stream starts at [sinceMs]; an unfiltered one replays only the last line. */
-internal fun logcatCommand(filter: List<String>, sinceMs: Long): List<String> {
-    val base = listOf("logcat", "-v", "threadtime,uid", "-T")
-    if (filter.isEmpty() || !filter.all(LOGCAT_FILTER::matches)) return base + "1"
-    return base + "${sinceMs / 1000}.${(sinceMs % 1000).toString().padStart(3, '0')}" + filter
+/** The shell's logcat: only lines from [sinceMs] on, filtered to [tags] when they are all safe to pass. */
+internal fun logcatCommand(tags: List<String>, sinceMs: Long): List<String> {
+    val since = "${sinceMs / 1000}.${(sinceMs % 1000).toString().padStart(3, '0')}"
+    val filter = if (tags.isNotEmpty() && tags.all(LOGCAT_TAG::matches)) tags.map { "$it:V" } + "*:S" else emptyList()
+    return listOf("logcat", "-v", "threadtime,uid", "-T", since) + filter
+}
+
+internal data class LogLine(
+    val timestamp: String, val uid: String, val pid: Int, val tid: String, val tag: String, val message: String,
+)
+
+/**
+ * Decides which lines of one logcat stream reach detection. A stream started with `-T 1` first replays
+ * a line from before it started: that line proves access but is never delivered.
+ */
+internal class LogStreamLines(private val myPid: Int, replaysLastLine: Boolean, private val tags: () -> List<String>) {
+    private var replay = replaysLastLine
+    /** Set by the first line from another process, which proves full access. */
+    var foreignSeen = false
+        private set
+    var ownProbes = 0
+        private set
+
+    fun read(raw: String): LogLine? {
+        // Once access is proven, only lines that can mention a learned tag are worth the regex.
+        val tags = tags()
+        if (foreignSeen && tags.isNotEmpty() && tags.none { raw.contains(it) }) return null
+        val match = LINE.matchEntire(raw) ?: return null
+        val pid = match.groupValues[3].toIntOrNull() ?: return null
+        val line = LogLine(match.groupValues[1], match.groupValues[2], pid, match.groupValues[4], match.groupValues[5], match.groupValues[6])
+        val replayed = replay
+        replay = false
+        if (pid == myPid) {
+            if (line.tag == PROBE_TAG && line.message == PROBE) ownProbes++
+            return null
+        }
+        foreignSeen = true
+        return line.takeUnless { replayed }
+    }
+
+    private companion object {
+        // threadtime,uid format: "10-18 04:27:44.123  1000  1234  5678 D Tag     : message"
+        val LINE = Regex("""^(\d\d-\d\d\s+[\d:.]+)\s+(\S+)\s+(\d+)\s+(\d+)\s+[VDIWEFA]\s+(.*?)\s*: (.*)$""")
+    }
 }
 
 /**
  * Streams `logcat` in a background thread.
  *
- * Local readers need foreground consent; Shizuku readers run as shell without that prompt.
- * Only lines from other processes prove full access, so a filtered session reads every line
- * until the first one arrives, then restarts with its filter from that moment.
+ * Local readers need foreground consent, so a local stream is never restarted to change its tags:
+ * it reads every line and skips the rest in process. Shizuku readers run as shell, always have
+ * full access, and let logcat filter by tag.
  */
 class LogReader(
     private val context: Context,
@@ -68,24 +107,25 @@ class LogReader(
 ) {
     @Volatile private var session: Session? = null
     @Volatile private var tryLocal = false
+    @Volatile private var tags: List<String> = emptyList()
     // Finish tearing down the old process before starting its replacement.
     private val worker = Executors.newSingleThreadExecutor { task ->
         Thread(task, "snapkey-logcat").apply { isDaemon = true }
     }
 
-    /** The running session's filter, or null when none runs. */
-    val filter: List<String>? get() = session?.takeIf { it.active }?.filter
+    val running: Boolean get() = session?.active == true
 
     fun needsForegroundConsent(): Boolean = tryLocal || !canUseShizuku()
 
-    /** Starts a session with [filter], replacing a running one that uses another filter. */
+    /** Reads lines with [tags] (empty for every line). Only a Shizuku stream restarts when they change. */
     @Synchronized
-    fun start(filter: List<String>, preferShizuku: Boolean = false) {
+    fun start(tags: List<String>, preferShizuku: Boolean = false) {
+        this.tags = tags
         val current = session
-        if (current?.active == true && current.filter == filter) return
+        if (current?.active == true && current.shellTags.let { it == null || it == tags }) return
         current?.close()
         if (preferShizuku) tryLocal = false
-        val next = Session(filter)
+        val next = Session()
         session = next
         onStart()
         worker.execute { next.run() }
@@ -97,8 +137,11 @@ class LogReader(
         session = null
     }
 
-    private inner class Session(val filter: List<String>) {
+    private inner class Session {
         @Volatile var active = true
+            private set
+        /** The tags the shell's logcat filters by; null for a local stream. */
+        @Volatile var shellTags: List<String>? = null
             private set
         @Volatile private var process: Process? = null
         @Volatile private var shell: ShizukuLogStream? = null
@@ -117,16 +160,17 @@ class LogReader(
             }
         }
 
-        private fun open(source: LogSource, filter: List<String>, sinceMs: Long): InputStream? {
+        private fun open(source: LogSource): InputStream? {
             if (source == LogSource.SHIZUKU) {
-                val stream = shell ?: ShizukuLogStream(context).also { shell = it }
-                return if (active) stream.open(filter, sinceMs) else null
+                val stream = ShizukuLogStream(context)
+                shell = stream
+                // Captured under the reader's lock, so start() sees which tags this stream filters by.
+                val filter = synchronized(this@LogReader) { tags.also { shellTags = it } }
+                // Starting now never replays a press from before this session.
+                return if (active) stream.open(filter, System.currentTimeMillis()) else null
             }
-            process?.run {
-                destroy()
-                waitFor()
-            }
-            val proc = ProcessBuilder(logcatCommand(filter, sinceMs)).redirectErrorStream(true).start()
+            val proc = ProcessBuilder("logcat", "-v", "threadtime,uid", "-T", "1")
+                .redirectErrorStream(true).start()
             process = proc
             return if (active) proc.inputStream else null
         }
@@ -137,46 +181,31 @@ class LogReader(
             val source = if (!tryLocal && canUseShizuku()) LogSource.SHIZUKU else LogSource.LOCAL
             tryLocal = false
             dispatchAccess { if (session === this) onSource(source) }
-            val myPid = android.os.Process.myPid()
-            var ownProbes = 0
+            val lines = LogStreamLines(android.os.Process.myPid(), replaysLastLine = source == LogSource.LOCAL) { tags }
             var result = LogAccess.OFF
             try {
-                var streamFilter = emptyList<String>()
-                var input = open(source, streamFilter, 0L) ?: return
+                val input = open(source) ?: return
+                if (source == LogSource.SHIZUKU) {
+                    // The shell can always read the whole log.
+                    full = true
+                    report(LogAccess.FULL)
+                }
                 startProbe()
-                while (true) {
-                    var narrow = false
-                    input.bufferedReader().use { reader ->
-                        while (active) {
-                            val line = reader.readLine() ?: break
-                            val match = LINE.matchEntire(line) ?: continue
-                            val timestamp = match.groupValues[1]
-                            val uid = match.groupValues[2]
-                            val pid = match.groupValues[3].toIntOrNull() ?: continue
-                            val tid = match.groupValues[4]
-                            val tag = match.groupValues[5]
-                            val message = match.groupValues[6]
-                            if (pid != myPid) {
-                                if (!full) {
-                                    full = true
-                                    report(LogAccess.FULL)
-                                }
-                                onLine(timestamp, uid, tid, tag, message, current)
-                                if (streamFilter != filter) {
-                                    narrow = true
-                                    break
-                                }
-                            } else if (source == LogSource.LOCAL && !full && tag == TAG && message == PROBE && ++ownProbes >= 2) {
-                                // Our own probes arrive but nothing from other apps: access was declined.
-                                result = LogAccess.LIMITED
-                                break
-                            }
+                input.bufferedReader().use { reader ->
+                    while (active) {
+                        val line = lines.read(reader.readLine() ?: break)
+                        if (!full && lines.foreignSeen) {
+                            full = true
+                            report(LogAccess.FULL)
+                        }
+                        if (line != null) {
+                            onLine(line.timestamp, line.uid, line.tid, line.tag, line.message, current)
+                        } else if (!full && lines.ownProbes >= 2) {
+                            // Our own probes arrive but nothing from other apps: access was declined.
+                            result = LogAccess.LIMITED
+                            break
                         }
                     }
-                    if (!narrow) break
-                    streamFilter = filter
-                    // Starting at this moment neither replays a stale press nor repeats the line just delivered.
-                    input = open(source, filter, System.currentTimeMillis()) ?: return
                 }
             } catch (_: Exception) {
                 // Failed binds and broken streams end the session; explicit stops suppress the report.
@@ -195,17 +224,9 @@ class LogReader(
         private fun startProbe() = thread(isDaemon = true, name = "snapkey-logcat-probe") {
             repeat(40) {
                 if (!active || full) return@thread
-                Log.i(TAG, PROBE)
+                Log.i(PROBE_TAG, PROBE)
                 Thread.sleep(1500)
             }
         }
-    }
-
-    private companion object {
-        const val TAG = "SnapKeyMap"
-        const val PROBE = "log access probe"
-
-        // threadtime,uid format: "10-18 04:27:44.123  1000  1234  5678 D Tag     : message"
-        val LINE = Regex("""^(\d\d-\d\d\s+[\d:.]+)\s+(\S+)\s+(\d+)\s+(\d+)\s+[VDIWEFA]\s+(.*?)\s*: (.*)$""")
     }
 }

@@ -72,6 +72,7 @@ object SnapEngine {
         onDown = { markKeySeen(); logGestures.down() },
         onUp = { markKeySeen(); logGestures.up() },
     )
+    private val handover = PreciseHandover({ logGestures.idle }, ::switchDetection)
     private val teachingLogEdges = TeachingLogEdges()
 
     private val accessState = MutableStateFlow(LogAccess.OFF)
@@ -211,24 +212,22 @@ object SnapEngine {
         startLogReader(preferShizuku)
     }
 
-    private fun logFilter() = logcatFilter(preciseState.value, teachingLogDemand, store.config.value)
+    private fun logTags() = logcatTags(preciseState.value, teachingLogDemand, store.config.value)
 
-    /** Stops the log reader while precise input covers the Snap Key; otherwise starts it with the filter detection needs. */
+    /** Stops the log reader while precise input covers the Snap Key; otherwise reads the tags detection needs. */
     private fun startLogReader(preferShizuku: Boolean = false) {
-        val filter = logFilter()
-        if (filter != null) {
-            reader.start(filter, preferShizuku)
+        val tags = logTags()
+        if (tags != null) {
+            reader.start(tags, preferShizuku)
             return
         }
         reader.stop()
         if (accessState.value != LogAccess.OFF) onAccessChanged(LogAccess.OFF)
     }
 
-    /** Stops a log reader that precise input made redundant, or restarts one whose filter is out of date. */
+    /** Stops a log reader that precise input made redundant, or gives a running one the current tags. */
     private fun syncLogReader() {
-        val running = reader.filter
-        val filter = logFilter()
-        if (wantsLog && (filter == null || (running != null && running != filter))) startLogReader()
+        if (wantsLog && (logTags() == null || reader.running)) startLogReader()
     }
 
     private fun wantLogs() {
@@ -311,7 +310,7 @@ object SnapEngine {
     private fun startBackgroundLogs() {
         val config = store.config.value
         if (!config.enabled || !config.needsLogAccess || !config.isTaught || !hasLogPermission() ||
-            accessState.value == LogAccess.FULL || uiVisible || logFilter() == null) return
+            accessState.value == LogAccess.FULL || uiVisible || logTags() == null) return
         wantLogs()
         if (!reader.needsForegroundConsent()) {
             connect()
@@ -372,29 +371,32 @@ object SnapEngine {
 
     private fun updateInputSource() {
         val config = store.config.value
-        val precise = config.enabled && config.needsLogAccess && config.inputKey != null && inputLiveState.value
-        if (precise != preciseState.value) {
-            invalidateTeachingSource(logs = true)
-            teachingLogEdges.reset()
-            val alreadyHandled = precise && logGestures.hasHandledPress
-            val releasedAfterSwitch = !precise && inputPressed
-            logGeneration++
-            resetGestures()
-            oplusEdges.reset(pressed = releasedAfterSwitch)
-            inputPressed = releasedAfterSwitch
-            inputDelivery.suppressUntilUp(config.inputKey.takeIf { alreadyHandled })
-            preciseState.value = precise
-            // Outside Teaching the log reader was stopped; log detection takes over again.
-            if (!precise && !teachingLogDemand) {
-                main.removeCallbacks(reconnect)
-                reconnect.run()
-            }
+        handover.want(config.enabled && config.needsLogAccess && config.inputKey != null && inputLiveState.value)
+        syncLogReader()
+        updateListeningSince()
+    }
+
+    /** Runs when [handover] switches between log detection and precise input. */
+    private fun switchDetection(precise: Boolean) {
+        invalidateTeachingSource(logs = true)
+        teachingLogEdges.reset()
+        val releasedAfterSwitch = !precise && inputPressed
+        logGeneration++
+        resetGestures()
+        oplusEdges.reset(pressed = releasedAfterSwitch)
+        inputPressed = releasedAfterSwitch
+        preciseState.value = precise
+        // Outside Teaching the log reader was stopped; log detection takes over again.
+        if (!precise && !teachingLogDemand) {
+            main.removeCallbacks(reconnect)
+            reconnect.run()
         }
         syncLogReader()
         updateListeningSince()
     }
 
     private fun onInputEvent(event: InputKeyEvent, time: Long, stamp: TeachingDelivery.Stamp) {
+        if (event.key == store.config.value.inputKey) handover.onInputEdge(event.down)
         if (preciseState.value && event.key == store.config.value.inputKey) inputPressed = event.down
         inputDelivery.deliver(event, stamp) { ignored -> onCurrentInputEvent(event, time, ignored) }
     }
@@ -438,7 +440,7 @@ object SnapEngine {
             if (!uiVisible) notifyIfPaused()
         }
         main.removeCallbacks(reconnect)
-        if (access == LogAccess.OFF && wantsLog && readersDemanded() && hasLogPermission() && logFilter() != null) {
+        if (access == LogAccess.OFF && wantsLog && readersDemanded() && hasLogPermission() && logTags() != null) {
             main.postDelayed(reconnect, logRetry.nextDelayMs())
         }
     }
