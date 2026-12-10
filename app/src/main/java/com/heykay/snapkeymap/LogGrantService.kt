@@ -22,24 +22,26 @@ class LogGrantService : Binder() {
         if (code == 16777115) exitProcess(0) // Shizuku's UserService destroy transaction.
         if (code != IBinder.FIRST_CALL_TRANSACTION) return super.onTransact(code, data, reply, flags)
         data.enforceInterface(DESCRIPTOR)
-        val error = try {
+        val result = try {
             val process = ProcessBuilder(
                 "pm", "grant", "com.heykay.snapkeymap", "android.permission.READ_LOGS",
             ).redirectErrorStream(true).start()
             try {
-                when {
-                    !process.waitFor(10, TimeUnit.SECONDS) -> "The grant command timed out."
-                    process.exitValue() != 0 -> "pm grant failed (exit ${process.exitValue()})."
-                    else -> null
+                if (process.waitFor(10, TimeUnit.SECONDS)) {
+                    val output = process.inputStream.bufferedReader().use { it.readText().take(4_096) }
+                    ShizukuGrantResult(process.exitValue(), output)
+                } else {
+                    ShizukuGrantResult(-1, "The grant command timed out.")
                 }
             } finally {
                 process.destroy()
             }
         } catch (_: Exception) {
-            "Shizuku couldn't run the grant command."
+            ShizukuGrantResult(-1, "Shizuku couldn't run the grant command.")
         }
         reply?.writeNoException()
-        reply?.writeString(error)
+        reply?.writeInt(result.exitCode)
+        reply?.writeString(result.output)
         return true
     }
 
@@ -48,12 +50,13 @@ class LogGrantService : Binder() {
     }
 }
 
-internal suspend fun grantLogAccessWithShizuku(context: Context) {
+/** Runs `pm grant` for READ_LOGS through Shizuku. Throws when Shizuku can't start the grant service. */
+internal suspend fun grantLogAccessWithShizuku(context: Context): ShizukuGrantResult {
     val args = Shizuku.UserServiceArgs(ComponentName(context, LogGrantService::class.java))
         .processNameSuffix("log-grant")
         .daemon(false)
     var connection: ServiceConnection? = null
-    try {
+    return try {
         val binder = withTimeoutOrNull(15_000) {
             suspendCancellableCoroutine<IBinder> { continuation ->
                 val conn = object : ServiceConnection {
@@ -84,7 +87,7 @@ internal suspend fun grantLogAccessWithShizuku(context: Context) {
                     "Shizuku couldn't run the grant command."
                 }
                 reply.readException()
-                reply.readString()?.let { error(it) }
+                ShizukuGrantResult(reply.readInt(), reply.readString().orEmpty())
             } finally {
                 data.recycle()
                 reply.recycle()
