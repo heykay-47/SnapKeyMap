@@ -413,7 +413,7 @@ private fun Loading() {
 internal fun isDirectDial(shortcutAction: String?): Boolean = shortcutAction == Intent.ACTION_CALL
 
 // Sized in bytes: the SnapKey Map service keeps the process, and this cache, alive.
-private val iconCache = object : LruCache<String, ImageBitmap>(4 * 1024 * 1024) {
+private val iconCache = object : LruCache<String, ImageBitmap>(8 * 1024 * 1024) {
     override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
 }
 
