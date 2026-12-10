@@ -51,7 +51,7 @@ enum class RingerMode(val label: String) { RING("Ring"), VIBRATE("Vibrate"), SIL
 sealed interface SnapAction {
     data object NoAction : SnapAction
     data class OpenApp(val packageName: String, val appName: String) : SnapAction
-    /** An app shortcut (direct dial, a Tasker task, a Maps route...) stored as an intent URI. */
+    /** An app shortcut (a Tasker task, a Maps route...) stored as an intent URI. */
     data class OpenShortcut(val intentUri: String, val name: String) : SnapAction
     data class OpenLink(val url: String) : SnapAction
     data class CallContact(val number: String, val name: String) : SnapAction
