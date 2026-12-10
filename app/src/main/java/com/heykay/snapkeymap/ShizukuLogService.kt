@@ -124,13 +124,15 @@ internal data class ShizukuGrantResult(val exitCode: Int, val output: String)
 internal suspend fun grantDndAccessWithShizuku(context: Context): ShizukuGrantResult =
     ShizukuCommands.run(context, ShizukuLogService.GRANT_DND_TRANSACTION)
 
+// A press waits this long for a stuck user service before the AudioManager fallback.
 internal suspend fun setRingerWithShizuku(context: Context, mode: Int): ShizukuGrantResult =
-    ShizukuCommands.run(context, ShizukuLogService.SET_RINGER_TRANSACTION, mode)
+    ShizukuCommands.run(context, ShizukuLogService.SET_RINGER_TRANSACTION, mode, connectTimeoutMs = 2_000)
 
 private object ShizukuCommands {
     private val main = Handler(Looper.getMainLooper())
     private val mutex = Mutex()
     private var connection: Connection? = null
+    private val unbindIdle = Runnable { connection?.let(::disconnect) }
 
     private class Connection(context: Context) : ServiceConnection {
         // A distinct tag keeps command reconnection from stopping either key reader.
@@ -167,41 +169,56 @@ private object ShizukuCommands {
         runCatching { Shizuku.unbindUserService(old.args, old, false) }
     }
 
-    suspend fun run(context: Context, transaction: Int, mode: Int? = null): ShizukuGrantResult = mutex.withLock {
+    suspend fun run(
+        context: Context,
+        transaction: Int,
+        mode: Int? = null,
+        connectTimeoutMs: Long = 15_000,
+    ): ShizukuGrantResult = mutex.withLock {
         withContext(Dispatchers.Main) {
-            check(canUseShizuku()) { "Shizuku isn't running or SnapKey Map isn't allowed in it" }
-            val active = connection ?: Connection(context.applicationContext).also {
-                connection = it
-                try {
-                    Shizuku.bindUserService(it.args, it)
-                } catch (e: Exception) {
-                    disconnect(it)
-                    throw e
-                }
-            }
+            main.removeCallbacks(unbindIdle)
             try {
-                val service = withTimeoutOrNull(15_000) { active.connected.await() }
-                    ?: throw IOException("Shizuku connection timed out")
-                withContext(Dispatchers.IO) {
-                    val data = Parcel.obtain()
-                    val reply = Parcel.obtain()
-                    try {
-                        data.writeInterfaceToken(ShizukuLogService.DESCRIPTOR)
-                        if (mode != null) data.writeInt(mode)
-                        if (!service.transact(transaction, data, reply, 0)) throw IOException("Shizuku command unavailable")
-                        reply.readException()
-                        ShizukuGrantResult(reply.readInt(), reply.readString().orEmpty())
-                    } finally {
-                        data.recycle()
-                        reply.recycle()
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
+                runCommand(context, transaction, mode, connectTimeoutMs)
+            } finally {
+                main.postDelayed(unbindIdle, 60_000)
+            }
+        }
+    }
+
+    private suspend fun runCommand(context: Context, transaction: Int, mode: Int?, connectTimeoutMs: Long): ShizukuGrantResult {
+        check(canUseShizuku()) { "Shizuku isn't running or SnapKey Map isn't allowed in it" }
+        val active = connection ?: Connection(context.applicationContext).also {
+            connection = it
+            try {
+                Shizuku.bindUserService(it.args, it)
             } catch (e: Exception) {
-                disconnect(active)
+                disconnect(it)
                 throw e
             }
+        }
+        // A slow start keeps binding, so the next command can still use it; the idle unbind clears a stuck one.
+        val service = withTimeoutOrNull(connectTimeoutMs) { active.connected.await() }
+            ?: throw IOException("Shizuku connection timed out")
+        return try {
+            withContext(Dispatchers.IO) {
+                val data = Parcel.obtain()
+                val reply = Parcel.obtain()
+                try {
+                    data.writeInterfaceToken(ShizukuLogService.DESCRIPTOR)
+                    if (mode != null) data.writeInt(mode)
+                    if (!service.transact(transaction, data, reply, 0)) throw IOException("Shizuku command unavailable")
+                    reply.readException()
+                    ShizukuGrantResult(reply.readInt(), reply.readString().orEmpty())
+                } finally {
+                    data.recycle()
+                    reply.recycle()
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            disconnect(active)
+            throw e
         }
     }
 }

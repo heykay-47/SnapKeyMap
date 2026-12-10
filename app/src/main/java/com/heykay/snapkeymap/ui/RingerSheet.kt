@@ -63,7 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.heykay.snapkeymap.RingerMode
 import com.heykay.snapkeymap.SnapAction
-import com.heykay.snapkeymap.canUseShizuku
+import com.heykay.snapkeymap.canUseNativeSilent
 
 internal const val SILENT_DND_EXPLANATION =
     "Android lets ordinary apps reach Silent only by turning on Do Not Disturb. " +
@@ -216,12 +216,16 @@ private fun PresetEditor(
             }
         }
     }
-    val shizukuSilent = remember { Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && canUseShizuku() }
-    if (RingerMode.SILENT in modes && !shizukuSilent) {
+    val nativeSilent = remember { canUseNativeSilent() }
+    if (RingerMode.SILENT in modes && !nativeSilent) {
         var showWhy by rememberSaveable { mutableStateOf(false) }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Without Shizuku, Silent also turns on Do Not Disturb.",
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                    "Without Shizuku, Silent also turns on Do Not Disturb."
+                } else {
+                    "Silent also turns on Do Not Disturb on this Android version."
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
