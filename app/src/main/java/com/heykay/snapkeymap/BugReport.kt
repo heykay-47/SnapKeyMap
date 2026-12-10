@@ -66,8 +66,8 @@ private fun actionKind(action: SnapAction): String = when (action) {
 }
 
 private fun vibrationSummary(config: Config, gesture: Gesture): String = when (val action = config.action(gesture)) {
-    is SnapAction.Ringer -> action.modes.joinToString(", ") { "${it.label} ${config.haptic(it).label}" }
-    else -> config.haptic(gesture).label
+    is SnapAction.Ringer -> action.modes.joinToString(", ") { "${it.label} ${config.vibration(it).label}" }
+    else -> config.vibration(gesture).label
 }
 
 private fun actionsSummary(config: Config): String = Gesture.entries.joinToString("\n") { gesture ->

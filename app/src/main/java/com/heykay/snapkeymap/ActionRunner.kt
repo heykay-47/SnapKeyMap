@@ -44,7 +44,7 @@ object ActionRunner {
     fun runGesture(context: Context, config: Config, gesture: Gesture, alwaysConfirm: Boolean = false) {
         val action = config.action(gesture)
         if (action == SnapAction.NoAction) return
-        if (action !is SnapAction.Ringer) vibrate(context, config.haptic(gesture))
+        if (action !is SnapAction.Ringer) vibrate(context, config.vibration(gesture))
         run(context, action, alwaysConfirm)
     }
 
@@ -261,7 +261,7 @@ object ActionRunner {
     }
 
     private fun vibrateRinger(context: Context, mode: RingerMode) {
-        vibrate(context, SnapEngine.store.config.value.haptic(mode))
+        vibrate(context, SnapEngine.store.config.value.vibration(mode))
     }
 
     private val RingerMode.audioMode: Int

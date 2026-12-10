@@ -23,9 +23,9 @@ data class Config(
     val unlockHintShown: Boolean = false,
     val actions: Map<Gesture, SnapAction> = mapOf(Gesture.SINGLE to SnapAction.Device(DeviceAction.FLASHLIGHT)),
     val ringerPresets: List<List<RingerMode>> = DEFAULT_RINGER_PRESETS,
-    val gestureHaptics: Map<Gesture, Haptic> = DEFAULT_GESTURE_HAPTICS,
+    val gestureVibrations: Map<Gesture, VibrationChoice> = DEFAULT_GESTURE_VIBRATIONS,
     /** Shared by every Ringer action; played for the mode it switches to. */
-    val ringerHaptics: Map<RingerMode, Haptic> = DEFAULT_RINGER_HAPTICS,
+    val ringerVibrations: Map<RingerMode, VibrationChoice> = DEFAULT_RINGER_VIBRATIONS,
     /** Set when Android hands the Snap Key to apps as a normal key. Then no log access is needed. */
     val keyEvent: LearnedKey? = null,
     val inputKey: InputKey? = null,
@@ -56,8 +56,8 @@ data class Config(
     val canDetectHold get() = keyEvent != null || inputKey != null || logSignature?.hasExplicitKeyEdges == true || holdRepeats
 
     fun action(gesture: Gesture): SnapAction = actions[gesture] ?: SnapAction.NoAction
-    fun haptic(gesture: Gesture): Haptic = gestureHaptics[gesture] ?: DEFAULT_GESTURE_HAPTIC
-    fun haptic(mode: RingerMode): Haptic = ringerHaptics[mode] ?: mode.defaultHaptic
+    fun vibration(gesture: Gesture): VibrationChoice = gestureVibrations[gesture] ?: DEFAULT_GESTURE_VIBRATION
+    fun vibration(mode: RingerMode): VibrationChoice = ringerVibrations[mode] ?: mode.defaultVibrationChoice
 }
 
 internal val DEFAULT_RINGER_PRESETS = listOf(RingerMode.entries.toList())
@@ -164,11 +164,11 @@ class ConfigStore internal constructor(
             unlockHintShown = prefs.getBoolean("unlock_hint_shown", false),
             actions = actions,
             ringerPresets = loadRingerPresets(prefs.getString("ringer_presets", null), actions.values),
-            gestureHaptics = Gesture.entries.associateWith {
-                Haptic.fromJson(prefs.getString("haptic_${it.name}", null)) ?: defaults.haptic(it)
+            gestureVibrations = Gesture.entries.associateWith {
+                VibrationChoice.fromJson(prefs.getString("vibration_${it.name}", null)) ?: defaults.vibration(it)
             },
-            ringerHaptics = RingerMode.entries.associateWith {
-                Haptic.fromJson(prefs.getString("ringer_haptic_${it.name}", null)) ?: defaults.haptic(it)
+            ringerVibrations = RingerMode.entries.associateWith {
+                VibrationChoice.fromJson(prefs.getString("ringer_vibration_${it.name}", null)) ?: defaults.vibration(it)
             },
             keyEvent = if (keyCode >= 0) LearnedKey(keyCode, prefs.getInt("scan_code", 0)) else null,
             inputKey = prefs.getString("input_code", null)?.let(::InputKey),
@@ -237,8 +237,8 @@ class ConfigStore internal constructor(
             putStringSet("dont_ask_access", config.dontAskAccess.map { it.name }.toSet())
             Gesture.entries.forEach { putString("action_${it.name}", config.action(it).toJson()) }
             putString("ringer_presets", ringerPresetsToJson(config.ringerPresets))
-            Gesture.entries.forEach { putString("haptic_${it.name}", config.haptic(it).toJson()) }
-            RingerMode.entries.forEach { putString("ringer_haptic_${it.name}", config.haptic(it).toJson()) }
+            Gesture.entries.forEach { putString("vibration_${it.name}", config.vibration(it).toJson()) }
+            RingerMode.entries.forEach { putString("ringer_vibration_${it.name}", config.vibration(it).toJson()) }
             putInt("key_code", config.keyEvent?.keyCode ?: -1)
             putInt("scan_code", config.keyEvent?.scanCode ?: 0)
             putString("input_code", config.inputKey?.code)

@@ -10,8 +10,8 @@ const val BACKUP_FORMAT = 1
 data class SettingsBackup(
     val actions: Map<Gesture, SnapAction>,
     val ringerPresets: List<List<RingerMode>>,
-    val gestureHaptics: Map<Gesture, Haptic>,
-    val ringerHaptics: Map<RingerMode, Haptic>,
+    val gestureVibrations: Map<Gesture, VibrationChoice>,
+    val ringerVibrations: Map<RingerMode, VibrationChoice>,
     val unlockedOnly: Set<Gesture>,
     val pausedApps: Set<String>,
     val doublePressWindowMs: Long,
@@ -30,8 +30,8 @@ data class SettingsBackup(
     fun applyTo(current: Config): Config = current.copy(
         actions = actions,
         ringerPresets = ringerPresets,
-        gestureHaptics = gestureHaptics,
-        ringerHaptics = ringerHaptics,
+        gestureVibrations = gestureVibrations,
+        ringerVibrations = ringerVibrations,
         unlockedOnly = unlockedOnly,
         pausedApps = pausedApps,
         doublePressWindowMs = doublePressWindowMs,
@@ -60,11 +60,11 @@ fun backupToJson(config: Config): String = JSONObject().apply {
         config.actions.forEach { (gesture, action) -> put(gesture.name, JSONObject(action.toJson())) }
     })
     put("ringerPresets", JSONArray(ringerPresetsToJson(config.ringerPresets)))
-    put("gestureHaptics", JSONObject().apply {
-        Gesture.entries.forEach { put(it.name, JSONObject(config.haptic(it).toJson())) }
+    put("gestureVibrations", JSONObject().apply {
+        Gesture.entries.forEach { put(it.name, JSONObject(config.vibration(it).toJson())) }
     })
-    put("ringerHaptics", JSONObject().apply {
-        RingerMode.entries.forEach { put(it.name, JSONObject(config.haptic(it).toJson())) }
+    put("ringerVibrations", JSONObject().apply {
+        RingerMode.entries.forEach { put(it.name, JSONObject(config.vibration(it).toJson())) }
     })
     put("unlockedOnly", JSONArray(config.unlockedOnly.map { it.name }))
     put("pausedApps", JSONArray(config.pausedApps.toList()))
@@ -121,8 +121,8 @@ fun parseBackup(text: String): BackupResult = try {
     BackupResult.Ok(SettingsBackup(
         actions = actions,
         ringerPresets = loadRingerPresets(ringerPresetsToJson(presets), actions.values),
-        gestureHaptics = DEFAULT_GESTURE_HAPTICS + json.backupHaptics<Gesture>("gestureHaptics", "gesture"),
-        ringerHaptics = DEFAULT_RINGER_HAPTICS + json.backupHaptics<RingerMode>("ringerHaptics", "ringer mode"),
+        gestureVibrations = DEFAULT_GESTURE_VIBRATIONS + json.backupVibrations<Gesture>("gestureVibrations", "gesture"),
+        ringerVibrations = DEFAULT_RINGER_VIBRATIONS + json.backupVibrations<RingerMode>("ringerVibrations", "ringer mode"),
         unlockedOnly = json.getJSONArray("unlockedOnly").backupStrings().map { backupEnum<Gesture>(it, "gesture") }.toSet(),
         pausedApps = json.getJSONArray("pausedApps").backupStrings().toSet(),
         doublePressWindowMs = json.backupLong("doublePressWindowMs"),
@@ -153,14 +153,14 @@ private inline fun <reified T : Enum<T>> backupEnum(name: String, field: String)
         ?: throw IllegalArgumentException("Unknown $field: $name.")
 
 /** Older backups have no vibrations, and an unknown vibration keeps its default. Other types are rejected. */
-private inline fun <reified T : Enum<T>> JSONObject.backupHaptics(name: String, field: String): Map<T, Haptic> {
+private inline fun <reified T : Enum<T>> JSONObject.backupVibrations(name: String, field: String): Map<T, VibrationChoice> {
     if (!has(name)) return emptyMap()
-    val haptics = getJSONObject(name)
-    return haptics.keys().asSequence().mapNotNull { key ->
+    val vibrations = getJSONObject(name)
+    return vibrations.keys().asSequence().mapNotNull { key ->
         val target = backupEnum<T>(key, field)
-        val haptic = haptics.getJSONObject(key)
-        haptic.backupString("type")
-        Haptic.fromJson(haptic.toString())?.let { target to it }
+        val vibration = vibrations.getJSONObject(key)
+        vibration.backupString("type")
+        VibrationChoice.fromJson(vibration.toString())?.let { target to it }
     }.toMap()
 }
 

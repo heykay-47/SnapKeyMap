@@ -99,7 +99,7 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
     var showShortcuts by rememberSaveable { mutableStateOf(false) }
     var showRingerDialog by rememberSaveable { mutableStateOf(false) }
     var showDndDialog by rememberSaveable { mutableStateOf(false) }
-    var showHapticSheet by rememberSaveable { mutableStateOf(false) }
+    var showVibrationSheet by rememberSaveable { mutableStateOf(false) }
 
     val apps by produceState<List<AppEntry>?>(null) {
         value = withContext(Dispatchers.IO) {
@@ -182,10 +182,10 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
                 }
                 item(key = "vibration") {
                     ListItem(
-                        modifier = Modifier.clickable(role = Role.Button) { showHapticSheet = true },
+                        modifier = Modifier.clickable(role = Role.Button) { showVibrationSheet = true },
                         leadingContent = { VectorIcon(Icons.Rounded.Vibration) },
                         headlineContent = { Text("Vibration") },
-                        supportingContent = { Text(hapticSummary(config, gesture), maxLines = 2) },
+                        supportingContent = { Text(vibrationSummary(config, gesture), maxLines = 2) },
                         trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null) },
                     )
                 }
@@ -359,7 +359,7 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
         )
     }
     if (showDndDialog) DndAccessDialog(onDone, forSilent = current is SnapAction.Ringer)
-    if (showHapticSheet && current != SnapAction.NoAction) HapticSheet(gesture, onDismiss = { showHapticSheet = false })
+    if (showVibrationSheet && current != SnapAction.NoAction) VibrationSheet(gesture, onDismiss = { showVibrationSheet = false })
 }
 
 @Composable

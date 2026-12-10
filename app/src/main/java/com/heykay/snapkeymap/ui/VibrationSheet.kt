@@ -28,24 +28,24 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.heykay.snapkeymap.Config
-import com.heykay.snapkeymap.DEFAULT_GESTURE_HAPTIC
+import com.heykay.snapkeymap.DEFAULT_GESTURE_VIBRATION
 import com.heykay.snapkeymap.Gesture
-import com.heykay.snapkeymap.Haptic
+import com.heykay.snapkeymap.VibrationChoice
 import com.heykay.snapkeymap.SnapAction
 import com.heykay.snapkeymap.SnapEngine
-import com.heykay.snapkeymap.defaultHaptic
-import com.heykay.snapkeymap.hapticChoices
+import com.heykay.snapkeymap.defaultVibrationChoice
+import com.heykay.snapkeymap.vibrationChoices
 import com.heykay.snapkeymap.vibrate
 
 /** A Ringer action vibrates for the mode it switches to, so it shows the shared ringer mode choices instead. */
-internal fun hapticSummary(config: Config, gesture: Gesture): String = when (val action = config.action(gesture)) {
-    is SnapAction.Ringer -> action.modes.joinToString(" · ") { "${it.label}: ${config.haptic(it).label}" }
-    else -> config.haptic(gesture).label
+internal fun vibrationSummary(config: Config, gesture: Gesture): String = when (val action = config.action(gesture)) {
+    is SnapAction.Ringer -> action.modes.joinToString(" · ") { "${it.label}: ${config.vibration(it).label}" }
+    else -> config.vibration(gesture).label
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun HapticSheet(gesture: Gesture, onDismiss: () -> Unit) {
+internal fun VibrationSheet(gesture: Gesture, onDismiss: () -> Unit) {
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
     val action = config.action(gesture)
     ModalBottomSheet(
@@ -61,16 +61,16 @@ internal fun HapticSheet(gesture: Gesture, onDismiss: () -> Unit) {
                     SheetTitle("Vibration", "Plays when the ringer switches to each mode. All ringer mode actions share these.")
                 }
                 action.modes.forEach { mode ->
-                    HapticChoices(title = mode.label, default = mode.defaultHaptic, current = config.haptic(mode)) { haptic ->
-                        SnapEngine.store.update { it.copy(ringerHaptics = it.ringerHaptics + (mode to haptic)) }
+                    VibrationChoiceChoices(title = mode.label, default = mode.defaultVibrationChoice, current = config.vibration(mode)) { vibration ->
+                        SnapEngine.store.update { it.copy(ringerVibrations = it.ringerVibrations + (mode to vibration)) }
                     }
                 }
             } else {
                 Column(Modifier.padding(horizontal = 16.dp)) {
                     SheetTitle("Vibration", "Plays just before the action runs.")
                 }
-                HapticChoices(title = null, default = DEFAULT_GESTURE_HAPTIC, current = config.haptic(gesture)) { haptic ->
-                    SnapEngine.store.update { it.copy(gestureHaptics = it.gestureHaptics + (gesture to haptic)) }
+                VibrationChoiceChoices(title = null, default = DEFAULT_GESTURE_VIBRATION, current = config.vibration(gesture)) { vibration ->
+                    SnapEngine.store.update { it.copy(gestureVibrations = it.gestureVibrations + (gesture to vibration)) }
                 }
             }
         }
@@ -78,7 +78,7 @@ internal fun HapticSheet(gesture: Gesture, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun HapticChoices(title: String?, default: Haptic, current: Haptic, onPick: (Haptic) -> Unit) {
+private fun VibrationChoiceChoices(title: String?, default: VibrationChoice, current: VibrationChoice, onPick: (VibrationChoice) -> Unit) {
     val context = LocalContext.current
     Column {
         if (title != null) {
@@ -89,24 +89,24 @@ private fun HapticChoices(title: String?, default: Haptic, current: Haptic, onPi
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
         }
-        hapticChoices(default, current).forEach { haptic ->
+        vibrationChoices(default, current).forEach { vibration ->
             ListItem(
-                modifier = Modifier.selectable(selected = haptic == current, role = Role.RadioButton) {
-                    onPick(haptic)
-                    vibrate(context, haptic)
+                modifier = Modifier.selectable(selected = vibration == current, role = Role.RadioButton) {
+                    onPick(vibration)
+                    vibrate(context, vibration)
                 },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                leadingContent = { RadioButton(selected = haptic == current, onClick = null) },
-                headlineContent = { Text(haptic.label) },
-                supportingContent = if (haptic == default) {
+                leadingContent = { RadioButton(selected = vibration == current, onClick = null) },
+                headlineContent = { Text(vibration.label) },
+                supportingContent = if (vibration == default) {
                     { Text("Default") }
                 } else {
                     null
                 },
-                trailingContent = if (haptic != Haptic.Off) {
+                trailingContent = if (vibration != VibrationChoice.Off) {
                     {
-                        IconButton(onClick = { vibrate(context, haptic) }) {
-                            Icon(Icons.Rounded.PlayArrow, contentDescription = "Preview ${haptic.label}")
+                        IconButton(onClick = { vibrate(context, vibration) }) {
+                            Icon(Icons.Rounded.PlayArrow, contentDescription = "Preview ${vibration.label}")
                         }
                     }
                 } else {

@@ -1,0 +1,58 @@
+package com.heykay.snapkeymap
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class VibrationsTest {
+    private val allVibrations = listOf(VibrationChoice.Off) + VibrationPattern.entries.map(VibrationChoice::Preset)
+
+    @Test
+    fun everyVibrationChoiceRoundTripsThroughJson() {
+        allVibrations.forEach { assertEquals(it, VibrationChoice.fromJson(it.toJson())) }
+    }
+
+    @Test
+    fun invalidJsonIsNotAVibrationChoice() {
+        listOf(
+            null,
+            "",
+            "not json",
+            """{"type":"custom","timings":[0,40]}""",
+            """{"type":"preset","pattern":"UNKNOWN"}""",
+            """{"type":"preset"}""",
+            """{"pattern":"TICK"}""",
+        ).forEach { assertNull("Parsed $it", VibrationChoice.fromJson(it)) }
+    }
+
+    @Test
+    fun defaultsKeepTheTickAndTheRingerPatternsSettledInIssue73() {
+        assertEquals(VibrationChoice.Preset(VibrationPattern.TICK), Config().vibration(Gesture.SINGLE))
+        assertEquals(
+            mapOf(
+                RingerMode.RING to VibrationChoice.Preset(VibrationPattern.LONG_BUZZ),
+                RingerMode.VIBRATE to VibrationChoice.Preset(VibrationPattern.TRIPLE_CLICK),
+                RingerMode.SILENT to VibrationChoice.Preset(VibrationPattern.HEAVY_CLICK),
+            ),
+            RingerMode.entries.associateWith { Config().vibration(it) },
+        )
+        assertEquals(Gesture.entries.toSet(), Config().gestureVibrations.keys)
+        assertEquals(RingerMode.entries.toSet(), Config().ringerVibrations.keys)
+    }
+
+    @Test
+    fun choicesOfferOffAndTheCommonPatternsPlusTheDefaultAndCurrentChoice() {
+        val common = listOf("Off", "Tick", "Click", "Heavy click", "Double click", "Long buzz")
+        assertEquals(common, vibrationChoices(DEFAULT_GESTURE_VIBRATION, VibrationChoice.Off).map { it.label })
+        assertFalse(VibrationChoice.Preset(VibrationPattern.TRIPLE_CLICK) in vibrationChoices(DEFAULT_GESTURE_VIBRATION, DEFAULT_GESTURE_VIBRATION))
+
+        val vibrate = RingerMode.VIBRATE.defaultVibrationChoice
+        assertEquals(common + "Triple click", vibrationChoices(vibrate, VibrationChoice.Off).map { it.label })
+        RingerMode.entries.forEach { mode ->
+            assertTrue(mode.defaultVibrationChoice in vibrationChoices(mode.defaultVibrationChoice, VibrationChoice.Off))
+        }
+        assertTrue(vibrate in vibrationChoices(DEFAULT_GESTURE_VIBRATION, vibrate))
+    }
+}

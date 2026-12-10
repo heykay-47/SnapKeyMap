@@ -76,7 +76,7 @@ class BugReportTest {
                 Gesture.SINGLE to SnapAction.Device(DeviceAction.SCREENSHOT),
                 Gesture.DOUBLE to SnapAction.Ringer(listOf(RingerMode.RING, RingerMode.VIBRATE)),
             ),
-            gestureHaptics = DEFAULT_GESTURE_HAPTICS + (Gesture.SINGLE to Haptic.Off),
+            gestureVibrations = DEFAULT_GESTURE_VIBRATIONS + (Gesture.SINGLE to VibrationChoice.Off),
         )
         val detections = (0L until 25L).map {
             SnapEngine.Detected(Gesture.SINGLE, it, DetectionSource.SYSTEM_LOG)

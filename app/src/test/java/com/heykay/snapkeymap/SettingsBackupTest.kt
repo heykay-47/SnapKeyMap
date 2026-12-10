@@ -23,11 +23,11 @@ class SettingsBackupTest {
             Gesture.TAP_HOLD to SnapAction.OpenLink("https://example.com/path?q=backup"),
         ),
         ringerPresets = listOf(vibrateRing, ringSilent),
-        gestureHaptics = DEFAULT_GESTURE_HAPTICS + mapOf(
-            Gesture.SINGLE to Haptic.Off,
-            Gesture.LONG to Haptic.Preset(HapticPattern.DOUBLE_CLICK),
+        gestureVibrations = DEFAULT_GESTURE_VIBRATIONS + mapOf(
+            Gesture.SINGLE to VibrationChoice.Off,
+            Gesture.LONG to VibrationChoice.Preset(VibrationPattern.DOUBLE_CLICK),
         ),
-        ringerHaptics = DEFAULT_RINGER_HAPTICS + (RingerMode.VIBRATE to Haptic.Preset(HapticPattern.CLICK)),
+        ringerVibrations = DEFAULT_RINGER_VIBRATIONS + (RingerMode.VIBRATE to VibrationChoice.Preset(VibrationPattern.CLICK)),
         keyEvent = LearnedKey(317, 759),
         inputKey = InputKey("KEY_F24"),
         logSignature = KeySignature("ExampleKey", "keyCode=# down", "1000"),
@@ -193,42 +193,42 @@ class SettingsBackupTest {
     @Test
     fun vibrationsDefaultWhenAbsentOrUnknown() {
         val old = parsed(json().apply {
-            remove("gestureHaptics")
-            remove("ringerHaptics")
+            remove("gestureVibrations")
+            remove("ringerVibrations")
         }.toString()).applyTo(source)
-        assertEquals(DEFAULT_GESTURE_HAPTICS, old.gestureHaptics)
-        assertEquals(DEFAULT_RINGER_HAPTICS, old.ringerHaptics)
+        assertEquals(DEFAULT_GESTURE_VIBRATIONS, old.gestureVibrations)
+        assertEquals(DEFAULT_RINGER_VIBRATIONS, old.ringerVibrations)
 
         val partial = parsed(json().apply {
-            getJSONObject("gestureHaptics").remove("SINGLE")
-            getJSONObject("ringerHaptics").remove("VIBRATE")
+            getJSONObject("gestureVibrations").remove("SINGLE")
+            getJSONObject("ringerVibrations").remove("VIBRATE")
         }.toString()).applyTo(source)
-        assertEquals(DEFAULT_GESTURE_HAPTIC, partial.haptic(Gesture.SINGLE))
-        assertEquals(Haptic.Preset(HapticPattern.DOUBLE_CLICK), partial.haptic(Gesture.LONG))
-        assertEquals(RingerMode.VIBRATE.defaultHaptic, partial.haptic(RingerMode.VIBRATE))
+        assertEquals(DEFAULT_GESTURE_VIBRATION, partial.vibration(Gesture.SINGLE))
+        assertEquals(VibrationChoice.Preset(VibrationPattern.DOUBLE_CLICK), partial.vibration(Gesture.LONG))
+        assertEquals(RingerMode.VIBRATE.defaultVibrationChoice, partial.vibration(RingerMode.VIBRATE))
 
         val unknown = parsed(json().apply {
-            getJSONObject("gestureHaptics").put("SINGLE", JSONObject().put("type", "preset").put("pattern", "WOBBLE"))
-            getJSONObject("ringerHaptics").put("VIBRATE", JSONObject().put("type", "custom").put("timings", JSONArray(listOf(0, 40))))
+            getJSONObject("gestureVibrations").put("SINGLE", JSONObject().put("type", "preset").put("pattern", "WOBBLE"))
+            getJSONObject("ringerVibrations").put("VIBRATE", JSONObject().put("type", "custom").put("timings", JSONArray(listOf(0, 40))))
         }.toString()).applyTo(source)
-        assertEquals(DEFAULT_GESTURE_HAPTIC, unknown.haptic(Gesture.SINGLE))
-        assertEquals(Haptic.Preset(HapticPattern.DOUBLE_CLICK), unknown.haptic(Gesture.LONG))
-        assertEquals(RingerMode.VIBRATE.defaultHaptic, unknown.haptic(RingerMode.VIBRATE))
+        assertEquals(DEFAULT_GESTURE_VIBRATION, unknown.vibration(Gesture.SINGLE))
+        assertEquals(VibrationChoice.Preset(VibrationPattern.DOUBLE_CLICK), unknown.vibration(Gesture.LONG))
+        assertEquals(RingerMode.VIBRATE.defaultVibrationChoice, unknown.vibration(RingerMode.VIBRATE))
     }
 
     @Test
     fun rejectsVibrationsForUnknownGesturesOrModesAndOfTheWrongType() {
         assertRejected(json().apply {
-            getJSONObject("gestureHaptics").put("TRIPLE", JSONObject(Haptic.Off.toJson()))
+            getJSONObject("gestureVibrations").put("TRIPLE", JSONObject(VibrationChoice.Off.toJson()))
         }.toString())
         assertRejected(json().apply {
-            getJSONObject("ringerHaptics").put("LOUD", JSONObject(Haptic.Off.toJson()))
+            getJSONObject("ringerVibrations").put("LOUD", JSONObject(VibrationChoice.Off.toJson()))
         }.toString())
-        assertRejected(json().apply { getJSONObject("ringerHaptics").put("RING", "Off") }.toString())
-        assertRejected(json().apply { getJSONObject("gestureHaptics").put("SINGLE", JSONObject().put("pattern", "TICK")) }.toString())
-        assertRejected(json().apply { getJSONObject("gestureHaptics").put("SINGLE", JSONObject().put("type", 5)) }.toString())
+        assertRejected(json().apply { getJSONObject("ringerVibrations").put("RING", "Off") }.toString())
+        assertRejected(json().apply { getJSONObject("gestureVibrations").put("SINGLE", JSONObject().put("pattern", "TICK")) }.toString())
+        assertRejected(json().apply { getJSONObject("gestureVibrations").put("SINGLE", JSONObject().put("type", 5)) }.toString())
         listOf(5, true, JSONObject.NULL, JSONArray()).forEach { value ->
-            assertRejected(json().put("gestureHaptics", value).toString())
+            assertRejected(json().put("gestureVibrations", value).toString())
         }
     }
 

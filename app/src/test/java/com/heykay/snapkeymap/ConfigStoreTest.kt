@@ -87,29 +87,29 @@ class ConfigStoreTest {
         val store = ConfigStore(prefs) { false }
         store.update {
             it.copy(
-                gestureHaptics = it.gestureHaptics + (Gesture.DOUBLE to Haptic.Off),
-                ringerHaptics = it.ringerHaptics + (RingerMode.SILENT to Haptic.Preset(HapticPattern.CLICK)),
+                gestureVibrations = it.gestureVibrations + (Gesture.DOUBLE to VibrationChoice.Off),
+                ringerVibrations = it.ringerVibrations + (RingerMode.SILENT to VibrationChoice.Preset(VibrationPattern.CLICK)),
             )
         }
 
         val reloaded = ConfigStore(prefs) { false }.config.value
 
         assertEquals(store.config.value, reloaded)
-        assertEquals(Haptic.Off, reloaded.haptic(Gesture.DOUBLE))
-        assertEquals(Haptic.Preset(HapticPattern.CLICK), reloaded.haptic(RingerMode.SILENT))
+        assertEquals(VibrationChoice.Off, reloaded.vibration(Gesture.DOUBLE))
+        assertEquals(VibrationChoice.Preset(VibrationPattern.CLICK), reloaded.vibration(RingerMode.SILENT))
     }
 
     @Test
     fun unknownOrMissingStoredVibrationsLoadAsDefaults() {
         val prefs = FakePreferences(mapOf(
             "setup_complete" to true,
-            "haptic_DOUBLE" to """{"type":"custom","timings":[0,40]}""",
-            "ringer_haptic_SILENT" to """{"type":"preset","pattern":"WOBBLE"}""",
+            "vibration_DOUBLE" to """{"type":"custom","timings":[0,40]}""",
+            "ringer_vibration_SILENT" to """{"type":"preset","pattern":"WOBBLE"}""",
         ))
 
         val loaded = ConfigStore(prefs) { false }.config.value
 
-        assertEquals(DEFAULT_GESTURE_HAPTICS, loaded.gestureHaptics)
-        assertEquals(DEFAULT_RINGER_HAPTICS, loaded.ringerHaptics)
+        assertEquals(DEFAULT_GESTURE_VIBRATIONS, loaded.gestureVibrations)
+        assertEquals(DEFAULT_RINGER_VIBRATIONS, loaded.ringerVibrations)
     }
 }
