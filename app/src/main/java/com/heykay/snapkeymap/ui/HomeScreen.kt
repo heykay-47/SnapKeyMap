@@ -346,9 +346,10 @@ fun HomeScreen(
                             },
                             onClick = { onPick(gesture) },
                             onTry = {
-                                ActionRunner.run(
+                                ActionRunner.runGesture(
                                     SnapAccessibilityService.instance ?: context,
-                                    config.action(gesture),
+                                    config,
+                                    gesture,
                                     alwaysConfirm = true,
                                 )
                             },

@@ -76,6 +76,7 @@ class BugReportTest {
                 Gesture.SINGLE to SnapAction.Device(DeviceAction.SCREENSHOT),
                 Gesture.DOUBLE to SnapAction.Ringer(listOf(RingerMode.RING, RingerMode.VIBRATE)),
             ),
+            gestureHaptics = DEFAULT_GESTURE_HAPTICS + (Gesture.SINGLE to Haptic.Off),
         )
         val detections = (0L until 25L).map {
             SnapEngine.Detected(Gesture.SINGLE, it, DetectionSource.SYSTEM_LOG)
@@ -86,7 +87,8 @@ class BugReportTest {
             "Grant method: Shizuku", "Running and allowed", "Precise input via Shizuku",
             "keyEvent: code=42, scan=24", "inputKey: 02ab", "logSignature: not set", "logKeyCode: 999",
             "Double-press window: 350 ms", "Hold threshold: 650 ms", "Take a screenshot",
-            "Ringer: Ring → Vibrate", "Do nothing", "unlocked-only: off", "time-24 [SYSTEM_LOG]").forEach {
+            "Ringer: Ring → Vibrate", "Do nothing", "unlocked-only: off", "time-24 [SYSTEM_LOG]",
+            "Take a screenshot; vibration: Off;", "vibration: Ring Long buzz, Vibrate Triple click;").forEach {
             assertTrue("Missing $it", report.contains(it))
         }
         assertEquals(20, report.lines().count { it.contains("[SYSTEM_LOG]") })

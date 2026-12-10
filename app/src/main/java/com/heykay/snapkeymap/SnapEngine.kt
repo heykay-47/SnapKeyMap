@@ -8,8 +8,6 @@ import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.os.VibrationEffect
-import android.os.Vibrator
 import android.view.KeyEvent
 import com.heykay.snapkeymap.ui.ConsentActivity
 import kotlinx.coroutines.CoroutineScope
@@ -512,15 +510,7 @@ object SnapEngine {
         val config = store.config.value
         if (foregroundApp in config.pausedApps) return
         if (gesture in config.unlockedOnly && app.getSystemService(KeyguardManager::class.java).isKeyguardLocked) return
-        val action = config.action(gesture)
-        if (action == SnapAction.NoAction) return
-        if (action !is SnapAction.Ringer) buzz()
-        ActionRunner.run(SnapAccessibilityService.instance ?: app, action)
-    }
-
-    private fun buzz() {
-        val vibrator = app.getSystemService(Vibrator::class.java) ?: return
-        vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
+        ActionRunner.runGesture(SnapAccessibilityService.instance ?: app, config, gesture)
     }
 
     internal fun beginTeaching(): TeachingHandle {

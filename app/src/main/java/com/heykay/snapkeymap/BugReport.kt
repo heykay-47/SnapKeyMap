@@ -65,8 +65,14 @@ private fun actionKind(action: SnapAction): String = when (action) {
     is SnapAction.Ringer -> "Ringer: ${action.modes.joinToString(" → ") { it.label }}"
 }
 
+private fun vibrationSummary(config: Config, gesture: Gesture): String = when (val action = config.action(gesture)) {
+    is SnapAction.Ringer -> action.modes.joinToString(", ") { "${it.label} ${config.haptic(it).label}" }
+    else -> config.haptic(gesture).label
+}
+
 private fun actionsSummary(config: Config): String = Gesture.entries.joinToString("\n") { gesture ->
-    "${gesture.title}: ${actionKind(config.action(gesture))}; unlocked-only: ${if (gesture in config.unlockedOnly) "on" else "off"}"
+    "${gesture.title}: ${actionKind(config.action(gesture))}; vibration: ${vibrationSummary(config, gesture)}; " +
+        "unlocked-only: ${if (gesture in config.unlockedOnly) "on" else "off"}"
 }
 
 private fun detectionText(detected: SnapEngine.Detected, timeFormat: (Long) -> String): String =
