@@ -5,6 +5,7 @@ const val DEFAULT_RELEASE_GAP_MS = 270L
 
 private val NUMBERS = Regex("""\d+""")
 private val LOGGED_KEY_CODE = Regex("""\bkeyCode=([^,\s}]+)""")
+private const val KEY_CONTEXT_TAG = "PhoneWindowManagerExtImpl"
 
 /** Strips the parts of a log message that change between presses (timestamps, counters, ids). */
 fun normalizeLogMessage(message: String): String = message.trim().replace(NUMBERS, "#").take(160)
@@ -12,10 +13,17 @@ fun normalizeLogMessage(message: String): String = message.trim().replace(NUMBER
 internal fun normalizeLogUid(uid: String): String = if (uid == "system") "1000" else uid
 
 fun loggedKeyCode(uid: String, tag: String, message: String): String? {
-    if (normalizeLogUid(uid) != "1000" || !tag.contains("PhoneWindowManagerExtImpl") ||
+    if (normalizeLogUid(uid) != "1000" || !tag.contains(KEY_CONTEXT_TAG) ||
         !message.contains("overrideInterceptKeyBeforeQueueing:KeyEvent")) return null
     return LOGGED_KEY_CODE.find(message)?.groupValues?.get(1)
 }
+
+/**
+ * False only for a raw logcat line that can neither match [signature] nor set a thread's [loggedKeyCode],
+ * because it contains neither tag. Without a learned signature, every line can matter.
+ */
+internal fun mayCarryKeyLog(signature: KeySignature?, line: String): Boolean =
+    signature == null || line.contains(signature.tag) || line.contains(KEY_CONTEXT_TAG)
 
 internal fun acceptsLoggedKey(logKeyCode: String?, lineKey: String?): Boolean =
     logKeyCode == null || lineKey == null || lineKey == logKeyCode

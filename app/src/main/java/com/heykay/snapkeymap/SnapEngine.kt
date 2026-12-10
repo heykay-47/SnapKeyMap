@@ -156,7 +156,11 @@ object SnapEngine {
                 sourceState.value = it
             },
             dispatchAccess = { task -> main.post { task() }; Unit },
-            shouldParse = { !preciseState.value || delivery.stamp.handle != null },
+            generation = { logGeneration },
+            shouldParse = { line ->
+                delivery.stamp.handle != null ||
+                    (!preciseState.value && mayCarryKeyLog(store.config.value.logSignature, line))
+            },
             onStart = {
                 logGeneration++
                 teachingLogEdges.reset()
@@ -420,12 +424,11 @@ object SnapEngine {
         if (paused) Notifications.showPaused(app)
     }
 
-    // Called on the logcat thread for every line from another process.
-    private fun onLogLine(timestamp: String, uid: String, tid: String, tag: String, message: String) {
+    // Called on the logcat thread for every parsed line from another process.
+    private fun onLogLine(generation: Int, timestamp: String, uid: String, tid: String, tag: String, message: String) {
         val stamp = delivery.stamp
         val time = now()
         if (preciseState.value && stamp.handle == null) return
-        val generation = logGeneration
         val sample = loggedKeys.sample(generation, stamp.epoch, uid, tid, tag, message)
         val explicitEdges = isKnownOplusKeyLine(uid, tag, message)
         if (stamp.handle == null && !KeyMatching.matches(store.config.value.keyBinding(), sample)) return
