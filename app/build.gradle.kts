@@ -64,7 +64,11 @@ kotlin {
 
 // Releases up to v1.0.14 used the CI run number (at most 67), so this scheme always installs over them.
 android.defaultConfig.let { config ->
-    val (major, minor, patch) = config.versionName!!.split(".").map(String::toInt)
+    val version = Regex("""(0|[1-9][0-9]*)\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)""").matchEntire(config.versionName!!)
+    checkNotNull(version) {
+        "versionName ${config.versionName} must be major.minor.patch without leading zeros, with minor and patch below 100"
+    }
+    val (major, minor, patch) = version.destructured.toList().map(String::toInt)
     val expected = major * 10000 + minor * 100 + patch
     check(config.versionCode == expected) {
         "versionCode for ${config.versionName} must be $expected, not ${config.versionCode}"
