@@ -11,6 +11,8 @@ const val BACKUP_FORMAT = 1
 data class SettingsBackup(
     val actions: Map<Gesture, SnapAction>,
     val ringerPresets: List<List<RingerMode>>,
+    val gestureVibrations: Map<Gesture, VibrationChoice>,
+    val ringerVibrations: Map<RingerMode, VibrationChoice>,
     val unlockedOnly: Set<Gesture>,
     val pausedApps: Set<String>,
     val doublePressWindowMs: Long,
@@ -29,6 +31,8 @@ data class SettingsBackup(
     fun applyTo(current: Config): Config = current.copy(
         actions = actions,
         ringerPresets = ringerPresets,
+        gestureVibrations = gestureVibrations,
+        ringerVibrations = ringerVibrations,
         unlockedOnly = unlockedOnly,
         pausedApps = pausedApps,
         doublePressWindowMs = doublePressWindowMs,
@@ -57,6 +61,12 @@ fun backupToJson(config: Config): String = JSONObject().apply {
         config.actions.forEach { (gesture, action) -> put(gesture.name, JSONObject(action.toJson())) }
     })
     put("ringerPresets", JSONArray(ringerPresetsToJson(config.ringerPresets)))
+    put("gestureVibrations", JSONObject().apply {
+        Gesture.entries.forEach { put(it.name, JSONObject(config.vibration(it).toJson())) }
+    })
+    put("ringerVibrations", JSONObject().apply {
+        RingerMode.entries.forEach { put(it.name, JSONObject(config.vibration(it).toJson())) }
+    })
     put("unlockedOnly", JSONArray(config.unlockedOnly.map { it.name }))
     put("pausedApps", JSONArray(config.pausedApps.toList()))
     put("doublePressWindowMs", config.doublePressWindowMs)
@@ -115,6 +125,8 @@ fun parseBackup(text: String): BackupResult = try {
     BackupResult.Ok(SettingsBackup(
         actions = actions,
         ringerPresets = loadRingerPresets(ringerPresetsToJson(presets), actions.values),
+        gestureVibrations = DEFAULT_GESTURE_VIBRATIONS + json.backupVibrations<Gesture>("gestureVibrations", "gesture"),
+        ringerVibrations = DEFAULT_RINGER_VIBRATIONS + json.backupVibrations<RingerMode>("ringerVibrations", "ringer mode"),
         unlockedOnly = json.getJSONArray("unlockedOnly").backupStrings().map { backupEnum<Gesture>(it, "gesture") }.toSet(),
         pausedApps = json.getJSONArray("pausedApps").backupStrings().toSet(),
         doublePressWindowMs = json.backupLong("doublePressWindowMs"),
@@ -175,6 +187,18 @@ private fun opensOwnPackage(intentUri: String): Boolean = intentFields(intentUri
 private inline fun <reified T : Enum<T>> backupEnum(name: String, field: String): T =
     enumValues<T>().firstOrNull { it.name == name }
         ?: throw IllegalArgumentException("Unknown $field: $name.")
+
+/** Older backups have no vibrations, and an unknown vibration keeps its default. Other types are rejected. */
+private inline fun <reified T : Enum<T>> JSONObject.backupVibrations(name: String, field: String): Map<T, VibrationChoice> {
+    if (!has(name)) return emptyMap()
+    val vibrations = getJSONObject(name)
+    return vibrations.keys().asSequence().mapNotNull { key ->
+        val target = backupEnum<T>(key, field)
+        val vibration = vibrations.getJSONObject(key)
+        vibration.backupString("type")
+        VibrationChoice.fromJson(vibration.toString())?.let { target to it }
+    }.toMap()
+}
 
 private fun backupRingerModes(array: JSONArray): List<RingerMode> {
     val modes = array.backupStrings().map { backupEnum<RingerMode>(it, "ringer mode") }
