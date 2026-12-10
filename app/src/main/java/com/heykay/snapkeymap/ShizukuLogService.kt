@@ -126,13 +126,12 @@ internal suspend fun grantDndAccessWithShizuku(context: Context): ShizukuGrantRe
 
 // A press waits this long for a stuck user service before the AudioManager fallback.
 internal suspend fun setRingerWithShizuku(context: Context, mode: Int): ShizukuGrantResult =
-    ShizukuCommands.run(context, ShizukuLogService.SET_RINGER_TRANSACTION, mode, connectTimeoutMs = 2_000)
+    ShizukuCommands.run(context, ShizukuLogService.SET_RINGER_TRANSACTION, mode, connectTimeoutMs = 5_000)
 
 private object ShizukuCommands {
     private val main = Handler(Looper.getMainLooper())
     private val mutex = Mutex()
     private var connection: Connection? = null
-    private val unbindIdle = Runnable { connection?.let(::disconnect) }
 
     private class Connection(context: Context) : ServiceConnection {
         // A distinct tag keeps command reconnection from stopping either key reader.
@@ -175,14 +174,7 @@ private object ShizukuCommands {
         mode: Int? = null,
         connectTimeoutMs: Long = 15_000,
     ): ShizukuGrantResult = mutex.withLock {
-        withContext(Dispatchers.Main) {
-            main.removeCallbacks(unbindIdle)
-            try {
-                runCommand(context, transaction, mode, connectTimeoutMs)
-            } finally {
-                main.postDelayed(unbindIdle, 60_000)
-            }
-        }
+        withContext(Dispatchers.Main) { runCommand(context, transaction, mode, connectTimeoutMs) }
     }
 
     private suspend fun runCommand(context: Context, transaction: Int, mode: Int?, connectTimeoutMs: Long): ShizukuGrantResult {
@@ -196,7 +188,7 @@ private object ShizukuCommands {
                 throw e
             }
         }
-        // A slow start keeps binding, so the next command can still use it; the idle unbind clears a stuck one.
+        // A slow start keeps binding, so the next command can still use it.
         val service = withTimeoutOrNull(connectTimeoutMs) { active.connected.await() }
             ?: throw IOException("Shizuku connection timed out")
         return try {
