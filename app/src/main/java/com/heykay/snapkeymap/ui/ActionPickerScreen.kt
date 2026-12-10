@@ -432,12 +432,11 @@ internal fun AppIcon(component: ComponentName) {
 @Composable
 private fun LinkDialog(initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf(initial) }
-    val valid = Regex("""^[a-zA-Z][a-zA-Z0-9+.-]*:.+""").matches(text.trim())
-    SnapDialog(
+    SnapInputDialog(
         onDismissRequest = onDismiss,
         title = "Open a link",
         confirm = DialogAction("Save") { onConfirm(text.trim()) },
-        confirmEnabled = valid,
+        confirmEnabled = SnapAction.OpenLink.isLink(text),
         dismiss = DialogAction("Cancel", onDismiss),
     ) {
         OutlinedTextField(
