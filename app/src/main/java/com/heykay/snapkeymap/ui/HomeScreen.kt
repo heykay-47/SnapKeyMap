@@ -696,8 +696,11 @@ private fun StatusCard(
                             modifier = Modifier.semantics {
                                 liveRegion = LiveRegionMode.Polite
                                 stateDescription = if (ready && last != null) {
+                                    // atMs counts from boot, so shift it to the wall clock before formatting it as a time.
+                                    val wallOffset = System.currentTimeMillis() - SnapEngine.now()
                                     "Last: ${last.gesture.title.lowercase()} at " +
-                                        java.text.DateFormat.getTimeInstance(java.text.DateFormat.MEDIUM).format(Date(last.atMs))
+                                        java.text.DateFormat.getTimeInstance(java.text.DateFormat.MEDIUM)
+                                            .format(Date(wallOffset + last.atMs))
                                 } else if (ready) "Press the Snap Key to try it." else body
                             })
                         Text(body, style = MaterialTheme.typography.bodyMedium)
