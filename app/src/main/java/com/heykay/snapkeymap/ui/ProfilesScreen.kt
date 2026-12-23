@@ -161,7 +161,9 @@ internal fun ProfilesScreen(onDone: () -> Unit, onOpen: (String) -> Unit, onSche
     val several = config.profiles.size > 1
     val phoneTime = rememberPhoneTime()
     val canAddWidget = remember { ProfileWidgets.canRequestAdd(context) }
-    var showAdd by rememberSaveable { mutableStateOf(false) }
+    // The name in the dialog, or null when it's closed. It lives here, because adding a Profile also leaves this page,
+    // and a name kept by the dialog would come back the next time.
+    var newName by rememberSaveable { mutableStateOf<String?>(null) }
 
     SnapScaffold(title = stringResource(R.string.profiles), onBack = onDone) { padding ->
         LazyColumn(
@@ -178,7 +180,7 @@ internal fun ProfilesScreen(onDone: () -> Unit, onOpen: (String) -> Unit, onSche
             // Above the Profiles, so a long list doesn't hide it.
             item(key = "add") {
                 if (config.profiles.size < MAX_PROFILES) SettingsCard {
-                    SettingsRow(Icons.Rounded.Add, stringResource(R.string.profile_add)) { showAdd = true }
+                    SettingsRow(Icons.Rounded.Add, stringResource(R.string.profile_add)) { newName = "" }
                 } else Text(
                     stringResource(R.string.profiles_limit, MAX_PROFILES),
                     style = MaterialTheme.typography.bodyMedium,
@@ -209,20 +211,23 @@ internal fun ProfilesScreen(onDone: () -> Unit, onOpen: (String) -> Unit, onSche
             }
         }
     }
-    if (showAdd) ProfileNameDialog(
-        title = R.string.profile_add,
-        confirm = R.string.profile_add_confirm,
-        initial = "",
-        help = stringResource(R.string.profile_add_help, config.activeProfile.name),
-        error = { config.profileNameError(it) },
-        onDismiss = { showAdd = false },
-        onConfirm = { name ->
-            showAdd = false
-            val id = UUID.randomUUID().toString()
-            SnapEngine.store.update { it.withNewProfile(id, name) }
-            onOpen(id)
-        },
-    )
+    newName?.let { name ->
+        ProfileNameDialog(
+            title = R.string.profile_add,
+            confirm = R.string.profile_add_confirm,
+            name = name,
+            onNameChange = { newName = it },
+            help = stringResource(R.string.profile_add_help, config.activeProfile.name),
+            error = { config.profileNameError(it) },
+            onDismiss = { newName = null },
+            onConfirm = {
+                newName = null
+                val id = UUID.randomUUID().toString()
+                SnapEngine.store.update { it.withNewProfile(id, name) }
+                onOpen(id)
+            },
+        )
+    }
 }
 
 /** Opens the Profile. With several, its radio button makes it the active one. */
@@ -268,7 +273,8 @@ internal fun ProfileScreen(id: String, onPick: (Gesture) -> Unit, onDone: () -> 
     val context = LocalContext.current
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
     val serviceOn by SnapAccessibilityService.running.collectAsStateWithLifecycle()
-    var showRename by rememberSaveable { mutableStateOf(false) }
+    // The name in the dialog, or null when it's closed.
+    var changedName by rememberSaveable { mutableStateOf<String?>(null) }
     var askDelete by rememberSaveable { mutableStateOf(false) }
     val profile = config.profiles.firstOrNull { it.id == id }
     if (profile == null) {
@@ -297,7 +303,7 @@ internal fun ProfileScreen(id: String, onPick: (Gesture) -> Unit, onDone: () -> 
                 ScheduleNote(config)
             }
             SettingsCard {
-                SettingsRow(Icons.Rounded.Edit, stringResource(R.string.profile_rename)) { showRename = true }
+                SettingsRow(Icons.Rounded.Edit, stringResource(R.string.profile_rename)) { changedName = profile.name }
             }
             SectionHeader(stringResource(R.string.gestures_heading_profile, profile.name))
             GesturesCard(shown, onPick)
@@ -307,18 +313,21 @@ internal fun ProfileScreen(id: String, onPick: (Gesture) -> Unit, onDone: () -> 
             } else HintText(stringResource(R.string.profile_delete_last))
         }
     }
-    if (showRename) ProfileNameDialog(
-        title = R.string.profile_rename,
-        confirm = R.string.save,
-        initial = profile.name,
-        help = null,
-        error = { config.profileNameError(it, id) },
-        onDismiss = { showRename = false },
-        onConfirm = { name ->
-            showRename = false
-            SnapEngine.store.update { it.withProfileName(id, name) }
-        },
-    )
+    changedName?.let { name ->
+        ProfileNameDialog(
+            title = R.string.profile_rename,
+            confirm = R.string.save,
+            name = name,
+            onNameChange = { changedName = it },
+            help = null,
+            error = { config.profileNameError(it, id) },
+            onDismiss = { changedName = null },
+            onConfirm = {
+                changedName = null
+                SnapEngine.store.update { it.withProfileName(id, name) }
+            },
+        )
+    }
     if (askDelete) {
         val lost = profile.setActions
         val spoken = actionLines(lost, context.texts, spoken = true)
@@ -350,25 +359,25 @@ internal fun ProfileScreen(id: String, onPick: (Gesture) -> Unit, onDone: () -> 
 private fun ProfileNameDialog(
     @StringRes title: Int,
     @StringRes confirm: Int,
-    initial: String,
+    name: String,
+    onNameChange: (String) -> Unit,
     help: String?,
     error: (String) -> Int?,
     onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit,
+    onConfirm: () -> Unit,
 ) {
-    var name by rememberSaveable { mutableStateOf(initial) }
     val problem = error(name)
     SnapInputDialog(
         onDismissRequest = onDismiss,
         title = stringResource(title),
-        confirm = DialogAction(stringResource(confirm)) { onConfirm(name) },
+        confirm = DialogAction(stringResource(confirm), onConfirm),
         confirmEnabled = problem == null && withoutControls(name).isNotEmpty(),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
     ) {
         if (help != null) Text(help, Modifier.padding(bottom = 12.dp))
         OutlinedTextField(
             value = name,
-            onValueChange = { name = it },
+            onValueChange = onNameChange,
             label = { Text(stringResource(R.string.profile_name)) },
             supportingText = if (problem == null) null else {
                 { Text(stringResource(problem, MAX_PROFILE_NAME_LENGTH)) }
