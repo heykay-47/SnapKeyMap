@@ -17,7 +17,7 @@ class EnglishTextsTest {
     @Test
     fun sectionsKeepTheirWording() {
         assertEquals(
-            listOf("Phone", "Screen & navigation", "Music & video", "Open"),
+            listOf("Phone", "Connections & settings", "Screen & navigation", "Music & video", "Open"),
             Section.entries.map { EnglishTexts.get(it.title) },
         )
     }
@@ -36,6 +36,9 @@ class EnglishTextsTest {
             EnglishTexts.get(R.string.flashlight_off) to "Flashlight off",
             EnglishTexts.get(R.string.flashlight_missing) to "This phone has no flashlight",
             EnglishTexts.get(R.string.flashlight_in_use) to "Flashlight isn't available while the camera is in use",
+            EnglishTexts.get(R.string.switch_in_call) to "Not changed, because it could cut your call",
+            EnglishTexts.get(R.string.switch_unlock, EnglishTexts.get(R.string.switch_shizuku_not_running)) to
+                "Shizuku isn't running, so this opens settings instead. Unlock the phone to see them.",
             EnglishTexts.get(R.string.dnd_on) to "Do Not Disturb on",
             EnglishTexts.get(R.string.dnd_off) to "Do Not Disturb off",
             EnglishTexts.get(R.string.dnd_not_ours) to

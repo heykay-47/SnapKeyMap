@@ -48,6 +48,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.AirplanemodeActive
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Bluetooth
@@ -61,6 +62,7 @@ import androidx.compose.material.icons.rounded.HourglassBottom
 import androidx.compose.material.icons.rounded.ImageSearch
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Looks3
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Nfc
@@ -69,7 +71,9 @@ import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Screenshot
+import androidx.compose.material.icons.rounded.SignalCellularAlt
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.SmartToy
@@ -174,6 +178,12 @@ fun actionIcon(action: SnapAction): ImageVector = when (action) {
         DeviceAction.FLASHLIGHT -> Icons.Rounded.FlashlightOn
         DeviceAction.DO_NOT_DISTURB -> Icons.Rounded.DoNotDisturbOn
         DeviceAction.STOPWATCH -> Icons.Rounded.Timer
+        DeviceAction.WIFI -> Icons.Rounded.Wifi
+        DeviceAction.BLUETOOTH -> Icons.Rounded.Bluetooth
+        DeviceAction.MOBILE_DATA -> Icons.Rounded.SignalCellularAlt
+        DeviceAction.AUTO_ROTATE -> Icons.Rounded.ScreenRotation
+        DeviceAction.LOCATION -> Icons.Rounded.LocationOn
+        DeviceAction.AIRPLANE_MODE -> Icons.Rounded.AirplanemodeActive
         DeviceAction.SCREENSHOT -> Icons.Rounded.Screenshot
         DeviceAction.CIRCLE_TO_SEARCH -> Icons.Rounded.ImageSearch
         DeviceAction.LOCK_SCREEN -> Icons.Rounded.Lock

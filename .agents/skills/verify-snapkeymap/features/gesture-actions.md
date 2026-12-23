@@ -4,10 +4,11 @@ For each gesture (`Press`, `Double press`, `Triple press`, `Press & hold`, `Tap,
 
 ## Sub-features
 
-- `pick-device`: built-in actions grouped under `Phone`, `Screen & navigation`, `Music & video` and `Open`. Examples: `Flashlight on / off`, `Do Not Disturb on / off`, `Take a screenshot`, `Circle to Search`, `Play / pause`, `Camera`.
+- `pick-device`: built-in actions grouped under `Phone`, `Connections & settings`, `Screen & navigation`, `Music & video` and `Open`. Examples: `Flashlight on / off`, `Do Not Disturb on / off`, `Take a screenshot`, `Circle to Search`, `Play / pause`, `Camera`.
 - `pick-ringer`: `Ringer mode` opens a preset sheet, with `New preset` and `Edit <modes>`. The editor offers Preview, Save, Cancel and Delete. With Silent in the preset and no Shizuku, `Why?` expands the explanation inline and turns into `Hide`; no dialog opens over the sheet. Selecting a preset assigns its cycle, such as `Ring → Vibrate → Silent`.
 - `pick-stopwatch`: `Stopwatch start / stop` under `Phone`. One press starts it, the next stops it and shows the time. All gestures share one stopwatch.
 - `pick-timer`: `Timer…` under `Phone` opens a dialog with quick lengths (`1 minute` to `1 hour`), `Hours`, `Minutes` and `Seconds` fields, and `Save`. The row on Home then reads `Timer for 5 minutes`.
+- `pick-switch`: `Wi-Fi on / off`, `Bluetooth on / off`, `Mobile data on / off`, `Auto-rotate on / off`, `Location on / off` and `Airplane mode on / off` under `Connections & settings`. They need Shizuku. `Wi-Fi panel`, `Bluetooth settings` and `Internet / mobile data panel` stay under `Open`.
 - `pick-app`: launcher apps, found with `Search actions and apps`.
 - `pick-open-or-leave`: the `Open or leave` switch under the `Open an app` header. It applies to the current app at once, or else to the app picked next. The row on Home then reads `Open or leave <app>`.
 - `pick-more`: under the `More` header, `Call a contact…` (the system contact picker), `Open a link…` (a dialog with a `Link` field and `Save`), `Run a Tasker task…`, `App shortcut…`.
@@ -39,6 +40,12 @@ Preconditions:
 - **Open or leave.** Turn on `Open or leave`, pick a harmless app that has no App rule, and start from the home screen. Ask for one press: the app opens. Ask for another once it shows: the home screen returns. `sk doctor` prints the foreground window after each press.
 - **Stopwatch.** Make sure none is running, then ask for one press. With notifications allowed, `Stopwatch running` counts up in the shade with a `Stop` button. Ask for a second press: `Stopwatch: <time>` shows for about 5 s, even with Show confirmations off, and stays as a notification. Never leave one running.
 - **Timer.** Ask before you start one, because it rings in the user's clock app. Pick a length with time to spare, check it in the clock app and cancel it there.
+- **Phone switches.** Ask before each one, record the state first and put it back. With Shizuku running and allowed, one press shows, for example, `Bluetooth off` and a second press `Bluetooth on`. Prove each with a read-only check before and after:
+  - Wi-Fi: `cmd wifi status`. Bluetooth: `settings get global bluetooth_on`. Location: `cmd location is-location-enabled`.
+  - Mobile data: `settings get global mobile_data<id>`, where `<id>` is `settings get global multi_sim_data_call`.
+  - Auto-rotate: `settings get system accelerometer_rotation`. Airplane mode: `cmd connectivity airplane-mode`.
+  - Don't turn off Wi-Fi or turn on airplane mode while adb runs over Wi-Fi. Either can also stop Shizuku.
+  - Without Shizuku, a press opens the matching settings page. The first press says why, and later ones only open the page.
 - **Lock-screen action.** Record the row's `Lock screen:` line, if any. Run `sk tap Press --expect "On the lock screen"`, then `sk tap "On the lock screen" --expect "Same action"`, and `sk tap "Flashlight on / off" --expect Vibration`. Go back and save `sk ui lock-line`. `sk` refuses to drive a locked phone, so ask the user to lock it, wake the screen and press once, and compare `sk state` before and after. Unlock, ask for another press and show that the normal action ran.
 - **Tasker task.** Needs Tasker and a harmless task that the user names, such as one that only shows a message. Ask before you change any Tasker setting, and put it back afterwards. A press shows `Sent to Tasker: <task>`, which is not proof: check that the task's own effect happened. Then turn off Allow External Access, turn Tasker off, and rename the task, one at a time. Each press must name that one problem and the task must not run.
 - **Restore.** Open `Press` again, set `Open or leave` back to what it was, set the Lock-screen action back to what it was, and choose the action you recorded (search it with `/mnt/c/platform-tools/adb.exe shell input text`, or scroll to it). Show the row with its original value in `sk ui restored`.

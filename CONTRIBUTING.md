@@ -32,6 +32,8 @@ Paths below are relative to [`app/src/main/java/com/heykay/snapkeymap`](app/src/
 - `HoldTiming.kt` keeps the hold time long enough for log lines that don't report the release.
 - `GestureDetector.kt` tells the gestures apart. It waits for another press or a hold only when a gesture that needs the wait has an action, and `GestureTimingTest.kt` fixes the time of each gesture for every combination.
 - `SnapAction.kt` defines the actions. `ActionRunner.kt` executes them.
+- `PhoneSwitch.kt` turns Wi-Fi, Bluetooth, mobile data, auto-rotate, location and airplane mode on and off through Shizuku. The app sends only two numbers, and the Shizuku process picks a fixed command for them. Never pass it text. The app reads the state itself before and after, so it can confirm a change even if turning off Wi-Fi stops Shizuku.
+- `ShizukuLogService.kt` runs in the Shizuku process. If you change its command transactions or the order of `PhoneSwitch`, raise the version in `ShizukuCommands`. Otherwise a process from before an update can keep running the old code.
 - `Stopwatch.kt` keeps the start time of the one stopwatch that every Stopwatch action shares. It is not a setting, so backups leave it out. `Notifications.kt` shows it.
 - `Tasker.kt` checks whether Tasker would run a task, in the order [Tasker documents](https://tasker.joaoapps.com/invoketasks.html), and sends the request. Tasker doesn't report whether the task ran, so no message may say it did. `ui/TaskerPicker.kt` opens Tasker's task picker and asks for its permission.
 - `OpenOrLeave.kt` decides whether a press opens an app or leaves it, from the window events the SnapKey Map service receives.
