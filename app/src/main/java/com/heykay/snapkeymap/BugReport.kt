@@ -15,6 +15,7 @@ data class ReportInfo(
     val shizukuState: String,
     val detectionMode: String,
     val hasLogPermission: Boolean,
+    val shizukuUsable: Boolean,
 )
 
 fun gatherReportInfo(context: Context, config: Config, precise: Boolean): ReportInfo {
@@ -45,6 +46,7 @@ fun gatherReportInfo(context: Context, config: Config, precise: Boolean): Report
             else -> "System logs"
         },
         hasLogPermission = SnapEngine.hasLogPermission(),
+        shizukuUsable = canUseShizuku(),
     )
 }
 
@@ -115,8 +117,11 @@ fun bugReportUrl(
     last: SnapEngine.Detected?,
     timeFormat: (Long) -> String,
 ): String {
-    val logAccess = if (config.needsLogAccess && !info.hasLogPermission) "Not granted yet"
-        else grantMethodText(config.grantMethod)
+    val logAccess = when {
+        !config.needsLogAccess || info.hasLogPermission -> grantMethodText(config.grantMethod)
+        info.shizukuUsable -> grantMethodText(GrantMethod.SHIZUKU)
+        else -> grantMethodText(null)
+    }
     val fields = listOf(
         "app-version" to encodeReportField("${info.versionName} (${info.versionCode})", 100),
         "device" to encodeReportField("${info.phoneModel}, ColorOS ${info.colorOsVersion}, Android ${info.androidRelease} (SDK ${info.sdk})", 300),

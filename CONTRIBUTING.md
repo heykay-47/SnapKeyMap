@@ -25,6 +25,7 @@ Paths below are relative to [`app/src/main/java/com/heykay/snapkeymap`](app/src/
 - `ui/` contains the screens and shared UI components.
 - `SnapEngine.kt` connects key detection to the configured actions.
 - `LogReader.kt` reads logcat and reports log-access status.
+- `LogAccessNeed.kt` decides whether the app has log access through `READ_LOGS` or Shizuku, and what is missing if not.
 - `InputReader.kt` reads shell input through Shizuku; `InputKey.kt` parses explicit `getevent -lt` edges.
 - `KeyLearning.kt` identifies the key during setup.
 - `OplusKeyEdges.kt` removes duplicate log events and separates presses from releases.

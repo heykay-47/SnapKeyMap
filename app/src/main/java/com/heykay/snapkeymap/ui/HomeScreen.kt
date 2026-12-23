@@ -103,6 +103,7 @@ import com.heykay.snapkeymap.ActionRunner
 import com.heykay.snapkeymap.Config
 import com.heykay.snapkeymap.SettingsBackup
 import com.heykay.snapkeymap.LogAccess
+import com.heykay.snapkeymap.LogAccessNeed
 import com.heykay.snapkeymap.LogSource
 import com.heykay.snapkeymap.MAX_HOLD_MS
 import com.heykay.snapkeymap.R
@@ -126,17 +127,16 @@ import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
 
 private const val SHIZUKU_LOG_REQUEST = 2
-private const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
 
 private data class HomeChecks(
-    val hasLogPermission: Boolean,
+    val logNeed: LogAccessNeed,
     val notificationsAllowed: Boolean,
     val backgroundAllowed: Boolean,
     val canAskShizuku: Boolean,
 )
 
 private fun readHomeChecks(context: Context) = HomeChecks(
-    hasLogPermission = SnapEngine.hasLogPermission(),
+    logNeed = SnapEngine.logAccessNeed(),
     notificationsAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled(),
     backgroundAllowed = context.getSystemService(PowerManager::class.java)
         .isIgnoringBatteryOptimizations(context.packageName),
@@ -230,14 +230,18 @@ fun HomeScreen(
         read = { readHomeChecks(context) },
         // Only while the status card asks for one of these grants. Without the service, it asks for that first.
         needsPoll = {
-            serviceOn && ((config.needsLogAccess && !it.hasLogPermission) || (config.enabled && it.canAskShizuku))
+            serviceOn && ((config.needsLogAccess && it.logNeed != LogAccessNeed.NONE) || (config.enabled && it.canAskShizuku))
         },
     )
+    val logNeed = if (config.needsLogAccess) checks.logNeed else LogAccessNeed.NONE
+    val waitingForShizuku = serviceOn && config.enabled && logNeed == LogAccessNeed.START_SHIZUKU
     val warning = when {
         !serviceOn -> stringResource(
             if (config.needsLogAccess) R.string.service_off_logs else R.string.service_off_key_event,
         )
-        config.needsLogAccess && !checks.hasLogPermission -> "Log access is missing. Grant it again to detect the key."
+        logNeed == LogAccessNeed.GRANT -> "Log access is missing. Grant it again to detect the key."
+        logNeed == LogAccessNeed.ALLOW_SHIZUKU -> stringResource(R.string.shizuku_not_allowed)
+        waitingForShizuku -> stringResource(R.string.shizuku_waiting_body)
         !config.isTaught -> "Teach the Snap Key again so it can be detected."
         else -> null
     }
@@ -277,10 +281,12 @@ fun HomeScreen(
             item {
                 StatusCard(
                     warning = warning,
+                    waitingForShizuku = waitingForShizuku,
                     onFix = {
                         when {
                             !serviceOn -> context.openAccessibilitySettings()
-                            config.needsLogAccess && !checks.hasLogPermission -> onLogAccess()
+                            waitingForShizuku -> context.openShizuku()
+                            logNeed == LogAccessNeed.GRANT || logNeed == LogAccessNeed.ALLOW_SHIZUKU -> onLogAccess()
                             else -> onLearn()
                         }
                     },
@@ -637,6 +643,7 @@ private fun TimingSlider(
 @Composable
 private fun StatusCard(
     warning: String?,
+    waitingForShizuku: Boolean,
     onFix: () -> Unit,
     enabled: Boolean,
     onEnabledChange: (Boolean) -> Unit,
@@ -669,7 +676,8 @@ private fun StatusCard(
         }
     }
     val (title, body) = when {
-        warning != null -> "Needs attention" to warning
+        warning != null ->
+            (if (waitingForShizuku) stringResource(R.string.shizuku_waiting_title) else "Needs attention") to warning
         !enabled -> "Turned off" to "The Snap Key does what Oppo set it to."
         !listening -> "Paused" to when (access) {
             LogAccess.WAITING -> waitingForLogsText(logSource)
@@ -777,7 +785,9 @@ private fun StatusCard(
                     }
                 }
                 if (warning != null) {
-                    Button(onClick = onFix) { Text("Fix") }
+                    Button(onClick = onFix) {
+                        Text(if (waitingForShizuku) stringResource(R.string.shizuku_open) else "Fix")
+                    }
                 } else if (enabled && !listening && access != LogAccess.WAITING) {
                     Button(onClick = { SnapEngine.connect() }) { Text("Connect") }
                 }

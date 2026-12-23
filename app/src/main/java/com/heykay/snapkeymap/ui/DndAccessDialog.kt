@@ -13,9 +13,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import com.heykay.snapkeymap.ShizukuAccess
 import com.heykay.snapkeymap.ShizukuGrantResult
 import com.heykay.snapkeymap.dndGrantError
 import com.heykay.snapkeymap.grantDndAccessWithShizuku
+import com.heykay.snapkeymap.readShizukuAccess
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 

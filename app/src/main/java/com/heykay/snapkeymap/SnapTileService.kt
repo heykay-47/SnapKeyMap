@@ -13,11 +13,14 @@ internal enum class TileState(val state: Int, val subtitle: Int, val opensApp: B
     ON_SERVICE_OFF(Tile.STATE_ACTIVE, R.string.snap_tile_on_service_off, opensApp = false),
     OFF(Tile.STATE_INACTIVE, R.string.snap_tile_off, opensApp = false),
     SET_UP(Tile.STATE_INACTIVE, R.string.snap_tile_setup, opensApp = true),
+    WAITING_FOR_SHIZUKU(Tile.STATE_INACTIVE, R.string.shizuku_waiting_title, opensApp = true),
     SERVICE_OFF(Tile.STATE_INACTIVE, R.string.snap_tile_service_off, opensApp = true),
 }
 
-internal fun tileState(config: Config, hasLogPermission: Boolean, serviceRunning: Boolean): TileState = when {
-    !config.isTaught || (config.needsLogAccess && !hasLogPermission) -> TileState.SET_UP
+internal fun tileState(config: Config, logNeed: LogAccessNeed, serviceRunning: Boolean): TileState = when {
+    !config.isTaught -> TileState.SET_UP
+    config.needsLogAccess && logNeed == LogAccessNeed.START_SHIZUKU -> TileState.WAITING_FOR_SHIZUKU
+    config.needsLogAccess && logNeed != LogAccessNeed.NONE -> TileState.SET_UP
     !config.needsLogAccess && !serviceRunning -> TileState.SERVICE_OFF
     !config.enabled -> TileState.OFF
     serviceRunning -> TileState.ON
@@ -26,7 +29,9 @@ internal fun tileState(config: Config, hasLogPermission: Boolean, serviceRunning
 
 class SnapTileService : LiveTileService() {
     override fun changes(): Flow<Unit> =
-        combine(SnapEngine.store.config, SnapAccessibilityService.running) { _, _ -> }
+        combine(
+            SnapEngine.store.config, SnapAccessibilityService.running, SnapEngine.logAccess,
+        ) { _, _, _ -> }
 
     override fun onUnlockedClick() {
         if (currentState().opensApp) {
@@ -39,7 +44,7 @@ class SnapTileService : LiveTileService() {
 
     private fun currentState() = tileState(
         SnapEngine.store.config.value,
-        SnapEngine.hasLogPermission(),
+        SnapEngine.logAccessNeed(),
         SnapAccessibilityService.running.value,
     )
 

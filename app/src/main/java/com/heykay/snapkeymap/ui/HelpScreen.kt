@@ -82,7 +82,8 @@ fun HelpScreen(onDone: () -> Unit, onRunSetup: () -> Unit) {
                     "ColorOS closing the app? Allow background activity in App info > Battery and turn off " +
                     "battery optimisation. Reliability still depends on ColorOS.\n\n" +
                     "Grant refused with GRANT_RUNTIME_PERMISSIONS? In Developer options, turn on Disable " +
-                    "permission monitoring, read the warning and RESTART the phone. Then retry the grant.",
+                    "permission monitoring, read the warning and RESTART the phone. Then retry the grant.\n\n" +
+                    stringResource(R.string.help_grant_refused),
             )
             HelpSection(
                 icon = Icons.Rounded.NotificationsOff,
