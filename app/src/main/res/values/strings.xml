@@ -504,9 +504,8 @@
     <!-- These are small text below a Profile's name. %1$s is the time when another Profile takes over. -->
     <string name="widget_until">Until %1$s</string>
     <string name="widget_all_day">All day</string>
-    <!-- SnapKey Map is turned off with its main switch. The part that comes first stays readable in a narrow widget. -->
+    <!-- SnapKey Map is turned off with its main switch. -->
     <string name="widget_off">Turned off</string>
-    <string name="widget_off_until">Turned off · until %1$s</string>
     <!-- TalkBack reads this for the widget. %1$s is a Profile, %2$s is one of the small texts above or active_profile, and %3$s is one of the next three. -->
     <string name="widget_description">SnapKey Map Profile: %1$s. %2$s. %3$s</string>
     <!-- %1$s is the next Profile. -->
