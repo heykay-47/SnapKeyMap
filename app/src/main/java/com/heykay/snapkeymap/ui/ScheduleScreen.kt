@@ -34,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,9 +47,9 @@ import com.heykay.snapkeymap.withScheduleOn
 /** Which Profile takes over, and when. */
 @Composable
 internal fun ScheduleScreen(onDone: () -> Unit) {
-    val context = LocalContext.current
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
     val schedule = config.schedule?.takeIf { it.enabled }
+    val phoneTime = rememberPhoneTime()
     var pickStart by rememberSaveable { mutableStateOf(false) }
     var pickEnd by rememberSaveable { mutableStateOf(false) }
     fun change(edit: (ProfileSchedule) -> ProfileSchedule) =
@@ -81,10 +80,10 @@ internal fun ScheduleScreen(onDone: () -> Unit) {
                 SectionHeader(stringResource(R.string.schedule_times))
                 SettingsCard {
                     SettingsRow(
-                        Icons.Rounded.Schedule, stringResource(R.string.schedule_start), context.phoneTime(schedule.startMinute),
+                        Icons.Rounded.Schedule, stringResource(R.string.schedule_start), phoneTime(schedule.startMinute),
                     ) { pickStart = true }
                     HorizontalDivider()
-                    val end = context.phoneTime(schedule.endMinute)
+                    val end = phoneTime(schedule.endMinute)
                     SettingsRow(
                         Icons.Rounded.Schedule,
                         stringResource(R.string.schedule_end),

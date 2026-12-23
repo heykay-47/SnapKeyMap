@@ -155,6 +155,7 @@ internal fun ProfilesScreen(onDone: () -> Unit, onOpen: (String) -> Unit, onSche
     val context = LocalContext.current
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
     val several = config.profiles.size > 1
+    val phoneTime = rememberPhoneTime()
     var showAdd by rememberSaveable { mutableStateOf(false) }
 
     SnapScaffold(title = stringResource(R.string.profiles), onBack = onDone) { padding ->
@@ -184,7 +185,7 @@ internal fun ProfilesScreen(onDone: () -> Unit, onOpen: (String) -> Unit, onSche
                     SettingsRow(
                         Icons.Rounded.Schedule,
                         stringResource(R.string.profile_schedule),
-                        config.scheduleSummary(context.texts, context::phoneTime),
+                        config.scheduleSummary(context.texts, phoneTime),
                         onClick = onSchedule,
                     )
                 }

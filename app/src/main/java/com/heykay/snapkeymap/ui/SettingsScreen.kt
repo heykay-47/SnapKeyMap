@@ -230,7 +230,7 @@ private fun profilesSummary(config: Config): String {
     return listOfNotNull(
         stringResource(R.string.profiles_summary, config.activeProfile.name),
         if (config.schedule?.enabled != true) null
-        else stringResource(R.string.profiles_summary_schedule, config.scheduleSummary(context.texts, context::phoneTime)),
+        else stringResource(R.string.profiles_summary_schedule, config.scheduleSummary(context.texts, rememberPhoneTime())),
     ).joinToString("\n")
 }
 

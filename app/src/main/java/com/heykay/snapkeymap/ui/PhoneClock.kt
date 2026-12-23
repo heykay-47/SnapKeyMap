@@ -8,6 +8,7 @@ import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -38,6 +39,14 @@ internal fun rememberNow(): ZonedDateTime {
         }
     }
     return now
+}
+
+/** [phoneTime] for text that stays on the screen. It is a new function when the clock is read again, so the text follows. */
+@Composable
+internal fun rememberPhoneTime(): (Int) -> String {
+    val context = LocalContext.current
+    val now = rememberNow()
+    return remember(context, now) { { minute -> context.phoneTime(minute) } }
 }
 
 private fun clockChanges(appContext: Context): Flow<Unit> = callbackFlow {
