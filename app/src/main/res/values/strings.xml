@@ -54,4 +54,91 @@
     <string name="fdroid_url" translatable="false">https://f-droid.org/en/packages/com.heykay.snapkeymap/</string>
     <string name="obtainium_url" translatable="false" formatted="false">https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.heykay.snapkeymap%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fheykay-47%2FSnapKeyMap%22%2C%22author%22%3A%22heykay-47%22%2C%22name%22%3A%22SnapKey%20Map%22%7D</string>
     <string name="service_description">Lets SnapKey Map notice when you press the Snap Key and run the action you picked: open an app, take a screenshot, go home, and so on. It can receive hardware key events from other apps when Android delivers them. It acts only on the key you taught it and lets other keys through unchanged. It checks package and class names in window events to identify app activities and pause in apps you choose. It does not read what is on your screen.</string>
+
+    <!-- Gestures -->
+    <string name="gesture_single">Press</string>
+    <string name="gesture_double">Double press</string>
+    <string name="gesture_triple">Triple press</string>
+    <string name="gesture_long">Press &amp; hold</string>
+    <string name="gesture_tap_hold">Tap, then hold</string>
+
+    <!-- Action sections -->
+    <string name="section_phone">Phone</string>
+    <string name="section_screen">Screen &amp; navigation</string>
+    <string name="section_media">Music &amp; video</string>
+    <string name="section_open">Open</string>
+
+    <!-- Actions -->
+    <string name="action_do_nothing">Do nothing</string>
+    <string name="action_open">Open %1$s</string>
+    <string name="action_call">Call %1$s</string>
+    <string name="action_flashlight">Flashlight on / off</string>
+    <string name="action_do_not_disturb">Do Not Disturb on / off</string>
+    <string name="action_screenshot">Take a screenshot</string>
+    <string name="action_circle_to_search">Circle to Search</string>
+    <string name="action_lock_screen">Lock the screen</string>
+    <string name="action_notifications">Show notifications</string>
+    <string name="action_quick_settings">Show quick settings</string>
+    <string name="action_recent_apps">Recent apps</string>
+    <string name="action_home">Go to home screen</string>
+    <string name="action_back">Go back</string>
+    <string name="action_power_menu">Power menu</string>
+    <string name="action_play_pause">Play / pause</string>
+    <string name="action_next_track">Next track</string>
+    <string name="action_previous_track">Previous track</string>
+    <string name="action_media_volume_up">Media volume up</string>
+    <string name="action_media_volume_down">Media volume down</string>
+    <string name="action_media_mute">Mute / unmute media</string>
+    <string name="action_volume_panel">Show volume slider</string>
+    <string name="action_camera">Camera</string>
+    <string name="action_video_camera">Video camera</string>
+    <string name="action_assistant">Voice assistant</string>
+    <string name="action_wifi_panel">Wi-Fi panel</string>
+    <string name="action_bluetooth_settings">Bluetooth settings</string>
+    <string name="action_nfc_panel">NFC panel</string>
+    <string name="action_internet_panel">Internet / mobile data panel</string>
+
+    <!-- Ringer modes -->
+    <string name="ringer_ring">Ring</string>
+    <string name="ringer_vibrate">Vibrate</string>
+    <string name="ringer_silent">Silent</string>
+    <string name="ringer_then">%1$s → %2$s</string>
+    <string name="ringer_then_spoken">%1$s, then %2$s</string>
+
+    <!-- Vibrations -->
+    <string name="vibration_off">Off</string>
+    <string name="vibration_tick">Tick</string>
+    <string name="vibration_click">Click</string>
+    <string name="vibration_heavy_click">Heavy click</string>
+    <string name="vibration_double_click">Double click</string>
+    <string name="vibration_long_buzz">Long buzz</string>
+    <string name="vibration_triple_click">Triple click</string>
+
+    <!-- Confirmations and messages shown when an action runs -->
+    <string name="app_not_installed_any_more">%1$s isn\'t installed any more</string>
+    <string name="direct_dial_unsupported">Direct-dial shortcuts aren\'t supported. Use the dialer instead.</string>
+    <string name="no_app_can_do">No app can do that: %1$s</string>
+    <string name="circle_to_search_unavailable">Circle to Search isn\'t available. Set Google as your digital assistant app.</string>
+    <string name="service_needed">Turn on the SnapKey Map service first</string>
+    <string name="flashlight_in_use">Flashlight isn\'t available while the camera is in use</string>
+    <string name="flashlight_missing">This phone has no flashlight</string>
+    <string name="flashlight_off">Flashlight off</string>
+    <string name="flashlight_on">Flashlight on</string>
+    <string name="dnd_access_to_leave_silent">Allow Do Not Disturb access to leave Silent</string>
+    <string name="dnd_access_to_use_silent">Allow Do Not Disturb access to use Silent</string>
+    <string name="dnd_access_to_change">Allow SnapKey Map to change Do Not Disturb</string>
+    <string name="ringer_silent_with_dnd">Silent · Do Not Disturb on</string>
+    <string name="dnd_not_ours">SnapKey Map can\'t turn off Do Not Disturb that something else turned on</string>
+    <string name="dnd_on">Do Not Disturb on</string>
+    <string name="dnd_off">Do Not Disturb off</string>
+    <string name="run_action_failed">Couldn\'t run %1$s</string>
+    <string name="change_ringer_failed">Couldn\'t change the ringer mode</string>
+    <string name="failure_not_allowed">%1$s. Android didn\'t allow it.</string>
+    <string name="failure_camera_in_use">%1$s. The camera is in use or turned off.</string>
+
+    <!-- Notification -->
+    <string name="notification_channel_name">Snap Key status</string>
+    <string name="notification_channel_description">Tells you when the Snap Key needs to be turned back on, for example after a restart.</string>
+    <string name="notification_paused_title">Snap Key is paused</string>
+    <string name="notification_paused_text">Tap to turn it back on.</string>
 </resources>

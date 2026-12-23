@@ -18,6 +18,7 @@ import android.provider.MediaStore
 import android.provider.Settings
 import android.view.KeyEvent
 import android.widget.Toast
+import androidx.annotation.StringRes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,7 +55,7 @@ object ActionRunner {
                 SnapAction.NoAction -> Unit
                 is SnapAction.OpenApp -> {
                     val intent = context.packageManager.getLaunchIntentForPackage(action.packageName)
-                    if (intent == null) toast(context, "${action.appName} isn't installed any more")
+                    if (intent == null) toast(context, R.string.app_not_installed_any_more, action.appName)
                     else start(context, intent.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
                 }
                 is SnapAction.OpenShortcut -> {
@@ -66,7 +67,7 @@ object ActionRunner {
                         )
                     }
                     if (intent.action == Intent.ACTION_CALL) {
-                        toast(context, "Direct-dial shortcuts aren't supported. Use the dialer instead.")
+                        toast(context, R.string.direct_dial_unsupported)
                     } else start(context, intent)
                 }
                 is SnapAction.OpenLink -> start(
@@ -81,9 +82,10 @@ object ActionRunner {
                 is SnapAction.Ringer -> cycleRinger(context, action, alwaysConfirm)
             }
         } catch (e: ActivityNotFoundException) {
-            toast(context, "No app can do that: ${action.label}")
+            toast(context, R.string.no_app_can_do, action.label(context.texts))
         } catch (e: Exception) {
-            toast(context, failureMessage("run ${action.label}", e))
+            val texts = context.texts
+            toast(context, failureMessage(texts, texts.get(R.string.run_action_failed, action.label(texts)), e))
         }
     }
 
@@ -93,7 +95,7 @@ object ActionRunner {
             DeviceAction.DO_NOT_DISTURB -> toggleDoNotDisturb(context, alwaysConfirm)
             DeviceAction.SCREENSHOT -> global(context, AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT)
             DeviceAction.CIRCLE_TO_SEARCH -> if (!CircleToSearch.start()) {
-                toast(context, "Circle to Search isn't available. Set Google as your digital assistant app.")
+                toast(context, R.string.circle_to_search_unavailable)
             }
             DeviceAction.LOCK_SCREEN -> global(context, AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)
             DeviceAction.NOTIFICATIONS -> global(context, AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)
@@ -142,7 +144,7 @@ object ActionRunner {
 
     private fun global(context: Context, id: Int) {
         val service = SnapAccessibilityService.instance
-        if (service == null) needAccess(context, AccessNeed.SERVICE, "Turn on the SnapKey Map service first")
+        if (service == null) needAccess(context, AccessNeed.SERVICE, R.string.service_needed)
         else service.performGlobalAction(id)
     }
 
@@ -175,7 +177,7 @@ object ActionRunner {
                     if (cameraId != torchCameraId) return
                     torchUnavailable = true
                     torchOn = null
-                    if (pendingTorchToggle != null) toast(app, "Flashlight isn't available while the camera is in use")
+                    if (pendingTorchToggle != null) toast(app, R.string.flashlight_in_use)
                     pendingTorchToggle = null
                 }
             }, Handler(Looper.getMainLooper()))
@@ -187,11 +189,11 @@ object ActionRunner {
     private fun toggleTorch(context: Context, alwaysConfirm: Boolean) {
         val id = watchTorch(context)
         if (id == null) {
-            toast(context, "This phone has no flashlight")
+            toast(context, R.string.flashlight_missing)
             return
         }
         if (torchUnavailable) {
-            toast(context, "Flashlight isn't available while the camera is in use")
+            toast(context, R.string.flashlight_in_use)
             return
         }
         val current = torchOn
@@ -202,7 +204,7 @@ object ActionRunner {
         }
         context.getSystemService(CameraManager::class.java).setTorchMode(id, !current)
         torchOn = !current
-        if (alwaysConfirm) confirm(context, if (current) "Flashlight off" else "Flashlight on", alwaysConfirm)
+        if (alwaysConfirm) confirm(context, if (current) R.string.flashlight_off else R.string.flashlight_on, alwaysConfirm)
     }
 
     private fun cycleRinger(context: Context, action: SnapAction.Ringer, alwaysConfirm: Boolean) {
@@ -214,7 +216,7 @@ object ActionRunner {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    toast(app, failureMessage("change the ringer mode", e))
+                    toast(app, failureMessage(app.texts, app.getString(R.string.change_ringer_failed), e))
                 }
             }
         }
@@ -245,12 +247,12 @@ object ActionRunner {
         val canSilence = context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted
         when (val step = fallbackRinger(action, ringerMode(externalMode), canSilence)) {
             FallbackRinger.NeedsAccess ->
-                needAccess(context, AccessNeed.DO_NOT_DISTURB, "Allow Do Not Disturb access to leave Silent")
+                needAccess(context, AccessNeed.DO_NOT_DISTURB, R.string.dnd_access_to_leave_silent)
             is FallbackRinger.Change -> {
                 audio.ringerMode = step.mode.audioMode
                 vibrateRinger(context, step.mode)
-                if (step.skippedSilent) needAccess(context, AccessNeed.DO_NOT_DISTURB, "Allow Do Not Disturb access to use Silent")
-                else confirm(context, if (step.mode == RingerMode.SILENT) "Silent · Do Not Disturb on" else step.mode.label, alwaysConfirm)
+                if (step.skippedSilent) needAccess(context, AccessNeed.DO_NOT_DISTURB, R.string.dnd_access_to_use_silent)
+                else confirm(context, if (step.mode == RingerMode.SILENT) R.string.ringer_silent_with_dnd else step.mode.label, alwaysConfirm)
             }
         }
     }
@@ -276,7 +278,7 @@ object ActionRunner {
     private fun toggleDoNotDisturb(context: Context, alwaysConfirm: Boolean) {
         val notifications = context.getSystemService(NotificationManager::class.java)
         if (!notifications.isNotificationPolicyAccessGranted) {
-            needAccess(context, AccessNeed.DO_NOT_DISTURB, "Allow SnapKey Map to change Do Not Disturb")
+            needAccess(context, AccessNeed.DO_NOT_DISTURB, R.string.dnd_access_to_change)
             return
         }
         val turnOn = notifications.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
@@ -285,7 +287,7 @@ object ActionRunner {
         )
         // Android 15 doesn't let an app clear Do Not Disturb that the user or a schedule turned on.
         if (!turnOn && notifications.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL) {
-            toast(context, "SnapKey Map can't turn off Do Not Disturb that something else turned on")
+            toast(context, R.string.dnd_not_ours)
             try {
                 start(context, Intent(ZEN_MODE_SETTINGS))
             } catch (_: ActivityNotFoundException) {
@@ -293,15 +295,19 @@ object ActionRunner {
             }
             return
         }
-        confirm(context, if (turnOn) "Do Not Disturb on" else "Do Not Disturb off", alwaysConfirm)
+        confirm(context, if (turnOn) R.string.dnd_on else R.string.dnd_off, alwaysConfirm)
     }
 
-    private fun confirm(context: Context, text: String, alwaysConfirm: Boolean) {
+    private fun confirm(context: Context, @StringRes text: Int, alwaysConfirm: Boolean) {
         if (alwaysConfirm || SnapEngine.store.config.value.showConfirmations) toast(context, text)
     }
 
-    private fun needAccess(context: Context, need: AccessNeed, text: String) {
+    private fun needAccess(context: Context, need: AccessNeed, @StringRes text: Int) {
         if (!AccessPrompts.ask(context, need)) toast(context, text)
+    }
+
+    private fun toast(context: Context, @StringRes text: Int, vararg args: Any) {
+        toast(context, context.texts.get(text, *args))
     }
 
     private fun toast(context: Context, text: String) {
@@ -335,8 +341,9 @@ internal fun fallbackRinger(action: SnapAction.Ringer, current: RingerMode?, can
     )
 }
 
-internal fun failureMessage(what: String, error: Exception): String = when (error) {
-    is SecurityException -> "Couldn't $what. Android didn't allow it."
-    is CameraAccessException -> "Couldn't $what. The camera is in use or turned off."
-    else -> "Couldn't $what"
+/** [failure] says what failed, without a full stop. */
+internal fun failureMessage(texts: Texts, failure: String, error: Exception): String = when (error) {
+    is SecurityException -> texts.get(R.string.failure_not_allowed, failure)
+    is CameraAccessException -> texts.get(R.string.failure_camera_in_use, failure)
+    else -> failure
 }

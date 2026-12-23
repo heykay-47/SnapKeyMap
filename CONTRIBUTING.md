@@ -32,6 +32,7 @@ Paths below are relative to [`app/src/main/java/com/heykay/snapkeymap`](app/src/
 - `HoldTiming.kt` keeps the hold time long enough for log lines that don't report the release.
 - `GestureDetector.kt` recognises single press, double press, and hold.
 - `SnapAction.kt` defines the actions. `ActionRunner.kt` executes them.
+- `Texts.kt` looks up [`strings.xml`](app/src/main/res/values/strings.xml) outside Compose. Labels, messages and notification text go in that file. `englishName` is for bug reports and backup errors, which stay in English.
 - `AccessNeed.kt` decides whether a missing permission gets a toast or the `ui/AccessActivity.kt` dialog.
 - `ActionSettings.kt` defines Profiles, App rules and the other places an action can live. Use `mapActions` and `allActions` to reach all of them.
 - `PressResolution.kt` decides which action a press runs. [ADR 0001](docs/adr/0001-gesture-action-resolution-order.md) explains the order.

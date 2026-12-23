@@ -357,7 +357,7 @@ class SettingsBackupTest {
                 "Press & hold" to "Route home (com.example.maps/.RouteActivity)",
                 "Tap, then hold" to "Open sms:+123456789",
             ),
-            backup.actionSummary(),
+            backup.actionSummary(EnglishTexts),
         )
         val sparse = parsed(backupToJson(Config().withActions(mapOf(
             Gesture.SINGLE to SnapAction.OpenShortcut("intent:#Intent;package=com.example.tasker;end", "Task"),
@@ -370,7 +370,7 @@ class SettingsBackupTest {
                 "Press & hold" to "Do nothing",
                 "Tap, then hold" to "Do nothing",
             ),
-            sparse.actionSummary(),
+            sparse.actionSummary(EnglishTexts),
         )
     }
 
@@ -383,10 +383,10 @@ class SettingsBackupTest {
                 "Press in com.example.camera" to "Take a screenshot",
                 "Triple press in the Night Profile" to "Do Not Disturb on / off",
             ),
-            parsed(backupToJson(source)).actionSummary().drop(Gesture.DETECTED.size),
+            parsed(backupToJson(source)).actionSummary(EnglishTexts).drop(Gesture.DETECTED.size),
         )
         val triple = source.withAction(Gesture.TRIPLE, SnapAction.OpenLink("https://example.com/3"))
-        assertTrue(("Triple press" to "Open https://example.com/3") in parsed(backupToJson(triple)).actionSummary())
+        assertTrue(("Triple press" to "Open https://example.com/3") in parsed(backupToJson(triple)).actionSummary(EnglishTexts))
     }
 
     @Test
@@ -480,7 +480,7 @@ class SettingsBackupTest {
     fun format1RestoresWithItsVersion13Meaning() {
         val restored = parsed(FORMAT_1).applyTo(source)
 
-        assertEquals("Open Example app", restored.action(Gesture.SINGLE).label)
+        assertEquals("Open Example app", restored.action(Gesture.SINGLE).label(EnglishTexts))
         assertEquals(SnapAction.Ringer(ringSilent), restored.action(Gesture.LONG))
         assertEquals(SnapAction.NoAction, restored.action(Gesture.TAP_HOLD))
         assertEquals(1, restored.profiles.size)
@@ -495,7 +495,7 @@ class SettingsBackupTest {
         assertEquals(LearnedKey(317, 759), restored.keyEvent)
         assertEquals(
             listOf("Press", "Double press", "Press & hold", "Tap, then hold"),
-            parsed(FORMAT_1).actionSummary().map { it.first },
+            parsed(FORMAT_1).actionSummary(EnglishTexts).map { it.first },
         )
     }
 

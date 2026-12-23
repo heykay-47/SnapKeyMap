@@ -75,6 +75,11 @@ android.defaultConfig.let { config ->
     }
 }
 
+// Unit tests read the text from this file, and Gradle can't see that on its own.
+tasks.withType<Test>().configureEach {
+    inputs.file("src/main/res/values/strings.xml").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 abstract class WhatsNewAsset : DefaultTask() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.NONE)

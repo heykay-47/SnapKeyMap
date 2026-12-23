@@ -96,6 +96,103 @@ class BugReportTest {
     }
 
     @Test
+    fun reportTextStaysTheSame() {
+        val config = Config(
+            grantMethod = GrantMethod.SHIZUKU,
+            keyEvent = LearnedKey(42, 24),
+            inputKey = InputKey("02ab"),
+            logKeyCode = "999",
+            gestureVibrations = mapOf(
+                Gesture.SINGLE to VibrationChoice.Off,
+                Gesture.TRIPLE to VibrationChoice.Preset(VibrationPattern.TICK),
+                Gesture.LONG to VibrationChoice.Preset(VibrationPattern.CLICK),
+                Gesture.TAP_HOLD to VibrationChoice.Preset(VibrationPattern.DOUBLE_CLICK),
+            ),
+        ).withActions(mapOf(
+            Gesture.SINGLE to SnapAction.Device(DeviceAction.FLASHLIGHT),
+            Gesture.DOUBLE to SnapAction.Ringer(RingerMode.entries.toList()),
+            Gesture.TRIPLE to SnapAction.OpenApp("com.whatsapp", "WhatsApp"),
+            Gesture.LONG to SnapAction.OpenLink("https://example.com"),
+        ))
+        val detections = Gesture.entries.mapIndexed { index, gesture ->
+            SnapEngine.Detected(gesture, index.toLong(), DetectionSource.SYSTEM_LOG)
+        }
+
+        assertEquals(
+            """
+            SnapKey Map 1.2.0 (10200)
+            Phone: Find X9
+            ColorOS: 16.0
+            Android: 16 (SDK 36)
+            Grant method: Shizuku
+            Log permission: granted
+            Shizuku: Running and allowed
+            Detection mode: Precise input via Shizuku
+            keyEvent: code=42, scan=24
+            inputKey: 02ab
+            logSignature: not set
+            logKeyCode: 999
+            Double-press window: 350 ms
+            Hold threshold: 650 ms
+
+            Press: Flashlight on / off; vibration: Off; unlocked-only: off
+            Double press: Ringer: Ring → Vibrate → Silent; vibration: Ring Long buzz, Vibrate Triple click, Silent Heavy click; unlocked-only: off
+            Triple press: Open an app; vibration: Tick; unlocked-only: off
+            Press & hold: Open a link; vibration: Click; unlocked-only: off
+            Tap, then hold: Do nothing; vibration: Double click; unlocked-only: off
+
+            Last 20 detections:
+            Press at time-0 [SYSTEM_LOG]
+            Double press at time-1 [SYSTEM_LOG]
+            Triple press at time-2 [SYSTEM_LOG]
+            Press & hold at time-3 [SYSTEM_LOG]
+            Tap, then hold at time-4 [SYSTEM_LOG]
+            """.trimIndent(),
+            buildReport(info, config, detections, timeFormat),
+        )
+    }
+
+    @Test
+    fun reportNamesEveryDeviceAction() {
+        val names = DeviceAction.entries.associateWith { action ->
+            val config = Config().withActions(mapOf(Gesture.SINGLE to SnapAction.Device(action)))
+            val url = bugReportUrl(info, config, null, timeFormat)
+            queryFields(url).getValue("actions").substringAfter("Press: ").substringBefore("; vibration")
+        }
+
+        assertEquals(
+            mapOf(
+                DeviceAction.FLASHLIGHT to "Flashlight on / off",
+                DeviceAction.DO_NOT_DISTURB to "Do Not Disturb on / off",
+                DeviceAction.SCREENSHOT to "Take a screenshot",
+                DeviceAction.CIRCLE_TO_SEARCH to "Circle to Search",
+                DeviceAction.LOCK_SCREEN to "Lock the screen",
+                DeviceAction.NOTIFICATIONS to "Show notifications",
+                DeviceAction.QUICK_SETTINGS to "Show quick settings",
+                DeviceAction.RECENT_APPS to "Recent apps",
+                DeviceAction.HOME to "Go to home screen",
+                DeviceAction.BACK to "Go back",
+                DeviceAction.POWER_MENU to "Power menu",
+                DeviceAction.PLAY_PAUSE to "Play / pause",
+                DeviceAction.NEXT_TRACK to "Next track",
+                DeviceAction.PREVIOUS_TRACK to "Previous track",
+                DeviceAction.MEDIA_VOLUME_UP to "Media volume up",
+                DeviceAction.MEDIA_VOLUME_DOWN to "Media volume down",
+                DeviceAction.MEDIA_MUTE to "Mute / unmute media",
+                DeviceAction.VOLUME_PANEL to "Show volume slider",
+                DeviceAction.CAMERA to "Camera",
+                DeviceAction.VIDEO_CAMERA to "Video camera",
+                DeviceAction.ASSISTANT to "Voice assistant",
+                DeviceAction.WIFI_PANEL to "Wi-Fi panel",
+                DeviceAction.BLUETOOTH_SETTINGS to "Bluetooth settings",
+                DeviceAction.NFC_PANEL to "NFC panel",
+                DeviceAction.INTERNET_PANEL to "Internet / mobile data panel",
+            ),
+            names,
+        )
+    }
+
+    @Test
     fun logAccessMatchesTheFormOptionsForEveryGrantAndPermissionState() {
         val options = setOf("Shizuku", "Computer (ADB)", "Not granted yet")
         (GrantMethod.entries + null).forEach { method ->

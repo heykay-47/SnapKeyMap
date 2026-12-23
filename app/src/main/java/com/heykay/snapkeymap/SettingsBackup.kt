@@ -159,12 +159,12 @@ fun parseBackup(text: String): BackupResult = try {
  * Every Action the backup assigns with what it opens, so the user can check a backup before restoring it. The active
  * Profile comes first, with the Gestures that do nothing. Elsewhere only Gestures that do something are listed.
  */
-fun SettingsBackup.actionSummary(): List<Pair<String, String>> {
+fun SettingsBackup.actionSummary(texts: Texts): List<Pair<String, String>> {
     val config = applyTo(Config())
     fun rows(actions: Map<Gesture, SnapAction>, place: String) = Gesture.entries.mapNotNull { gesture ->
-        actions[gesture]?.takeIf { it != SnapAction.NoAction }?.let { "${gesture.title}$place" to it.withTarget() }
+        actions[gesture]?.takeIf { it != SnapAction.NoAction }?.let { "${texts.get(gesture.title)}$place" to it.withTarget(texts) }
     }
-    return config.listedGestures().map { it.title to config.action(it).withTarget() } +
+    return config.listedGestures().map { texts.get(it.title) to config.action(it).withTarget(texts) } +
         rows(config.lockScreenActions, ON_LOCK_SCREEN) +
         rows(config.screenOffActions, WITH_SCREEN_OFF) +
         config.appRules.flatMap { (packageName, rule) ->
@@ -173,11 +173,11 @@ fun SettingsBackup.actionSummary(): List<Pair<String, String>> {
         config.profiles.filter { it.id != config.activeProfileId }.flatMap { rows(it.actions, inProfile(it.name)) }
 }
 
-private fun SnapAction.withTarget(): String = when (this) {
-    is SnapAction.OpenApp -> "$label ($packageName)"
+private fun SnapAction.withTarget(texts: Texts): String = when (this) {
+    is SnapAction.OpenApp -> "${label(texts)} ($packageName)"
     is SnapAction.OpenShortcut -> "$name (${shortcutTarget(intentUri) ?: intentUri})"
-    is SnapAction.CallContact -> "$label ($number)"
-    else -> label
+    is SnapAction.CallContact -> "${label(texts)} ($number)"
+    else -> label(texts)
 }
 
 private const val ON_LOCK_SCREEN = " on the lock screen"
@@ -242,16 +242,17 @@ private fun JSONObject.backupActions(place: String, allowed: List<Gesture> = Ges
     keys().asSequence().associate { name ->
         val gesture = backupGesture(name, allowed)
         val text = getJSONObject(name).toString()
-        require(text.length <= MAX_ACTION_LENGTH) { "The ${gesture.title} action$place is too long." }
-        val action = requireNotNull(SnapAction.fromJson(text)) { "Invalid action for ${gesture.title}$place." }
+        require(text.length <= MAX_ACTION_LENGTH) { "The ${gesture.englishName} action$place is too long." }
+        val action = requireNotNull(SnapAction.fromJson(text)) { "Invalid action for ${gesture.englishName}$place." }
         require(action !is SnapAction.OpenApp || isPackageName(action.packageName)) {
-            "The ${gesture.title} action$place opens an app with an invalid package name."
+            "The ${gesture.englishName} action$place opens an app with an invalid package name."
         }
         require(action !is SnapAction.OpenShortcut || !opensOwnPackage(action.intentUri)) {
-            "The ${gesture.title} action$place is a shortcut into SnapKey Map itself, which a backup can't assign."
+            "The ${gesture.englishName} action$place is a shortcut into SnapKey Map itself, which a backup can't assign."
         }
-        require(action !is SnapAction.OpenLink || !isUnsafeLink(action.url)) {
-            "The ${gesture.title} action$place opens an unsafe type of link (${action.label.take(60)}), which a backup can't assign."
+        val unsafeLink = (action as? SnapAction.OpenLink)?.url?.takeIf(::isUnsafeLink)
+        require(unsafeLink == null) {
+            "The ${gesture.englishName} action$place opens an unsafe type of link (Open ${unsafeLink?.take(55)}), which a backup can't assign."
         }
         gesture to action
     }
