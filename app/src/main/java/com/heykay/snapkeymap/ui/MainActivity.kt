@@ -81,13 +81,14 @@ private fun SnapKeyMapApp() {
     }
     val route = pages.last()
     val picked = pickedIn(route)
+    val ruleApp = appRuleIn(route)
     var setupPage by rememberSaveable { mutableStateOf<String?>(null) }
     // Keeps each screen's saved state, such as Home's scroll and Help's open sections, while another screen shows.
     val screens = rememberSaveableStateHolder()
     val open = { page: String -> pages = pages.opened(from = route, page = page) }
     val close = {
-        // A picker and Log access open fresh each time, without the last search or message.
-        if (picked != null || route == "log-access") screens.removeState(route)
+        // These open fresh each time, without the last search, message or dialog.
+        if (picked != null || ruleApp != null || route == "add-app-rule" || route == "log-access") screens.removeState(route)
         pages = pages.closed(route)
     }
     if (pages.size > 1) BackHandler(onBack = close)
@@ -113,9 +114,21 @@ private fun SnapKeyMapApp() {
             route == "settings" -> SettingsScreen(
                 onDone = close,
                 onLearn = { open("learn") },
+                onAppRules = { open("app-rules") },
                 onLogAccess = { open("log-access") },
                 onThemes = { open("themes") },
                 onAbout = { open("about") },
+            )
+            route == "app-rules" -> AppRulesScreen(
+                onDone = close,
+                onAdd = { open("add-app-rule") },
+                onOpen = { open(appRuleRoute(it)) },
+            )
+            route == "add-app-rule" -> AddAppRuleScreen(onDone = close, onOpen = { open(appRuleRoute(it)) })
+            ruleApp != null -> AppRuleScreen(
+                packageName = ruleApp,
+                onPick = { open(pickRoute(it, ActionPlace.App(ruleApp))) },
+                onDone = close,
             )
             route == "about" -> AboutScreen(onDone = close, onLicenses = { open("licenses") })
             route == "licenses" -> LicensesScreen(onDone = close)

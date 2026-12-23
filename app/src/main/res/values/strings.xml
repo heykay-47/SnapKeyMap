@@ -65,7 +65,7 @@
     <string name="telegram_group_url" translatable="false">https://t.me/snapkeymap</string>
     <string name="fdroid_url" translatable="false">https://f-droid.org/en/packages/com.heykay.snapkeymap/</string>
     <string name="obtainium_url" translatable="false" formatted="false">https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.heykay.snapkeymap%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fheykay-47%2FSnapKeyMap%22%2C%22author%22%3A%22heykay-47%22%2C%22name%22%3A%22SnapKey%20Map%22%7D</string>
-    <string name="service_description">Lets SnapKey Map notice when you press the Snap Key and run the action you picked: open an app, take a screenshot, go home, and so on. It can receive hardware key events from other apps when Android delivers them. It acts only on the key you taught it and lets other keys through unchanged. It checks package and class names in window events to tell which app is in front, so it can pause in apps you choose or leave the one you chose to open. It does not read what is on your screen.</string>
+    <string name="service_description">Lets SnapKey Map notice when you press the Snap Key and run the action you picked: open an app, take a screenshot, go home, and so on. It can receive hardware key events from other apps when Android delivers them. It acts only on the key you taught it and lets other keys through unchanged. It checks package and class names in window events to tell which app is in front, so your App rules can apply and an action can leave the app it opened. It does not read what is on your screen.</string>
 
     <!-- Gestures -->
     <string name="gesture_single">Press</string>
@@ -119,8 +119,11 @@
     <string name="same_action">Same action</string>
     <!-- %1$s is a gesture, such as Double press. -->
     <string name="lock_screen_intro">What %1$s does while the phone is locked. Actions that open an app, a link or a settings screen may need you to unlock the phone first. Some others may do nothing there.</string>
+    <string name="in_this_app">In this app</string>
+    <!-- %1$s is a gesture, such as Double press. %2$s is an app. -->
+    <string name="in_this_app_intro">What %1$s does while %2$s is open.</string>
     <string name="vibration">Vibration</string>
-    <string name="vibration_gesture_help">Plays just before this gesture\'s action runs, on the lock screen too.</string>
+    <string name="vibration_gesture_help">Plays just before this gesture\'s action runs, on the lock screen and in App rules too.</string>
     <string name="vibration_ringer">Ringer mode vibration</string>
     <string name="vibration_ringer_help">Plays when the ringer switches to each mode. All ringer mode actions share these.</string>
     <string name="open_or_leave_title">Open or leave</string>
@@ -245,6 +248,12 @@
     <string name="triple_delay_hint">With a triple press set, a single or double press waits a split second to see if another press follows.</string>
     <string name="triple_without_double_delay_hint">With a triple press set, a single press waits a split second to see if another press follows. Two quick presses count as a double press, which has no action.</string>
     <string name="lock_screen_delay_hint">On the lock screen, a press can wait longer, because a gesture has an action only there.</string>
+    <string name="apps_delay_hint">In some apps, a press can wait longer, because a gesture has an action only there.</string>
+    <string name="lock_screen_and_apps_delay_hint">On the lock screen and in some apps, a press can wait longer, because a gesture has an action only there.</string>
+    <plurals name="app_rules_hint">
+        <item quantity="one">In %1$d app, the Snap Key does something else or nothing. See Settings › App rules.</item>
+        <item quantity="other">In %1$d apps, the Snap Key does something else or nothing. See Settings › App rules.</item>
+    </plurals>
     <string name="use_app">Use SnapKey Map</string>
 
     <!-- Checklist in Home's status card -->
@@ -268,6 +277,7 @@
     <string name="try_gesture">Try %1$s</string>
     <!-- %1$s is an action, such as Do nothing. -->
     <string name="lock_screen_line">Lock screen: %1$s</string>
+    <string name="same_action_line">Same action: %1$s</string>
 
     <!-- Status card -->
     <string name="status_ready">Ready</string>
@@ -342,9 +352,12 @@
     <string name="timing_summary">Double %1$d ms · Hold %2$d ms</string>
     <string name="show_confirmations">Show confirmations</string>
     <string name="show_confirmations_summary">Pop-ups such as Vibrate or Do Not Disturb on. Errors always show.</string>
-    <string name="pause_in_apps">Pause in apps</string>
-    <string name="no_paused_apps">None</string>
-    <string name="paused_apps_count">%1$d apps</string>
+    <string name="app_rules">App rules</string>
+    <string name="no_app_rules">None</string>
+    <plurals name="app_rules_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
     <string name="access_service">SnapKey Map service</string>
     <string name="access_logs">Log access</string>
     <string name="access_dnd">Do Not Disturb access</string>
@@ -360,6 +373,36 @@
     <string name="theme">Theme</string>
     <string name="theme_summary">%1$s · %2$s</string>
     <string name="about_app">About SnapKey Map</string>
+
+    <!-- App rules -->
+    <string name="app_rules_about">Make the Snap Key do something else in one app, or nothing. On the lock screen, the rule of the app you used last still applies, unless you chose what the gesture does there.</string>
+    <string name="app_rules_service_off">App rules aren\'t working</string>
+    <string name="app_rules_service_off_body">Only the SnapKey Map service can tell which app is open, and it is off. Until you turn it on, the Snap Key does the same in every app.</string>
+    <string name="app_rules_empty">No rules yet. The Snap Key does the same in every app.</string>
+    <string name="app_rules_add">Add an app</string>
+    <string name="app_rules_search">Search apps</string>
+    <string name="app_rules_none_found">No apps found</string>
+    <string name="app_rules_remove_all">Remove all rules</string>
+    <string name="app_rules_remove_all_title">Remove all rules?</string>
+    <string name="app_rules_remove_all_body">This removes the rules for all %1$d apps, with the actions you chose there. The Snap Key then does the same in every app.</string>
+    <string name="app_rule">App rule</string>
+    <string name="app_rule_paused">Paused</string>
+    <string name="app_rule_pause">Pause in this app</string>
+    <string name="app_rule_pause_summary">SnapKey Map does nothing here, so the key keeps its normal behaviour.</string>
+    <string name="app_rule_actions">What the Snap Key does here</string>
+    <string name="app_rule_none">Nothing is different in this app yet. Pause it, or tap a gesture to choose another action.</string>
+    <string name="app_rule_not_installed">This app isn\'t installed. Its rule applies again if you install it.</string>
+    <string name="app_rule_remove">Remove rule</string>
+    <string name="app_rule_remove_title">Remove this rule?</string>
+    <string name="app_rule_pause_title">Pause in this app?</string>
+    <!-- %1$s is an app. A list of gestures and their actions follows. -->
+    <string name="app_rule_lost_actions">This deletes the actions you chose for %1$s:</string>
+    <string name="pause">Pause</string>
+    <string name="remove">Remove</string>
+    <!-- TalkBack says "Double-tap to" before these. -->
+    <string name="app_rule_open_label">edit the rule</string>
+    <string name="app_rule_add_label">choose a rule</string>
+    <string name="app_rule_change_label">change it for %1$s</string>
 
     <!-- Timing -->
     <string name="reset">Reset</string>
@@ -381,7 +424,9 @@
     <string name="back_up_failed">Couldn\'t write the backup file</string>
     <string name="restore_settings">Restore settings</string>
     <string name="restore_title">Restore settings?</string>
-    <string name="restore_body">This replaces your gesture actions, ringer presets, paused apps, timing, theme, confirmations and the learned key. Check what each gesture will do:</string>
+    <string name="restore_body">This replaces your gesture actions, ringer presets, App rules, timing, theme, confirmations and the learned key. Check what each gesture will do:</string>
+    <!-- Package names follow, one per line. -->
+    <string name="restore_paused_in">Paused in</string>
     <string name="restore">Restore</string>
     <string name="restored">Settings restored</string>
     <string name="choose_backup_again_title">Choose the backup file again</string>
@@ -421,7 +466,7 @@
     <string name="run_setup">Run setup</string>
     <string name="help_setup_title">Setup steps</string>
     <string name="help_setup_summary">Grant access, teach the key and choose your actions.</string>
-    <string name="help_setup_body">The setup wizard saves your progress and resumes at the first unfinished step.\n\n1. Choose Shizuku or Computer (ADB).\n\n2. Grant log access. Shizuku must be running and allowed for prompt-free reading; otherwise allow device logs when Android asks.\n\n3. Enable accessibility to run actions and open apps from the background. It cannot read screen content.\n\n4. Optionally allow background operation to reduce ColorOS interruptions.\n\n5. Optionally allow notifications for detection paused alerts and a running stopwatch.\n\n6. Set Oppo\'s Snap Key action to None. Teach the key: press three times, hold once, then check a different key and save.\n\n7. Choose Press, Double press, Triple press, Press &amp; hold and Tap, then hold actions, then tap Finish. Test them and check Last:.\n\nTo make a gesture do something else, or nothing, on the lock screen, tap it and then On the lock screen.</string>
+    <string name="help_setup_body">The setup wizard saves your progress and resumes at the first unfinished step.\n\n1. Choose Shizuku or Computer (ADB).\n\n2. Grant log access. Shizuku must be running and allowed for prompt-free reading; otherwise allow device logs when Android asks.\n\n3. Enable accessibility to run actions and open apps from the background. It cannot read screen content.\n\n4. Optionally allow background operation to reduce ColorOS interruptions.\n\n5. Optionally allow notifications for detection paused alerts and a running stopwatch.\n\n6. Set Oppo\'s Snap Key action to None. Teach the key: press three times, hold once, then check a different key and save.\n\n7. Choose Press, Double press, Triple press, Press &amp; hold and Tap, then hold actions, then tap Finish. Test them and check Last:.\n\nTo make a gesture do something else, or nothing, on the lock screen, tap it and then On the lock screen. To change it in one app, open Settings › App rules.</string>
     <string name="help_troubleshooting">Troubleshooting</string>
     <string name="help_paused_title">Paused after a restart?</string>
     <string name="help_paused_body">Reopen the app, tap Connect if needed and allow device logs. The one-time grant does not need repeating. While Shizuku runs and SnapKey Map is allowed in it, no device-logs prompt is needed. Otherwise Android asks for one-time access after each app or phone restart and may ask again on reconnect.</string>
@@ -429,6 +474,8 @@
     <string name="help_not_detected_body">Teach the Snap Key again in Settings and set Oppo\'s own action to None.</string>
     <string name="help_two_singles_title">Double press read as two singles?</string>
     <string name="help_two_singles_body">Update the app, teach the key again and check Last:. If it says double press, check the assigned action.</string>
+    <string name="help_app_rule_title">Something else happens in one app?</string>
+    <string name="help_app_rule_body">Look for the app in Settings › App rules. Press history also says when an App rule decided what a press did.\n\nIf a rule doesn\'t apply, check that the SnapKey Map service is on in Settings › Access.</string>
     <string name="help_closing_title">ColorOS closing the app?</string>
     <string name="help_closing_body">Allow background activity in App info &gt; Battery and turn off battery optimisation. Reliability still depends on ColorOS.</string>
     <string name="help_grant_title">Grant refused with GRANT_RUNTIME_PERMISSIONS?</string>
@@ -470,6 +517,9 @@
     <string name="press_interrupted">Key detection stopped or restarted before the press was finished</string>
     <string name="press_paused">SnapKey Map was paused in the app you were using</string>
     <string name="press_paused_in">SnapKey Map was paused in %1$s</string>
+    <!-- %1$s is an app. %2$s is an action. -->
+    <string name="press_app_rule_in">App rule for %1$s: %2$s</string>
+    <string name="press_app_rule">App rule: %1$s</string>
     <string name="press_no_action">This gesture had no action</string>
     <string name="press_nothing_locked">This gesture was set to do nothing while the phone is locked</string>
     <string name="press_nothing_screen_off">This gesture was set to do nothing while the screen is off</string>

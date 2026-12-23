@@ -90,6 +90,8 @@ fun HelpScreen(onDone: () -> Unit, onRunSetup: () -> Unit, onPressHistory: () ->
                 HorizontalDivider()
                 HelpItem(stringResource(R.string.help_two_singles_title), stringResource(R.string.help_two_singles_body))
                 HorizontalDivider()
+                HelpItem(stringResource(R.string.help_app_rule_title), stringResource(R.string.help_app_rule_body))
+                HorizontalDivider()
                 HelpItem(stringResource(R.string.help_closing_title), stringResource(R.string.help_closing_body))
                 HorizontalDivider()
                 HelpItem(

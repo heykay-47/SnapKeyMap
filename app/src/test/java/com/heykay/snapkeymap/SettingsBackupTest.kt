@@ -388,6 +388,7 @@ class SettingsBackupTest {
                 "Press on the lock screen" to "Flashlight on / off",
                 "Press & hold with the screen off" to "Play / pause",
                 "Press in com.example.camera" to "Take a screenshot",
+                "Paused in" to "com.example.paused",
                 "Triple press in the Night Profile" to "Do Not Disturb on / off",
             ),
             parsed(backupToJson(source)).actionSummary(EnglishTexts).drop(Gesture.entries.size),

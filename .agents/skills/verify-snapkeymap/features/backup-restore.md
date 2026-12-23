@@ -1,6 +1,6 @@
 # Back up and restore settings
 
-The Backup & restore group in Settings saves the current configuration to a JSON file or restores a chosen backup. After confirmation, a valid restore replaces gesture actions, ringer presets, Lock-screen actions, paused apps, timing, theme, Show confirmations and the learned key.
+The Backup & restore group in Settings saves the current configuration to a JSON file or restores a chosen backup. After confirmation, a valid restore replaces gesture actions, ringer presets, Lock-screen actions, App rules, timing, theme, Show confirmations and the learned key.
 
 ## Sub-features
 
@@ -20,7 +20,7 @@ Preconditions:
 - Restore only the current backup created by this run. Keep its contents out of chat, logs, Git and screenshots.
 - Choose two unique test filenames. Leave existing backups alone.
 
-1. Record gesture rows with their `Lock screen:` lines, timing, confirmations, pause summary and theme with `sk ui` and `sk shot`. Ringer presets are covered by the JSON comparison in step 6.
+1. Record gesture rows with their `Lock screen:` lines, timing, confirmations, App rules summary and theme with `sk ui` and `sk shot`. Ringer presets are covered by the JSON comparison in step 6.
 2. Tap Back up settings, inspect the privacy warning, then tap `Back up`. Use `sk ui --all` in the system picker and `sk tap --all` for its controls. The checked ColorOS picker opens Download and uses uppercase `SAVE`.
 3. Replace the suggested filename with a unique `snapkeymap-verify-<run>-before.json`. Tap the name field with `sk tap --all`, select all with `adb shell input keycombination 113 29`, then send `input keyevent KEYCODE_DEL` and `input text <name>`. Save it. Verify that exact file exists and is nonempty under `/sdcard/Download` without printing its contents.
 4. Tap Restore settings. In the picker, tap Search, type the unique basename, and select the exact file. System controls require `sk tap --all`.
@@ -31,6 +31,7 @@ Preconditions:
 ## Gotchas
 
 - Restoring replaces the learned key. Do not test with a hand-edited or older file on the daily phone.
+- The Restore dialog lists each action in an App rule as `<gesture> in <package>` and paused apps under `Paused in`.
 - The backup excludes the main switch, setup state, the `Mark as done` mark and the one-time lock note. Check those separately.
 - A toast may disappear before a dump finishes. File existence and the round-trip equality prove more than a toast alone.
 - A same-day backup may already exist. Use a unique name rather than accepting an overwrite dialog.

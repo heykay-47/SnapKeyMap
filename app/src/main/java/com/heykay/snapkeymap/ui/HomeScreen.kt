@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
@@ -85,6 +86,8 @@ fun HomeScreen(
         needsPoll = { homeStatus(config, serviceOn, it).waitsForGrant },
     )
     val status = homeStatus(config, serviceOn, checks)
+    // Only the SnapKey Map service knows which app is open, so without it no App rule applies.
+    val inEffect = if (serviceOn) config else config.copy(appRules = emptyMap())
 
     SnapScaffold(
         title = stringResource(R.string.app_name),
@@ -163,18 +166,19 @@ fun HomeScreen(
                     }
                 }
             }
-            config.delayHints().forEach { hint ->
-                item {
-                    Text(
-                        stringResource(hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+            if (inEffect.appRules.isNotEmpty()) item {
+                val count = inEffect.appRules.size
+                HintText(pluralStringResource(R.plurals.app_rules_hint, count, count))
             }
+            inEffect.delayHints().forEach { hint -> item { HintText(stringResource(hint)) } }
         }
     }
     OneTimeHomeDialogs(config, onAbout)
+}
+
+@Composable
+private fun HintText(text: String) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable

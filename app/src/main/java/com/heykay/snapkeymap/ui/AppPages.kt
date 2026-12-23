@@ -1,22 +1,36 @@
 package com.heykay.snapkeymap.ui
 
 import com.heykay.snapkeymap.ActionPlace
-import com.heykay.snapkeymap.GESTURE_PLACES
 import com.heykay.snapkeymap.Gesture
 
 private const val PICK = "pick:"
+private const val PICK_LOCK_SCREEN = "lock-screen"
+private const val PICK_APP = "app:"
+private const val APP_RULE = "app-rule:"
+
+/** The route of the page that sets one app's App rule. */
+internal fun appRuleRoute(packageName: String): String = APP_RULE + packageName
+
+/** The app of an [appRuleRoute], or null for the route of any other page. */
+internal fun appRuleIn(route: String): String? = if (route.startsWith(APP_RULE)) route.removePrefix(APP_RULE) else null
 
 /** The route of the page that sets [gesture]'s Action in [place]. */
 internal fun pickRoute(gesture: Gesture, place: ActionPlace): String = PICK + gesture.name + when (place) {
     ActionPlace.Normal -> ""
-    ActionPlace.LockScreen -> ":lock-screen"
+    ActionPlace.LockScreen -> ":$PICK_LOCK_SCREEN"
+    is ActionPlace.App -> ":$PICK_APP${place.packageName}"
 }
 
 /** What a [pickRoute] sets, or null for the route of any other page. */
 internal fun pickedIn(route: String): Pair<Gesture, ActionPlace>? {
     if (!route.startsWith(PICK)) return null
-    val gesture = Gesture.valueOf(route.removePrefix(PICK).substringBefore(':'))
-    return gesture to GESTURE_PLACES.first { pickRoute(gesture, it) == route }
+    val picked = route.removePrefix(PICK)
+    val place = picked.substringAfter(':', "")
+    return Gesture.valueOf(picked.substringBefore(':')) to when {
+        place.isEmpty() -> ActionPlace.Normal
+        place == PICK_LOCK_SCREEN -> ActionPlace.LockScreen
+        else -> ActionPlace.App(place.removePrefix(PICK_APP))
+    }
 }
 
 internal fun initialAppRoute(introSeen: Boolean): String = if (introSeen) "home" else "intro"

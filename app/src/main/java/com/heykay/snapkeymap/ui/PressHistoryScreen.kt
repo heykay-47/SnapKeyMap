@@ -140,6 +140,7 @@ private fun pressTime(context: Context, wallMs: Long): String {
     return SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale).format(Date(wallMs))
 }
 
-private fun Context.appLabel(packageName: String): String? = runCatching {
+/** The app's name, or null if it isn't installed. */
+internal fun Context.appLabel(packageName: String): String? = runCatching {
     packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
-}.getOrNull()
+}.getOrNull()?.ifBlank { packageName }

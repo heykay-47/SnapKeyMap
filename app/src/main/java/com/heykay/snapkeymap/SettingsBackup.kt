@@ -157,7 +157,8 @@ fun parseBackup(text: String): BackupResult = try {
 
 /**
  * Every Action the backup assigns with what it opens, so the user can check a backup before restoring it. The active
- * Profile comes first, with the Gestures that do nothing. Elsewhere only Gestures that do something are listed.
+ * Profile comes first, with the Gestures that do nothing. Elsewhere only Gestures that do something are listed. Paused
+ * apps are named too, because no Gesture runs its Action there.
  */
 fun SettingsBackup.actionSummary(texts: Texts): List<Pair<String, String>> {
     val config = applyTo(Config())
@@ -170,6 +171,8 @@ fun SettingsBackup.actionSummary(texts: Texts): List<Pair<String, String>> {
         config.appRules.flatMap { (packageName, rule) ->
             if (rule is AppRule.Use) rows(rule.actions, inApp(packageName)) else emptyList()
         } +
+        listOf(texts.get(R.string.restore_paused_in) to config.pausedApps.sorted().joinToString("\n"))
+            .filter { config.pausedApps.isNotEmpty() } +
         config.profiles.filter { it.id != config.activeProfileId }.flatMap { rows(it.actions, inProfile(it.name)) }
 }
 
