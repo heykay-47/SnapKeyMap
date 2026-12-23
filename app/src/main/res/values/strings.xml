@@ -523,6 +523,15 @@
     <string name="schedule_times">Time</string>
     <string name="schedule_start">Starts at</string>
     <string name="schedule_end">Ends at</string>
+    <!-- Icon buttons that switch the time dialog between its clock and its number fields. -->
+    <string name="schedule_type_time">Type the time</string>
+    <string name="schedule_use_clock">Use the clock</string>
+    <!-- Labels of the number fields, with the numbers they accept. The first two are for a 24-hour and a 12-hour clock. -->
+    <string name="schedule_hour_24">Hour (0–23)</string>
+    <string name="schedule_hour_12">Hour (1–12)</string>
+    <string name="schedule_minute">Minute (0–59)</string>
+    <string name="schedule_am">AM</string>
+    <string name="schedule_pm">PM</string>
     <!-- %1$s is a time in the next two. -->
     <string name="schedule_end_next_day">%1$s the next day</string>
     <string name="schedule_end_all_day">%1$s, so it lasts all day</string>

@@ -1,5 +1,8 @@
 package com.heykay.snapkeymap.ui
 
+import androidx.compose.foundation.interaction.FocusInteraction
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -13,14 +16,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.heykay.snapkeymap.R
@@ -66,9 +74,9 @@ internal fun TimerDialog(initial: Int?, onDismiss: () -> Unit, onConfirm: (Int) 
             }
         }
         val fields: @Composable (Modifier) -> Unit = { field ->
-            NumberField(stringResource(R.string.timer_hours), hours, field) { hours = it }
-            NumberField(stringResource(R.string.timer_minutes), minutes, field) { minutes = it }
-            NumberField(stringResource(R.string.timer_seconds), seconds, field) { seconds = it }
+            NumberField(stringResource(R.string.timer_hours), hours, field, maxDigits = 3) { hours = it }
+            NumberField(stringResource(R.string.timer_minutes), minutes, field, maxDigits = 3) { minutes = it }
+            NumberField(stringResource(R.string.timer_seconds), seconds, field, maxDigits = 3) { seconds = it }
         }
         if (hasLargeText()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { fields(Modifier.fillMaxWidth()) }
         else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { fields(Modifier.weight(1f)) }
@@ -76,15 +84,44 @@ internal fun TimerDialog(initial: Int?, onDismiss: () -> Unit, onConfirm: (Int) 
     }
 }
 
+/** With [replaceOnTap], a tap or focus selects the number, so typing replaces it instead of being ignored in a full field. */
 @Composable
-private fun NumberField(label: String, value: String, modifier: Modifier, onChange: (String) -> Unit) {
+internal fun NumberField(
+    label: String,
+    value: String,
+    modifier: Modifier,
+    maxDigits: Int,
+    imeAction: ImeAction = ImeAction.Unspecified,
+    replaceOnTap: Boolean = false,
+    onChange: (String) -> Unit,
+) {
+    var field by remember { mutableStateOf(TextFieldValue(value)) }
+    // Two edits can arrive before the next recomposition, so [value] alone can't tell whether the number changed.
+    var reported by remember(value) { mutableStateOf(value) }
+    val interactions = remember { MutableInteractionSource() }
+    if (replaceOnTap) LaunchedEffect(interactions) {
+        // A tap focuses the field and places the cursor in one go. Both interactions arrive after that.
+        interactions.interactions.collect {
+            if (it is FocusInteraction.Focus || it is PressInteraction.Release) {
+                field = TextFieldValue(field.text, TextRange(0, field.text.length))
+            }
+        }
+    }
     OutlinedTextField(
-        value = value,
-        onValueChange = { text -> onChange(text.filter { it in '0'..'9' }.take(3)) },
-        // Small even while the field is empty, because the three fields are too narrow for a full-size label.
+        value = field.copy(text = value),
+        onValueChange = { typed ->
+            val number = typed.text.filter { it in '0'..'9' }.take(maxDigits)
+            field = typed.copy(text = number)
+            if (number != reported) {
+                reported = number
+                onChange(number)
+            }
+        },
+        // Small even while the field is empty, because the fields side by side are too narrow for a full-size label.
         label = { Text(label, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = imeAction),
+        interactionSource = interactions,
         modifier = modifier,
     )
 }

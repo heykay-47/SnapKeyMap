@@ -32,5 +32,5 @@ Preconditions:
 
 ## Gotchas
 
-- `adb shell am force-stop` disables the widget until the app is opened again. That is Android's behaviour.
+- On Android 15 and later, `adb shell am force-stop` disables the widget until the app is opened again. That is Android's behaviour.
 - Don't change the phone's clock, time zone or language without the user's agreement.
