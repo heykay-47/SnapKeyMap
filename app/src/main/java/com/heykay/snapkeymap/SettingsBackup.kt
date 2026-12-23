@@ -56,6 +56,17 @@ data class SettingsBackup(
     )
 }
 
+/** The backup with each flashlight brightness changed to one this phone has. */
+internal fun SettingsBackup.withBrightnessFor(levels: TorchLevels?): SettingsBackup {
+    val config = applyTo(Config()).withBrightnessFor(levels)
+    return copy(
+        profiles = config.profiles,
+        lockScreenActions = config.lockScreenActions,
+        screenOffActions = config.screenOffActions,
+        appRules = config.appRules,
+    )
+}
+
 sealed interface BackupResult {
     data class Ok(val backup: SettingsBackup) : BackupResult
     data class Error(val message: String) : BackupResult

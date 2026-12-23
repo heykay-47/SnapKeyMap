@@ -87,6 +87,7 @@
     <string name="action_open_or_leave">Open or leave %1$s</string>
     <string name="action_call">Call %1$s</string>
     <string name="action_flashlight">Flashlight on / off</string>
+    <string name="action_flashlight_at">Flashlight on / off, %1$d%%</string>
     <string name="action_do_not_disturb">Do Not Disturb on / off</string>
     <string name="action_stopwatch">Stopwatch start / stop</string>
     <string name="action_timer">Timer for %1$s</string>
@@ -164,6 +165,18 @@
     <string name="tasker_access_reinstall">With this version of Tasker, Android gives the permission only while it installs or updates SnapKey Map. Install the SnapKey Map APK again without uninstalling the app first, so your settings stay.</string>
     <string name="tasker_access_allow">Allow</string>
     <string name="tasker_access_app_info">Open App info</string>
+
+    <!-- Flashlight dialog, on phones that can change the brightness -->
+    <string name="flashlight_title">Flashlight</string>
+    <string name="flashlight_help">The light turns on while you choose, so you can see how bright it is. It turns off when you close this.</string>
+    <!-- %1$s is a percentage or phone default. -->
+    <string name="flashlight_brightness">Brightness: %1$s</string>
+    <string name="flashlight_brightness_spoken">Flashlight brightness</string>
+    <string name="flashlight_percent">%1$d%%</string>
+    <string name="flashlight_default">phone default</string>
+    <string name="flashlight_use_default">Use phone default</string>
+    <string name="flashlight_pick_description">Choose how bright it is</string>
+    <string name="flashlight_preview_failed">The light can\'t turn on right now, for example because the camera is in use. You can still save.</string>
 
     <!-- Timer dialog -->
     <string name="timer_title">Timer</string>

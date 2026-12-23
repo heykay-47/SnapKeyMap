@@ -7,7 +7,6 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.hardware.camera2.CameraAccessException
-import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import android.net.Uri
@@ -24,20 +23,27 @@ import androidx.annotation.StringRes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Runs a [SnapAction]. Called on the main thread. */
 object ActionRunner {
-    private var torchCameraId: String? = null
+    private val torchState = MutableStateFlow<Torch?>(null)
+    /** Null until the app has found the flashlight, and on a phone without one. */
+    internal val torch: StateFlow<Torch?> = torchState.asStateFlow()
+    private var torchSearch: Job? = null
     private var torchOn: Boolean? = null
-    private var torchWatched = false
     private var torchUnavailable = false
-    private class TorchToggle(val alwaysConfirm: Boolean, val onResult: (ActionResult) -> Unit)
+    private class TorchToggle(val action: SnapAction, val alwaysConfirm: Boolean, val onResult: (ActionResult) -> Unit)
     /** A toggle that waits for Android to say whether the flashlight is on. */
     private var pendingTorchToggle: TorchToggle? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -46,7 +52,7 @@ object ActionRunner {
     private val toldProblems = mutableSetOf<SwitchProblem>()
 
     fun init(context: Context) {
-        runCatching { watchTorch(context.applicationContext) }
+        watchTorch(context)
     }
 
     /** Vibrates for [gesture], then runs [action]. A Ringer action vibrates for its new mode instead. */
@@ -95,6 +101,7 @@ object ActionRunner {
                 is SnapAction.Timer -> startTimer(context, action, alwaysConfirm)
                 is SnapAction.TaskerTask -> runTaskerTask(context, action, alwaysConfirm, onResult)
                 is SnapAction.Device -> runDevice(context, action.action, alwaysConfirm, onResult)
+                is SnapAction.Flashlight -> toggleTorch(context, action.percent, alwaysConfirm, onResult)
                 is SnapAction.Ringer -> cycleRinger(context, action, alwaysConfirm, onResult)
             }
         } catch (e: ActivityNotFoundException) {
@@ -126,7 +133,7 @@ object ActionRunner {
         context: Context, action: DeviceAction, alwaysConfirm: Boolean, onResult: (ActionResult) -> Unit,
     ): ActionResult {
         return when (action) {
-            DeviceAction.FLASHLIGHT -> toggleTorch(context, alwaysConfirm, onResult)
+            DeviceAction.FLASHLIGHT -> toggleTorch(context, percent = null, alwaysConfirm, onResult)
             DeviceAction.DO_NOT_DISTURB -> toggleDoNotDisturb(context, alwaysConfirm)
             DeviceAction.STOPWATCH -> stopStopwatch(context) ?: startStopwatch(context, alwaysConfirm)
             DeviceAction.WIFI -> toggleSwitch(context, PhoneSwitch.WIFI, alwaysConfirm, onResult)
@@ -317,47 +324,71 @@ object ActionRunner {
         return ActionResult.Started()
     }
 
-    private fun watchTorch(context: Context): String? {
-        val cameras = context.getSystemService(CameraManager::class.java)
-        val id = torchCameraId ?: cameras.cameraIdList.firstOrNull {
-            cameras.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
-        } ?: return null
-        torchCameraId = id
-        if (!torchWatched) {
-            val app = context.applicationContext
-            cameras.registerTorchCallback(object : CameraManager.TorchCallback() {
-                override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
-                    if (cameraId != torchCameraId) return
-                    torchUnavailable = false
-                    torchOn = enabled
-                    pendingTorchToggle?.let { pending ->
-                        pendingTorchToggle = null
-                        run(app, SnapAction.Device(DeviceAction.FLASHLIGHT), pending.alwaysConfirm, pending.onResult)
-                    }
+    /** Finds the flashlight and starts to follow it. The first answer from Android runs the waiting toggle. */
+    private fun watchTorch(context: Context) {
+        if (torch.value != null || torchSearch?.isActive == true) return
+        val app = context.applicationContext
+        torchSearch = scope.launch {
+            try {
+                val cameras = app.getSystemService(CameraManager::class.java)
+                val found = withContext(Dispatchers.IO) { findTorch(cameras) }
+                if (found == null) {
+                    refusePendingTorchToggle(app) { app.texts.get(R.string.flashlight_missing) }
+                } else {
+                    followTorch(app, cameras, found.cameraId)
+                    torchState.value = found
                 }
-
-                override fun onTorchModeUnavailable(cameraId: String) {
-                    if (cameraId != torchCameraId) return
-                    torchUnavailable = true
-                    torchOn = null
-                    pendingTorchToggle?.let { it.onResult(notRun(app, R.string.flashlight_in_use)) }
-                    pendingTorchToggle = null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                refusePendingTorchToggle(app) { action ->
+                    failureMessage(app.texts, app.texts.get(R.string.run_action_failed, action.label(app.texts)), e)
                 }
-            }, Handler(Looper.getMainLooper()))
-            torchWatched = true
+            }
         }
-        return id
     }
 
-    private fun toggleTorch(context: Context, alwaysConfirm: Boolean, onResult: (ActionResult) -> Unit): ActionResult {
-        val id = watchTorch(context) ?: return notRun(context, R.string.flashlight_missing)
+    private fun followTorch(app: Context, cameras: CameraManager, id: String) {
+        cameras.registerTorchCallback(object : CameraManager.TorchCallback() {
+            override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
+                if (cameraId != id) return
+                torchUnavailable = false
+                torchOn = enabled
+                pendingTorchToggle?.let { pending ->
+                    pendingTorchToggle = null
+                    run(app, pending.action, pending.alwaysConfirm, pending.onResult)
+                }
+            }
+
+            override fun onTorchModeUnavailable(cameraId: String) {
+                if (cameraId != id) return
+                torchUnavailable = true
+                torchOn = null
+                refusePendingTorchToggle(app) { app.texts.get(R.string.flashlight_in_use) }
+            }
+        }, Handler(Looper.getMainLooper()))
+    }
+
+    private fun refusePendingTorchToggle(context: Context, reason: (SnapAction) -> String) {
+        val pending = pendingTorchToggle ?: return
+        pendingTorchToggle = null
+        pending.onResult(notRun(context, reason(pending.action)))
+    }
+
+    /** [percent] is null for the phone's default brightness. */
+    private fun toggleTorch(
+        context: Context, percent: Int?, alwaysConfirm: Boolean, onResult: (ActionResult) -> Unit,
+    ): ActionResult {
         if (torchUnavailable) return notRun(context, R.string.flashlight_in_use)
+        val torch = torch.value
         val current = torchOn
-        if (current == null) {
+        if (torch == null || current == null) {
             // Registration delivers the real initial state asynchronously, including Quick Settings changes.
             val pending = pendingTorchToggle
             if (pending == null) {
-                pendingTorchToggle = TorchToggle(alwaysConfirm, onResult)
+                val action = percent?.let(SnapAction::Flashlight) ?: SnapAction.Device(DeviceAction.FLASHLIGHT)
+                pendingTorchToggle = TorchToggle(action, alwaysConfirm, onResult)
+                watchTorch(context)
                 return ActionResult.Started()
             }
             pendingTorchToggle = null
@@ -365,10 +396,40 @@ object ActionRunner {
             pending.onResult(cancelled)
             return cancelled
         }
-        context.getSystemService(CameraManager::class.java).setTorchMode(id, !current)
+        when (val step = torchStep(current, percent, torch.levels)) {
+            TorchStep.TurnOff -> context.getSystemService(CameraManager::class.java).setTorchMode(torch.cameraId, false)
+            is TorchStep.TurnOn -> lightTorch(context, torch.cameraId, step.level)
+        }
         torchOn = !current
         val text = if (current) R.string.flashlight_off else R.string.flashlight_on
         return if (alwaysConfirm) confirm(context, text, alwaysConfirm) else ActionResult.Done(context.texts.get(text))
+    }
+
+    private fun lightTorch(context: Context, id: String, level: Int?) {
+        val cameras = context.getSystemService(CameraManager::class.java)
+        turnTorchOn(
+            level,
+            atLevel = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) cameras.turnOnTorchWithStrengthLevel(id, it)
+                else error("Brightness levels need Android 13")
+            },
+            atDefault = { cameras.setTorchMode(id, true) },
+        )
+    }
+
+    /** Lights the flashlight as a press would, so the user sees [percent]. False if it can't. End it with [endTorchPreview]. */
+    internal fun previewTorch(context: Context, percent: Int): Boolean {
+        val torch = torch.value ?: return false
+        if (runCatching { lightTorch(context, torch.cameraId, torch.levels?.level(percent)) }.isFailure) return false
+        if (torchOn != null) torchOn = true
+        return true
+    }
+
+    /** Turns the light off. An error isn't shown, because a camera in use has already turned the light off itself. */
+    internal fun endTorchPreview(context: Context) {
+        val torch = torch.value ?: return
+        runCatching { context.getSystemService(CameraManager::class.java).setTorchMode(torch.cameraId, false) }
+        if (torchOn != null) torchOn = false
     }
 
     private fun cycleRinger(
