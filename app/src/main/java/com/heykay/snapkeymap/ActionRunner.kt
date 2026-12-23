@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
@@ -13,8 +14,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.os.VibrationEffect
-import android.os.Vibrator
 import android.provider.MediaStore
 import android.provider.Settings
 import android.view.KeyEvent
@@ -40,6 +39,14 @@ object ActionRunner {
 
     fun init(context: Context) {
         runCatching { watchTorch(context.applicationContext) }
+    }
+
+    /** Vibrates, then runs the gesture's action. A Ringer action vibrates for its new mode instead. */
+    fun runGesture(context: Context, config: Config, gesture: Gesture, alwaysConfirm: Boolean = false) {
+        val action = config.action(gesture)
+        if (action == SnapAction.NoAction) return
+        if (action !is SnapAction.Ringer) vibrate(context, config.vibration(gesture))
+        run(context, action, alwaysConfirm)
     }
 
     fun run(context: Context, action: SnapAction, alwaysConfirm: Boolean = false) {
@@ -77,7 +84,7 @@ object ActionRunner {
         } catch (e: ActivityNotFoundException) {
             toast(context, "No app can do that: ${action.label}")
         } catch (e: Exception) {
-            toast(context, "Couldn't ${action.label.lowercase()}: ${e.message ?: e.javaClass.simpleName}")
+            toast(context, failureMessage("run ${action.label}", e))
         }
     }
 
@@ -208,7 +215,7 @@ object ActionRunner {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    toast(app, "Couldn't change ringer mode: ${e.message ?: e.javaClass.simpleName}")
+                    toast(app, failureMessage("change the ringer mode", e))
                 }
             }
         }
@@ -217,8 +224,7 @@ object ActionRunner {
     private suspend fun changeRinger(context: Context, action: SnapAction.Ringer, alwaysConfirm: Boolean) {
         val audio = context.getSystemService(AudioManager::class.java)
         val externalMode = audio.ringerMode
-        // Before Android 15, `cmd audio` has no set-ringer-mode yet still exits 0, so success can't be trusted.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && canUseShizuku()) {
+        if (canUseNativeSilent()) {
             // DND can mask the internal mode as Silent through AudioManager's public getter.
             val internalMode = runCatching {
                 Settings.Global.getInt(context.contentResolver, Settings.Global.MODE_RINGER, externalMode)
@@ -237,14 +243,17 @@ object ActionRunner {
                 return
             }
         }
-        val current = ringerMode(externalMode)
         val canSilence = context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted
-        val skippedSilent = action.nextMode(current) == RingerMode.SILENT && !canSilence
-        val next = action.nextMode(current, allowSilent = canSilence)
-        audio.ringerMode = next.audioMode
-        vibrateRinger(context, next)
-        if (skippedSilent) needAccess(context, AccessNeed.DO_NOT_DISTURB, "Allow Do Not Disturb access to use Silent")
-        else confirm(context, if (next == RingerMode.SILENT) "Silent · Do Not Disturb on" else next.label, alwaysConfirm)
+        when (val step = fallbackRinger(action, ringerMode(externalMode), canSilence)) {
+            FallbackRinger.NeedsAccess ->
+                needAccess(context, AccessNeed.DO_NOT_DISTURB, "Allow Do Not Disturb access to leave Silent")
+            is FallbackRinger.Change -> {
+                audio.ringerMode = step.mode.audioMode
+                vibrateRinger(context, step.mode)
+                if (step.skippedSilent) needAccess(context, AccessNeed.DO_NOT_DISTURB, "Allow Do Not Disturb access to use Silent")
+                else confirm(context, if (step.mode == RingerMode.SILENT) "Silent · Do Not Disturb on" else step.mode.label, alwaysConfirm)
+            }
+        }
     }
 
     private fun ringerMode(mode: Int): RingerMode? = when (mode) {
@@ -255,27 +264,7 @@ object ActionRunner {
     }
 
     private fun vibrateRinger(context: Context, mode: RingerMode) {
-        val vibrator = context.getSystemService(Vibrator::class.java) ?: return
-        vibrator.vibrate(mode.vibrationEffect(vibrator))
-    }
-
-    private fun RingerMode.vibrationEffect(vibrator: Vibrator): VibrationEffect = when (this) {
-        RingerMode.RING -> VibrationEffect.createOneShot(400L, VibrationEffect.DEFAULT_AMPLITUDE)
-        RingerMode.VIBRATE -> {
-            // Unsupported primitives silence the whole composition; use the waveform on those phones.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-                vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_CLICK)
-            ) {
-                VibrationEffect.startComposition()
-                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1.0f)
-                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1.0f, 70)
-                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 1.0f, 70)
-                    .compose()
-            } else {
-                VibrationEffect.createWaveform(longArrayOf(0, 40, 90, 40, 90, 40), -1)
-            }
-        }
-        RingerMode.SILENT -> VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK)
+        vibrate(context, SnapEngine.store.config.value.vibration(mode))
     }
 
     private val RingerMode.audioMode: Int
@@ -295,6 +284,16 @@ object ActionRunner {
         notifications.setInterruptionFilter(
             if (turnOn) NotificationManager.INTERRUPTION_FILTER_PRIORITY else NotificationManager.INTERRUPTION_FILTER_ALL,
         )
+        // Android 15 doesn't let an app clear Do Not Disturb that the user or a schedule turned on.
+        if (!turnOn && notifications.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL) {
+            toast(context, "SnapKey Map can't turn off Do Not Disturb that something else turned on")
+            try {
+                start(context, Intent(ZEN_MODE_SETTINGS))
+            } catch (_: ActivityNotFoundException) {
+                start(context, Intent(Settings.ACTION_SOUND_SETTINGS))
+            }
+            return
+        }
         confirm(context, if (turnOn) "Do Not Disturb on" else "Do Not Disturb off", alwaysConfirm)
     }
 
@@ -311,4 +310,34 @@ object ActionRunner {
         if (service != null) service.showMessage(text)
         else Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
     }
+}
+
+// Settings.ACTION_ZEN_MODE_SETTINGS is hidden from the SDK.
+private const val ZEN_MODE_SETTINGS = "android.settings.ZEN_MODE_SETTINGS"
+
+/** Before Android 15, `cmd audio` has no set-ringer-mode yet still exits 0, so success can't be trusted. */
+internal fun nativeSilentAvailable(sdk: Int, shizukuReady: Boolean): Boolean =
+    sdk >= Build.VERSION_CODES.VANILLA_ICE_CREAM && shizukuReady
+
+internal fun canUseNativeSilent(): Boolean = nativeSilentAvailable(Build.VERSION.SDK_INT, canUseShizuku())
+
+/** A ringer change through AudioManager, which needs Do Not Disturb access to enter or leave Silent. */
+internal sealed interface FallbackRinger {
+    data object NeedsAccess : FallbackRinger
+    data class Change(val mode: RingerMode, val skippedSilent: Boolean) : FallbackRinger
+}
+
+internal fun fallbackRinger(action: SnapAction.Ringer, current: RingerMode?, canSilence: Boolean): FallbackRinger = when {
+    canSilence -> FallbackRinger.Change(action.nextMode(current), skippedSilent = false)
+    current == RingerMode.SILENT -> FallbackRinger.NeedsAccess
+    else -> FallbackRinger.Change(
+        action.nextMode(current, allowSilent = false),
+        skippedSilent = action.nextMode(current) == RingerMode.SILENT,
+    )
+}
+
+internal fun failureMessage(what: String, error: Exception): String = when (error) {
+    is SecurityException -> "Couldn't $what. Android didn't allow it."
+    is CameraAccessException -> "Couldn't $what. The camera is in use or turned off."
+    else -> "Couldn't $what"
 }

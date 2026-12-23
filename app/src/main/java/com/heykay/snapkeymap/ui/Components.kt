@@ -8,21 +8,36 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material.icons.Icons
@@ -251,6 +266,59 @@ fun SnapDialog(
 }
 
 /**
+ * [SnapDialog] for a text field. The keyboard covers an [AlertDialog]'s pinned buttons in landscape,
+ * so here the dialog stays above the keyboard and the title, [content] and buttons scroll together.
+ */
+@Composable
+fun SnapInputDialog(
+    onDismissRequest: () -> Unit,
+    title: String,
+    confirm: DialogAction,
+    dismiss: DialogAction,
+    confirmEnabled: Boolean,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    // The window fills the screen so the keyboard's insets reach the content. The platform then
+    // treats every tap as inside the dialog, so the scrim dismisses taps outside the card itself.
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            Spacer(Modifier.fillMaxSize().pointerInput(onDismissRequest) { detectTapGestures { onDismissRequest() } })
+            Box(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp), contentAlignment = Alignment.Center) {
+                Surface(
+                    modifier = Modifier.widthIn(min = 280.dp, max = 560.dp).semantics { paneTitle = title },
+                    shape = AlertDialogDefaults.shape,
+                    color = AlertDialogDefaults.containerColor,
+                    tonalElevation = AlertDialogDefaults.TonalElevation,
+                ) {
+                    Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
+                        Text(
+                            title,
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = AlertDialogDefaults.titleContentColor,
+                            modifier = Modifier.padding(bottom = 16.dp),
+                        )
+                        CompositionLocalProvider(
+                            LocalContentColor provides AlertDialogDefaults.textContentColor,
+                            LocalTextStyle provides MaterialTheme.typography.bodyMedium,
+                        ) { content() }
+                        Row(
+                            Modifier.align(Alignment.End).padding(top = 24.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            TextButton(onClick = dismiss.onClick) { Text(dismiss.label) }
+                            TextButton(onClick = confirm.onClick, enabled = confirmEnabled) { Text(confirm.label) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
  * [SnapDialog] with its [actions] stacked top to bottom above [dismiss]. Only for the Play Store fee
  * pop-up, whose two support links can't share one confirm button.
  */
@@ -299,13 +367,20 @@ fun DontAskAgainCheckbox(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     }
 }
 
+internal fun openFailureMessage(action: String?, scheme: String?): String =
+    if (action == Intent.ACTION_VIEW && (scheme == "http" || scheme == "https")) {
+        "Couldn't open the link. Install or turn on a web browser."
+    } else {
+        "Couldn't open that screen on this phone"
+    }
+
 fun Context.openSafely(intent: Intent) {
     try {
         startActivity(intent)
     } catch (e: ActivityNotFoundException) {
-        Toast.makeText(this, "Couldn't open that screen on this phone", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, openFailureMessage(intent.action, intent.scheme), Toast.LENGTH_SHORT).show()
     } catch (e: SecurityException) {
-        Toast.makeText(this, "Couldn't open that screen on this phone", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, openFailureMessage(intent.action, intent.scheme), Toast.LENGTH_SHORT).show()
     }
 }
 

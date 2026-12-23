@@ -125,6 +125,7 @@ import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
 
 private const val SHIZUKU_LOG_REQUEST = 2
+private const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
 
 private data class HomeChecks(
     val hasLogPermission: Boolean,
@@ -318,9 +319,10 @@ fun HomeScreen(
                             },
                             onClick = { onPick(gesture) },
                             onTry = {
-                                ActionRunner.run(
+                                ActionRunner.runGesture(
                                     SnapAccessibilityService.instance ?: context,
-                                    config.action(gesture),
+                                    config,
+                                    gesture,
                                     alwaysConfirm = true,
                                 )
                             },
@@ -777,13 +779,37 @@ private fun StatusCard(
                 } else if (enabled && !listening && access != LogAccess.WAITING) {
                     Button(onClick = { SnapEngine.connect() }) { Text("Connect") }
                 }
-                if (warning == null && enabled && canAskShizuku) {
+                if (warning == null && enabled && canAskShizuku && config.needsLogAccess) {
+                    var shizukuNote by rememberSaveable { mutableStateOf<String?>(null) }
+                    DisposableEffect(Unit) {
+                        val listener = Shizuku.OnRequestPermissionResultListener { requestCode, result ->
+                            if (requestCode == SHIZUKU_LOG_REQUEST && result != PackageManager.PERMISSION_GRANTED) {
+                                shizukuNote = "Shizuku permission denied. Tap Use Shizuku again to allow SnapKey Map."
+                            }
+                        }
+                        Shizuku.addRequestPermissionResultListener(listener)
+                        onDispose { Shizuku.removeRequestPermissionResultListener(listener) }
+                    }
                     Text(
-                        "Shizuku is running. Allow SnapKey Map in Shizuku and you won't be asked for log access after restarts.",
+                        shizukuNote ?: "Shizuku is running. Allow SnapKey Map in Shizuku and you won't be asked " +
+                            "for log access after restarts.",
                         style = MaterialTheme.typography.bodySmall,
                         color = cardScheme.onSurfaceVariant,
                     )
-                    OutlinedButton(onClick = { runCatching { Shizuku.requestPermission(SHIZUKU_LOG_REQUEST) } }) {
+                    OutlinedButton(onClick = {
+                        shizukuNote = try {
+                            if (Shizuku.shouldShowRequestPermissionRationale()) {
+                                context.packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE)
+                                    ?.let { context.openSafely(it) }
+                                "Shizuku won't ask again. Allow SnapKey Map in Shizuku's authorized apps."
+                            } else {
+                                Shizuku.requestPermission(SHIZUKU_LOG_REQUEST)
+                                null
+                            }
+                        } catch (_: Exception) {
+                            "Shizuku isn't available. Start Shizuku again and retry."
+                        }
+                    }) {
                         Text("Use Shizuku")
                     }
                 }

@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Call
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -67,7 +69,7 @@ import com.heykay.snapkeymap.RingerMode
 import com.heykay.snapkeymap.Section
 import com.heykay.snapkeymap.SnapAction
 import com.heykay.snapkeymap.SnapEngine
-import com.heykay.snapkeymap.canUseShizuku
+import com.heykay.snapkeymap.canUseNativeSilent
 import com.heykay.snapkeymap.editRingerPreset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -97,6 +99,7 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
     var showShortcuts by rememberSaveable { mutableStateOf(false) }
     var showRingerDialog by rememberSaveable { mutableStateOf(false) }
     var showDndDialog by rememberSaveable { mutableStateOf(false) }
+    var showVibrationSheet by rememberSaveable { mutableStateOf(false) }
 
     val apps by produceState<List<AppEntry>?>(null) {
         value = withContext(Dispatchers.IO) {
@@ -111,7 +114,7 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
 
     fun choose(action: SnapAction) {
         SnapEngine.store.update { it.copy(actions = it.actions + (gesture to action)) }
-        val needsDnd = action is SnapAction.Ringer && RingerMode.SILENT in action.modes && !canUseShizuku() ||
+        val needsDnd = action is SnapAction.Ringer && RingerMode.SILENT in action.modes && !canUseNativeSilent() ||
             action == SnapAction.Device(DeviceAction.DO_NOT_DISTURB)
         if (needsDnd && !context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted) {
             showDndDialog = true
@@ -125,6 +128,8 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
         val shortcut = IntentCompat.getParcelableExtra(data, Intent.EXTRA_SHORTCUT_INTENT, Intent::class.java)
         if (shortcut == null) {
             Toast.makeText(context, "That app's shortcuts can't be used here", Toast.LENGTH_LONG).show()
+        } else if (isDirectDial(shortcut.action)) {
+            Toast.makeText(context, "Direct-dial shortcuts aren't supported. Use Call a contact… instead.", Toast.LENGTH_LONG).show()
         } else {
             @Suppress("DEPRECATION")
             val name = data.getStringExtra(Intent.EXTRA_SHORTCUT_NAME) ?: "Shortcut"
@@ -177,6 +182,15 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
                         role = Role.Button,
                     ) { onDone() }
                 }
+                item(key = "vibration") {
+                    ListItem(
+                        modifier = Modifier.clickable(role = Role.Button) { showVibrationSheet = true },
+                        leadingContent = { VectorIcon(Icons.Rounded.Vibration) },
+                        headlineContent = { Text("Vibration") },
+                        supportingContent = { Text(vibrationSummary(config, gesture), maxLines = 2) },
+                        trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null) },
+                    )
+                }
             }
             item {
                 OutlinedTextField(
@@ -225,7 +239,7 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
 
             val showCall = matches("Call a contact, dialer, phone number")
             val showLink = matches("Open a link, website, URL, deep link")
-            val showShortcut = matches("App shortcut, direct dial, Tasker")
+            val showShortcut = matches("App shortcut, Tasker")
             if (showCall || showLink || showShortcut) {
                 item { SectionHeader("More", Modifier.padding(horizontal = 16.dp)) }
                 if (showCall) item {
@@ -260,7 +274,7 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
                         icon = { VectorIcon(Icons.Rounded.Bolt) },
                         title = "App shortcut…",
                         subtitle = (current as? SnapAction.OpenShortcut)?.name
-                            ?: "Direct dial, a Tasker task, directions home, and more",
+                            ?: "A Tasker task, directions home, and more",
                         selected = current is SnapAction.OpenShortcut,
                         role = Role.Button,
                         expanded = showShortcuts,
@@ -347,6 +361,7 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
         )
     }
     if (showDndDialog) DndAccessDialog(onDone, forSilent = current is SnapAction.Ringer)
+    if (showVibrationSheet && current != SnapAction.NoAction) VibrationSheet(gesture, onDismiss = { showVibrationSheet = false })
 }
 
 @Composable
@@ -407,7 +422,13 @@ private fun Loading() {
     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
 }
 
-private val iconCache = LruCache<String, ImageBitmap>(300)
+/** A direct-dial shortcut needs CALL_PHONE, which the app doesn't hold, so it would fail on every press. */
+internal fun isDirectDial(shortcutAction: String?): Boolean = shortcutAction == Intent.ACTION_CALL
+
+// Sized in bytes: the SnapKey Map service keeps the process, and this cache, alive.
+private val iconCache = object : LruCache<String, ImageBitmap>(8 * 1024 * 1024) {
+    override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
+}
 
 @Composable
 internal fun AppIcon(component: ComponentName) {
@@ -432,12 +453,11 @@ internal fun AppIcon(component: ComponentName) {
 @Composable
 private fun LinkDialog(initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf(initial) }
-    val valid = Regex("""^[a-zA-Z][a-zA-Z0-9+.-]*:.+""").matches(text.trim())
-    SnapDialog(
+    SnapInputDialog(
         onDismissRequest = onDismiss,
         title = "Open a link",
         confirm = DialogAction("Save") { onConfirm(text.trim()) },
-        confirmEnabled = valid,
+        confirmEnabled = SnapAction.OpenLink.isLink(text),
         dismiss = DialogAction("Cancel", onDismiss),
     ) {
         OutlinedTextField(
