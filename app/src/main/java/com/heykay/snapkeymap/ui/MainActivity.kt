@@ -90,7 +90,7 @@ private fun SnapKeyMapApp() {
                 }
                 IntroScreen(onContinue = { pages = listOf("home") })
             }
-            route == "help" -> HelpScreen(onDone = close, onRunSetup = {
+            route == "help" -> HelpScreen(onDone = close, onPressHistory = { open("press-history") }, onRunSetup = {
                 setupPage = null
                 screens.removeState("setup")
                 SnapEngine.store.update {
@@ -98,6 +98,7 @@ private fun SnapKeyMapApp() {
                 }
                 pages = listOf("home")
             })
+            route == "press-history" -> PressHistoryScreen(onDone = close)
             route == "settings" -> SettingsScreen(
                 onDone = close,
                 onLearn = { open("learn") },

@@ -38,6 +38,7 @@ Paths below are relative to [`app/src/main/java/com/heykay/snapkeymap`](app/src/
 - `AccessNeed.kt` decides whether a missing permission gets a toast or the `ui/AccessActivity.kt` dialog.
 - `ActionSettings.kt` defines Profiles, App rules and the other places an action can live. Use `mapActions` and `allActions` to reach all of them.
 - `PressResolution.kt` decides which action a press runs. [ADR 0001](docs/adr/0001-gesture-action-resolution-order.md) explains the order.
+- `PressHistory.kt` keeps the last presses in memory for the Press history page. Record why nothing ran where the code decides it, not in the UI. A new action returns an `ActionResult`: `Done` only when the app knows that it worked, otherwise `Started`. A bug report gets only `detections()`, never an outcome.
 - `ConfigStore.kt` saves all settings in SharedPreferences and reads the ones version 1.3 saved.
 - `SettingsBackup.kt` writes backup files and checks every field of a file before it is restored.
 - `SnapTileService.kt` is the mapping tile and `ServiceTileService.kt` is the SnapKey Map service tile. `EnabledServices.kt` edits Android's list of enabled accessibility services through Shizuku.

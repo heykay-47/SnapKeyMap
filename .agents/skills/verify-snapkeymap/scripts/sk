@@ -23,7 +23,7 @@ EVIDENCE_ROOT = Path(os.environ.get("SK_EVIDENCE", Path.home() / "snapkeymap-ver
 CURRENT = EVIDENCE_ROOT / ".current"
 # Titles of the app's screens. One of them on screen means the app is usable.
 SCREEN_TITLES = [
-    "SnapKey Map", "Settings", "Help & feedback", "Themes", "About", "Open-source licences", "Teach your Snap Key",
+    "SnapKey Map", "Settings", "Help & feedback", "Press history", "Themes", "About", "Open-source licences", "Teach your Snap Key",
     "Press", "Double press", "Triple press", "Press & hold", "Tap, then hold",
 ]
 # uiautomator suspends the accessibility service while it dumps, so the status card shows this
