@@ -48,6 +48,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.heykay.snapkeymap.AccessNeed
 import com.heykay.snapkeymap.AccessPrompts
 import com.heykay.snapkeymap.Config
+import com.heykay.snapkeymap.LogAccessNeed
 import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.SnapAccessibilityService
 import com.heykay.snapkeymap.SnapEngine
@@ -142,14 +143,16 @@ fun SettingsScreen(
 }
 
 private data class SettingsChecks(
-    val logs: Boolean,
+    val logPermission: Boolean,
+    val logNeed: LogAccessNeed,
     val doNotDisturb: Boolean,
     val notifications: Boolean,
     val background: Boolean,
 )
 
 private fun readSettingsChecks(context: Context) = SettingsChecks(
-    logs = SnapEngine.hasLogPermission(),
+    logPermission = SnapEngine.hasLogPermission(),
+    logNeed = SnapEngine.logAccessNeed(),
     doNotDisturb = context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted,
     notifications = NotificationManagerCompat.from(context).areNotificationsEnabled(),
     background = context.getSystemService(PowerManager::class.java)
@@ -177,8 +180,10 @@ private fun AccessGroup(config: Config, onLogAccess: () -> Unit) {
             stringResource(R.string.access_logs),
             stringResource(
                 when {
-                    checks.logs -> R.string.access_allowed
+                    checks.logPermission -> R.string.access_allowed
                     !config.needsLogAccess -> R.string.access_not_needed
+                    checks.logNeed == LogAccessNeed.NONE -> R.string.access_through_shizuku
+                    checks.logNeed == LogAccessNeed.START_SHIZUKU -> R.string.shizuku_waiting_title
                     else -> R.string.access_not_allowed
                 },
             ),

@@ -86,6 +86,7 @@ fun SetupScreen(
     val serviceOn by SnapAccessibilityService.running.collectAsStateWithLifecycle()
     val animate = ValueAnimator.areAnimatorsEnabled()
     var showUnlockHint by rememberSaveable { mutableStateOf(false) }
+    val granting = remember { mutableStateOf(false) }
     val checks by rememberAccessChecks(
         pageName, config.grantMethod,
         read = {
@@ -103,7 +104,9 @@ fun SetupScreen(
     }
     fun isDone(page: SetupPage): Boolean = when (page) {
         SetupPage.METHOD -> config.grantMethod != null
-        SetupPage.LOG_ACCESS -> checks.logGrant.isDone(config.grantMethod)
+        SetupPage.LOG_ACCESS -> checks.logGrant.isDone(config.grantMethod) &&
+            // Leaving stops a running grant, and READ_LOGS is worth waiting for.
+            (checks.logGrant.logs || !granting.value)
         SetupPage.ACCESSIBILITY -> serviceOn
         SetupPage.BATTERY -> checks.battery
         SetupPage.NOTIFICATIONS -> checks.notifications
@@ -119,7 +122,7 @@ fun SetupScreen(
         if (pageName == null) onPageChange(page.name)
     }
     LaunchedEffect(checks.logGrant.logs, checks.logGrant.shizuku.allowed, config.grantMethod) {
-        if (checks.logGrant.logs && SnapEngine.logAccess.value == LogAccess.OFF) {
+        if ((checks.logGrant.logs || checks.logGrant.shizuku.usable) && SnapEngine.logAccess.value == LogAccess.OFF) {
             SnapEngine.connect(preferShizuku = config.grantMethod == GrantMethod.SHIZUKU && checks.logGrant.shizuku.allowed)
         }
     }
@@ -139,6 +142,9 @@ fun SetupScreen(
         if (page == SetupPage.METHOD) {
             SnapEngine.store.update { it.copy(grantMethod = selectedMethod) }
         }
+        if (page == SetupPage.LOG_ACCESS && checks.logGrant.onlyShizuku) {
+            SnapEngine.store.update { it.copy(grantMethod = GrantMethod.SHIZUKU) }
+        }
         onPageChange(SetupPage.entries[page.ordinal + 1].name)
     }
 
@@ -154,7 +160,7 @@ fun SetupScreen(
                     if (page != SetupPage.METHOD && !isDone(page)) {
                         Text(
                             when (page) {
-                                SetupPage.LOG_ACCESS -> if (checks.logGrant.logs && config.grantMethod == GrantMethod.SHIZUKU) {
+                                SetupPage.LOG_ACCESS -> if (config.grantMethod == GrantMethod.SHIZUKU && !checks.logGrant.shizuku.usable) {
                                     "Start Shizuku and allow SnapKey Map to continue."
                                 } else "Grant log access to continue."
                                 SetupPage.ACCESSIBILITY -> "Turn on accessibility to continue."
@@ -241,7 +247,7 @@ fun SetupScreen(
                         Text("Your progress is saved. You can close the app and continue later.",
                             style = MaterialTheme.typography.bodySmall)
                     }
-                    SetupPage.LOG_ACCESS -> LogAccessInstructions(method = config.grantMethod)
+                    SetupPage.LOG_ACCESS -> LogAccessInstructions(checks.logGrant, granting, method = config.grantMethod)
                     SetupPage.ACCESSIBILITY -> {
                         Text("Even with ADB or Shizuku, accessibility runs actions: screenshot, lock, home, back, " +
                             "recents and notification shade. It lets SnapKey Map open apps and the device-logs " +

@@ -15,6 +15,10 @@ internal fun shellReason(output: String): String? {
     return line.take(MAX_REASON_CHARS)
 }
 
+/** Why `pm grant` was refused, for the user and their bug report. Null when it worked or never ran. */
+internal fun grantRefusal(result: ShizukuGrantResult): String? =
+    if (result.exitCode > 0) shellReason(result.output) ?: "pm grant failed (exit ${result.exitCode})." else null
+
 /**
  * What to tell the user after "Grant with Shizuku". A negative exit code means `pm grant` didn't run
  * or didn't finish, and [ShizukuGrantResult.output] holds the reason. [granted] is the app's own

@@ -48,6 +48,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.heykay.snapkeymap.LearnResult
 import com.heykay.snapkeymap.LogAccess
+import com.heykay.snapkeymap.LogAccessNeed
+import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.SnapAccessibilityService
 import com.heykay.snapkeymap.SnapEngine
 import com.heykay.snapkeymap.TeachingFailure
@@ -122,12 +124,12 @@ private fun Intro(stoppedByLeaving: Boolean, onStart: () -> Unit) {
     val access by SnapEngine.logAccess.collectAsStateWithLifecycle()
     val logSource by SnapEngine.logSource.collectAsStateWithLifecycle()
     val serviceOn by SnapAccessibilityService.running.collectAsStateWithLifecycle()
-    val hasLogPermission by rememberAccessChecks(
+    val logNeed by rememberAccessChecks(
         config.needsLogAccess,
-        read = SnapEngine::hasLogPermission,
-        needsPoll = { config.needsLogAccess && !it },
+        read = SnapEngine::logAccessNeed,
+        needsPoll = { config.needsLogAccess && it != LogAccessNeed.NONE },
     )
-    val logReady = !hasLogPermission || access == LogAccess.FULL
+    val logReady = logNeed != LogAccessNeed.NONE || access == LogAccess.FULL
 
     if (stoppedByLeaving) {
         NoteCard(
@@ -158,7 +160,15 @@ private fun Intro(stoppedByLeaving: Boolean, onStart: () -> Unit) {
             CardTextButton("Open settings") { context.openAccessibilitySettings() }
         }
     }
-    if (config.needsLogAccess && !hasLogPermission) {
+    if (config.needsLogAccess && logNeed == LogAccessNeed.START_SHIZUKU) {
+        NoteCard(
+            icon = Icons.Rounded.Info,
+            title = stringResource(R.string.shizuku_waiting_title),
+            body = stringResource(R.string.shizuku_waiting_body),
+        ) {
+            CardTextButton(stringResource(R.string.shizuku_open)) { context.openShizuku() }
+        }
+    } else if (config.needsLogAccess && logNeed != LogAccessNeed.NONE) {
         NoteCard(
             icon = Icons.Rounded.Info,
             title = "No log access yet",
@@ -166,7 +176,7 @@ private fun Intro(stoppedByLeaving: Boolean, onStart: () -> Unit) {
                 "doesn't, so you'll probably need the log access step.",
         )
     }
-    if (hasLogPermission && access != LogAccess.FULL) {
+    if (logNeed == LogAccessNeed.NONE && access != LogAccess.FULL) {
         NoteCard(
             icon = Icons.Rounded.Info,
             title = "Connect to the system log",

@@ -1,5 +1,6 @@
 package com.heykay.snapkeymap.ui
 
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -31,6 +32,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,14 +42,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.heykay.snapkeymap.GrantMethod
 import com.heykay.snapkeymap.LogAccess
+import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.ShizukuGrantResult
 import com.heykay.snapkeymap.SnapEngine
+import com.heykay.snapkeymap.canUseShizuku
 import com.heykay.snapkeymap.grantLogAccessWithShizuku
+import com.heykay.snapkeymap.grantRefusal
 import com.heykay.snapkeymap.logGrantMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -55,6 +61,7 @@ import rikka.shizuku.Shizuku
 
 private const val PLATFORM_TOOLS_URL = "https://developer.android.com/tools/releases/platform-tools"
 private const val SHIZUKU_REQUEST = 1
+internal const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
 private const val COMPUTER_FALLBACK = "or choose the computer method."
 
 @Composable
@@ -66,7 +73,9 @@ fun LogAccessScreen(onDone: () -> Unit) {
         read = ::readLogGrant,
         needsPoll = { it.needsPoll(config.grantMethod) },
     )
-    val granted = grant.isDone(config.grantMethod)
+    val granting = remember { mutableStateOf(false) }
+    // Without READ_LOGS the user continues with a button, so the grant can finish and its error can be read.
+    val granted = grant.logs && grant.isDone(config.grantMethod)
     val grantedOnEntry = remember { granted }
     LaunchedEffect(granted) {
         if (granted && !grantedOnEntry) {
@@ -84,17 +93,29 @@ fun LogAccessScreen(onDone: () -> Unit) {
                 Text("Log access is granted. It stays after restarts and app updates.")
                 Button(onClick = onDone) { Text("Continue") }
             }
-            LogAccessInstructions()
+            LogAccessInstructions(
+                grant, granting,
+                onContinue = {
+                    SnapEngine.store.update { it.copy(grantMethod = GrantMethod.SHIZUKU) }
+                    if (SnapEngine.logAccess.value == LogAccess.OFF) SnapEngine.connect()
+                    onDone()
+                },
+            )
         }
     }
 }
 
 @Composable
-internal fun LogAccessInstructions(method: GrantMethod? = null) {
+internal fun LogAccessInstructions(
+    access: LogGrant,
+    granting: MutableState<Boolean>,
+    method: GrantMethod? = null,
+    onContinue: (() -> Unit)? = null,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var shizukuRunning by remember { mutableStateOf(runCatching { Shizuku.pingBinder() }.getOrDefault(false)) }
-    var busy by remember { mutableStateOf(false) }
+    var busy by granting
     var message by rememberSaveable { mutableStateOf<String?>(null) }
 
     val grant = rememberUpdatedState<() -> Unit> {
@@ -107,7 +128,11 @@ internal fun LogAccessInstructions(method: GrantMethod? = null) {
                 } catch (e: Exception) {
                     ShizukuGrantResult(-1, e.message ?: "Shizuku isn't available.")
                 }
-                message = logGrantMessage(result, SnapEngine.hasLogPermission())
+                val granted = SnapEngine.hasLogPermission()
+                val refusal = grantRefusal(result)
+                message = if (refusal != null && !granted && canUseShizuku()) {
+                    context.getString(R.string.log_permission_refused, refusal)
+                } else logGrantMessage(result, granted)
             } finally {
                 busy = false
             }
@@ -142,6 +167,7 @@ internal fun LogAccessInstructions(method: GrantMethod? = null) {
             Shizuku.removeRequestPermissionResultListener(listener)
             Shizuku.removeBinderReceivedListener(binderReceived)
             Shizuku.removeBinderDeadListener(binderDead)
+            busy = false
         }
     }
 
@@ -170,9 +196,7 @@ internal fun LogAccessInstructions(method: GrantMethod? = null) {
                 if (shizukuRunning) "Shizuku is running. Allow SnapKey Map when Shizuku asks."
                 else "Start Shizuku with Wireless debugging, then return here.",
             )
-            TextButton(onClick = {
-                context.openSafely(Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/guide/setup/")))
-            }) { Text("Shizuku setup guide") }
+            TextButton(onClick = { context.openShizukuGuide() }) { Text("Shizuku setup guide") }
             Button(
                 enabled = shizukuRunning && !busy,
                 modifier = Modifier.fillMaxWidth(),
@@ -198,9 +222,23 @@ internal fun LogAccessInstructions(method: GrantMethod? = null) {
                 },
             ) { Text(if (busy) "Waiting for Shizuku…" else "Grant with Shizuku") }
         }
-        message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        message?.let { SelectionContainer { Text(it, style = MaterialTheme.typography.bodyMedium) } }
+        if (access.onlyShizuku && !busy) {
+            Text(stringResource(R.string.log_only_shizuku), style = MaterialTheme.typography.bodyMedium)
+            if (message == null) {
+                Text(stringResource(R.string.log_grant_too), style = MaterialTheme.typography.bodyMedium)
+            }
+            if (onContinue != null) Button(onClick = onContinue) { Text("Continue") }
+        }
         if (method != GrantMethod.SHIZUKU) AdbLogAccessInstructions()
     }
+}
+
+internal fun Context.openShizukuGuide() =
+    openSafely(Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/guide/setup/")))
+
+internal fun Context.openShizuku() {
+    packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE)?.let { openSafely(it) } ?: openShizukuGuide()
 }
 
 @Composable

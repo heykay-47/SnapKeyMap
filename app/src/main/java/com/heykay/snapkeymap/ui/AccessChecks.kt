@@ -16,8 +16,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.heykay.snapkeymap.GrantMethod
+import com.heykay.snapkeymap.ShizukuAccess
 import com.heykay.snapkeymap.SnapEngine
-import com.heykay.snapkeymap.canUseShizuku
+import com.heykay.snapkeymap.readShizukuAccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
@@ -35,18 +36,11 @@ private const val POLL_MS = 1000L
 /** Hidden in PowerManager, but the system sends it to every registered receiver of the phone's main user. */
 private const val ACTION_BATTERY_EXEMPTIONS_CHANGED = "android.os.action.POWER_SAVE_WHITELIST_CHANGED"
 
-internal data class ShizukuAccess(val running: Boolean, val allowed: Boolean) {
-    /** Shizuku tells us about an answered request, but not when the user allows us in its own app. */
-    val needsPoll get() = running && !allowed
-}
-
-internal fun readShizukuAccess() = ShizukuAccess(
-    running = runCatching { Shizuku.pingBinder() }.getOrDefault(false),
-    allowed = canUseShizuku(),
-)
-
 internal data class LogGrant(val logs: Boolean, val shizuku: ShizukuAccess) {
-    fun isDone(method: GrantMethod?): Boolean = logs && (method != GrantMethod.SHIZUKU || shizuku.allowed)
+    /** The app can read the log, but only while Shizuku runs. */
+    val onlyShizuku get() = !logs && shizuku.usable
+
+    fun isDone(method: GrantMethod?): Boolean = shizuku.usable || (logs && method != GrantMethod.SHIZUKU)
 
     /** Android doesn't announce a READ_LOGS grant, so a grant from a computer has to be polled for. */
     fun needsPoll(method: GrantMethod?): Boolean = !logs || (method == GrantMethod.SHIZUKU && shizuku.needsPoll)

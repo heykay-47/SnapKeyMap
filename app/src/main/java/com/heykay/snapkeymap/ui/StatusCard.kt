@@ -50,11 +50,11 @@ import kotlinx.coroutines.delay
 import rikka.shizuku.Shizuku
 
 private const val SHIZUKU_LOG_REQUEST = 2
-private const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
 
 @Composable
 internal fun StatusCard(
     warning: String?,
+    waitingForShizuku: Boolean,
     onFix: () -> Unit,
     enabled: Boolean,
     onEnabledChange: (Boolean) -> Unit,
@@ -88,7 +88,9 @@ internal fun StatusCard(
     }
     val lastGesture = last?.let { stringResource(it.gesture.title).lowercase() }
     val (title, body) = when {
-        warning != null -> stringResource(R.string.status_needs_attention) to warning
+        warning != null -> stringResource(
+            if (waitingForShizuku) R.string.shizuku_waiting_title else R.string.status_needs_attention,
+        ) to warning
         !enabled -> stringResource(R.string.status_turned_off) to stringResource(R.string.status_off_body)
         !listening -> stringResource(R.string.status_paused) to stringResource(
             when (access) {
@@ -187,7 +189,9 @@ internal fun StatusCard(
                     }
                 }
                 if (warning != null) {
-                    Button(onClick = onFix) { Text(stringResource(R.string.fix)) }
+                    Button(onClick = onFix) {
+                        Text(stringResource(if (waitingForShizuku) R.string.shizuku_open else R.string.fix))
+                    }
                 } else if (enabled && !listening && access != LogAccess.WAITING) {
                     Button(onClick = { SnapEngine.connect() }) { Text(stringResource(R.string.connect)) }
                 }

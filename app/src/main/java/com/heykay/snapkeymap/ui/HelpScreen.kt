@@ -83,7 +83,10 @@ fun HelpScreen(onDone: () -> Unit, onRunSetup: () -> Unit) {
                 HorizontalDivider()
                 HelpItem(stringResource(R.string.help_closing_title), stringResource(R.string.help_closing_body))
                 HorizontalDivider()
-                HelpItem(stringResource(R.string.help_grant_title), stringResource(R.string.help_grant_body))
+                HelpItem(
+                    stringResource(R.string.help_grant_title),
+                    stringResource(R.string.help_grant_body) + "\n\n" + stringResource(R.string.help_grant_refused),
+                )
             }
 
             SectionHeader(stringResource(R.string.help_questions))

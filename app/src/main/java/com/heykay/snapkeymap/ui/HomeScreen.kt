@@ -43,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.heykay.snapkeymap.ActionRunner
 import com.heykay.snapkeymap.Gesture
 import com.heykay.snapkeymap.LogAccess
+import com.heykay.snapkeymap.LogAccessNeed
 import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.SnapAccessibilityService
 import com.heykay.snapkeymap.SnapAction
@@ -51,14 +52,14 @@ import com.heykay.snapkeymap.withUnlockedOnly
 import rikka.shizuku.Shizuku
 
 private data class HomeChecks(
-    val hasLogPermission: Boolean,
+    val logNeed: LogAccessNeed,
     val notificationsAllowed: Boolean,
     val backgroundAllowed: Boolean,
     val canAskShizuku: Boolean,
 )
 
 private fun readHomeChecks(context: Context) = HomeChecks(
-    hasLogPermission = SnapEngine.hasLogPermission(),
+    logNeed = SnapEngine.logAccessNeed(),
     notificationsAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled(),
     backgroundAllowed = context.getSystemService(PowerManager::class.java)
         .isIgnoringBatteryOptimizations(context.packageName),
@@ -94,12 +95,16 @@ fun HomeScreen(
         read = { readHomeChecks(context) },
         // Only while the status card asks for one of these grants. Without the service, it asks for that first.
         needsPoll = {
-            serviceOn && ((config.needsLogAccess && !it.hasLogPermission) || (config.enabled && it.canAskShizuku))
+            serviceOn && ((config.needsLogAccess && it.logNeed != LogAccessNeed.NONE) || (config.enabled && it.canAskShizuku))
         },
     )
+    val logNeed = if (config.needsLogAccess) checks.logNeed else LogAccessNeed.NONE
+    val waitingForShizuku = serviceOn && config.enabled && logNeed == LogAccessNeed.START_SHIZUKU
     val warning = when {
         !serviceOn -> stringResource(R.string.warning_service_off)
-        config.needsLogAccess && !checks.hasLogPermission -> stringResource(R.string.warning_log_access)
+        logNeed == LogAccessNeed.GRANT -> stringResource(R.string.warning_log_access)
+        logNeed == LogAccessNeed.ALLOW_SHIZUKU -> stringResource(R.string.shizuku_not_allowed)
+        waitingForShizuku -> stringResource(R.string.shizuku_waiting_body)
         !config.isTaught -> stringResource(R.string.warning_not_taught)
         else -> null
     }
@@ -134,10 +139,12 @@ fun HomeScreen(
             item {
                 StatusCard(
                     warning = warning,
+                    waitingForShizuku = waitingForShizuku,
                     onFix = {
                         when {
                             !serviceOn -> context.openAccessibilitySettings()
-                            config.needsLogAccess && !checks.hasLogPermission -> onLogAccess()
+                            waitingForShizuku -> context.openShizuku()
+                            logNeed == LogAccessNeed.GRANT || logNeed == LogAccessNeed.ALLOW_SHIZUKU -> onLogAccess()
                             else -> onLearn()
                         }
                     },

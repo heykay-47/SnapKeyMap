@@ -71,6 +71,14 @@ class ShizukuMessagesTest {
     }
 
     @Test
+    fun onlyAGrantThatRanAndFailedIsARefusal() {
+        assertEquals(shellReason(colorOs17Denial), grantRefusal(ShizukuGrantResult(255, colorOs17Denial)))
+        assertEquals("pm grant failed (exit 1).", grantRefusal(ShizukuGrantResult(1, "")))
+        assertNull(grantRefusal(ShizukuGrantResult(0, "")))
+        assertNull(grantRefusal(ShizukuGrantResult(-1, "The grant command timed out.")))
+    }
+
+    @Test
     fun dndErrorIsFixedTextPlusOneOutputLine() {
         val message = dndGrantError(ShizukuGrantResult(255, colorOs17Denial))
         assertEquals(
