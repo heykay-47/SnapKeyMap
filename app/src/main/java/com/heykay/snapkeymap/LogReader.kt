@@ -78,10 +78,11 @@ class LogReader(
 
         fun run() {
             if (!active) return
-            report(LogAccess.WAITING)
             val source = if (!tryLocal && canUseShizuku()) LogSource.SHIZUKU else LogSource.LOCAL
             tryLocal = false
             dispatchAccess { if (session === this) onSource(source) }
+            // After the source, because what the user is told to do while waiting depends on it.
+            report(LogAccess.WAITING)
             val myPid = android.os.Process.myPid()
             var ownProbes = 0
             var result = LogAccess.OFF

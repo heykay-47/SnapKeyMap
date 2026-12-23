@@ -27,9 +27,16 @@ import rikka.shizuku.Shizuku
 enum class DetectionSource { KEY_EVENT, PRECISE_INPUT, SYSTEM_LOG }
 
 internal const val DETECTION_HISTORY_SIZE = 20
+private const val CONSENT_LAUNCH_MS = 5000L
 
 internal fun appendDetection(history: List<SnapEngine.Detected>, d: SnapEngine.Detected): List<SnapEngine.Detected> =
     (history + d).takeLast(DETECTION_HISTORY_SIZE)
+
+/** While the app is asking for log access, the pop-up already tells the user what to do. */
+internal fun shouldNotifyPaused(
+    config: Config, hasLogPermission: Boolean, precise: Boolean, access: LogAccess, askingForAccess: Boolean,
+): Boolean = config.enabled && config.isTaught && config.needsLogAccess && hasLogPermission &&
+    !precise && access != LogAccess.FULL && !askingForAccess
 
 internal class LogRetryBackoff {
     private var healthySinceMs: Long? = null
@@ -109,6 +116,9 @@ object SnapEngine {
     private var consentVisible = false
     private val uiVisible get() = mainUiVisible || consentVisible
     private var consentAttempted = false
+    /** True from launching [ConsentActivity] until it closes. Android's pop-up covers and pauses it in between. */
+    private var consentOpen = false
+    private val consentNotShown = Runnable { onConsentClosed() }
     private var wantsLog = false
     private var watchingShizuku = false
     private val binderReceived = Shizuku.OnBinderReceivedListener { main.post { connectShizukuIfNeeded() } }
@@ -272,6 +282,9 @@ object SnapEngine {
 
     fun onConsentResumed(connectReader: Boolean) {
         consentVisible = true
+        consentOpen = true
+        main.removeCallbacks(consentNotShown)
+        Notifications.cancelPaused(app)
         if (!connectReader || accessState.value == LogAccess.FULL) return
         // A reader denied while we were backgrounded cannot prompt; replace it now we're on top.
         reader.stop()
@@ -281,6 +294,11 @@ object SnapEngine {
 
     fun onConsentPaused() {
         consentVisible = false
+    }
+
+    fun onConsentClosed() {
+        main.removeCallbacks(consentNotShown)
+        consentOpen = false
         if (!uiVisible) notifyIfPaused()
     }
 
@@ -296,10 +314,13 @@ object SnapEngine {
         val service = SnapAccessibilityService.instance ?: return
         if (consentAttempted) return
         consentAttempted = true
+        consentOpen = true
+        // Android can block a background launch without an error, and then nothing else would tell the user.
+        main.postDelayed(consentNotShown, CONSENT_LAUNCH_MS)
         try {
             service.startActivity(Intent(service, ConsentActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (_: Exception) {
-            notifyIfPaused()
+            onConsentClosed()
         }
     }
 
@@ -412,9 +433,9 @@ object SnapEngine {
     }
 
     private fun notifyIfPaused() {
-        val config = store.config.value
-        val paused = config.enabled && config.isTaught && config.needsLogAccess &&
-            hasLogPermission() && !preciseState.value && accessState.value != LogAccess.FULL
+        val paused = shouldNotifyPaused(
+            store.config.value, hasLogPermission(), preciseState.value, accessState.value, consentOpen,
+        )
         if (paused) Notifications.showPaused(app)
     }
 

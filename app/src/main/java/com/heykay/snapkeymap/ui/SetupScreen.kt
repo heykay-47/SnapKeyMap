@@ -68,7 +68,6 @@ import com.heykay.snapkeymap.Gesture
 import com.heykay.snapkeymap.LogAccess
 import com.heykay.snapkeymap.SetupPage
 import com.heykay.snapkeymap.SnapAccessibilityService
-import com.heykay.snapkeymap.SnapAction
 import com.heykay.snapkeymap.SnapEngine
 import com.heykay.snapkeymap.canUseShizuku
 import com.heykay.snapkeymap.withUnlockedOnly
@@ -125,7 +124,7 @@ fun SetupScreen(
         SetupPage.BATTERY -> checks.battery
         SetupPage.NOTIFICATIONS -> checks.notifications
         SetupPage.TEACH -> config.isTaught
-        SetupPage.ACTIONS -> Gesture.entries.any { config.action(it) != SnapAction.NoAction }
+        SetupPage.ACTIONS -> config.hasDetectableAction()
     }
     val page = pageName?.let { SetupPage.valueOf(it) } ?: SetupPage.entries.firstOrNull {
         !isDone(it) && it !in config.setupSkipped
@@ -317,7 +316,7 @@ fun SetupScreen(
                                 GestureRow(
                                     gesture = gesture,
                                     action = config.action(gesture),
-                                    available = true,
+                                    available = config.canDetect(gesture),
                                     unlockedOnly = gesture in config.unlockedOnly,
                                     onUnlockedOnlyChange = { on ->
                                         SnapEngine.store.update { it.withUnlockedOnly(gesture, on) }
@@ -326,9 +325,6 @@ fun SetupScreen(
                                     onClick = { onPick(gesture) },
                                 )
                             }
-                        }
-                        if (!config.canDetectHold) {
-                            Text("Your phone doesn't report holding the key, so Press & hold and Tap, then hold cannot be detected.")
                         }
                     }
                 }

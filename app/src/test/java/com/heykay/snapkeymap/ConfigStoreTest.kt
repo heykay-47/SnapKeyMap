@@ -65,7 +65,7 @@ class ConfigStoreTest {
     fun unknownStoredThemeColoursAndAccessNamesLoadAsDefaults() {
         val prefs = FakePreferences(mapOf(
             "setup_complete" to true,
-            "theme_colors" to "PURPLE",
+            "theme_colors" to "UNKNOWN",
             "dont_ask_access" to setOf("SERVICE", "CAMERA"),
         ))
 

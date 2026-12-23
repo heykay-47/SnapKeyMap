@@ -129,7 +129,7 @@ class SettingsBackupTest {
         assertFalse(older.pureBlack)
         assertEquals(ThemeMode.DARK, older.theme)
 
-        val unknown = parsed(json().put("themeColors", "PURPLE").toString()).applyTo(source)
+        val unknown = parsed(json().put("themeColors", "UNKNOWN").toString()).applyTo(source)
         assertEquals(ThemeColors.WALLPAPER, unknown.themeColors)
         assertTrue(unknown.pureBlack)
     }
