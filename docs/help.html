@@ -52,9 +52,9 @@
         <li><h3>Give log access</h3><p>Follow the instructions for your chosen method. Keep Shizuku running and allow SnapKey Map in it for prompt-free reading. Otherwise, choose <strong>Allow</strong> when Android asks for device logs.</p></li>
         <li><h3>Turn on accessibility</h3><p>Tap <strong>Open accessibility settings</strong> and turn on SnapKey Map. Even with ADB or Shizuku, the service runs accessibility actions, opens apps and the device-logs prompt from the background, receives supported key events, and helps keep the app running. It checks window-event package and class names to identify app activities, ignoring non-activity windows such as keyboards and status indicators. Only the latest activity's package name stays in memory and is used only to pause in the apps you choose. It cannot read screen content. If Android blocks the switch, open <strong>App info</strong>, tap the three-dot menu, choose <strong>Allow restricted settings</strong>, then retry.</p></li>
         <li><h3>Background operation (optional)</h3><p>Allow the battery-optimisation exemption to reduce ColorOS / OxygenOS interruptions, or tap <strong>Skip</strong>. This does not guarantee background detection.</p></li>
-        <li><h3>Notifications (optional)</h3><p>Allow alerts when detection pauses, or tap <strong>Skip</strong>. Actions do not need notification permission.</p></li>
-        <li><h3>Teach the key</h3><p>Set your phone's built-in Snap Key or Plus Key action to <strong>None</strong> or <strong>No action</strong> in Settings. Start teaching, press three times when asked, then hold once.</p></li>
-        <li><h3>Choose actions</h3><p>Tap <strong>Press</strong>, <strong>Double press</strong>, or <strong>Press &amp; hold</strong> and keep at least one action assigned. Tap <strong>Finish</strong>, test each gesture, and check <strong>Last:</strong> on the home screen.</p></li>
+        <li><h3>Notifications (optional)</h3><p>Allow notifications to see when detection pauses and to see a running stopwatch, or tap <strong>Skip</strong>. Actions do not need notification permission.</p></li>
+        <li><h3>Teach the key</h3><p>Open your phone's <strong>Settings &gt; Snap Key</strong> (<strong>Plus Key</strong> on OnePlus) and set its action to <strong>None</strong> or <strong>No action</strong>. Start teaching, press three times when asked, then hold once.</p></li>
+        <li><h3>Choose actions</h3><p>Tap <strong>Press</strong>, <strong>Double press</strong>, <strong>Triple press</strong>, <strong>Press &amp; hold</strong>, or <strong>Tap, then hold</strong> and keep at least one action assigned. Tap <strong>Finish</strong>, test each gesture, and check <strong>Last:</strong> on the home screen.</p></li>
       </ol>
       <p>Open <strong>⋮ &gt; Help &amp; feedback</strong> on the home screen and use <strong>Run setup again</strong> to revisit the wizard without clearing mappings. Existing installations with a taught key and granted log permission go straight to the home screen.</p>
     </section>
@@ -99,7 +99,7 @@
 
     <section id="actions" aria-labelledby="actions-heading">
       <h2 id="actions-heading">Choosing actions</h2>
-      <p>Tap <strong>Press</strong>, <strong>Double press</strong>, <strong>Press &amp; hold</strong>, or <strong>Tap, then hold</strong> on the home screen. Choose an app, supported shortcut, link, or device action. Test it and check the <strong>Last:</strong> text in the Ready card.</p>
+      <p>Tap <strong>Press</strong>, <strong>Double press</strong>, <strong>Triple press</strong>, <strong>Press &amp; hold</strong>, or <strong>Tap, then hold</strong> on the home screen. Choose an app, supported shortcut, link, or device action. Test it and check the <strong>Last:</strong> text in the Ready card.</p>
       <p>Turn on <strong>Open or leave</strong> under <strong>Open an app</strong> to use one gesture both ways. It opens the app, or goes to the home screen when the app is already in front. Leaving needs the SnapKey Map service. If you pause the same app in <strong>Pause in apps</strong>, the key opens it but can't leave it.</p>
       <p>To change the vibration that plays before an action, open the gesture again and tap <strong>Vibration</strong>. Choose a pattern or <strong>Off</strong>, and tap the play button to feel it first. For a ringer mode action, choose a vibration for each mode instead. All ringer mode actions share these.</p>
       <p>Tap the lock next to a gesture to run it only when your phone is unlocked.</p>
@@ -107,6 +107,8 @@
       <ul>
         <li>A double-press or tap-then-hold assignment adds a 350 ms wait after release before the single-press action runs.</li>
         <li>For Tap, then hold, tap once, then hold the second press. When assigned, a quick double press runs on release instead of on the second press down.</li>
+        <li>When Triple press has an action, a press or double press waits a split second to see if another press follows. Two quick presses then count as a double press, even if Double press does nothing.</li>
+        <li>The stopwatch starts with one press and stops with the next. All gestures share one stopwatch. Without notifications you see the time only when you stop it. Timer starts a countdown in your clock app, which may open its own screen.</li>
         <li>The known Find X9 log reports press and release edges. Other learned log formats need repeated events while held to detect a hold.</li>
         <li>The shortcut picker supports apps that offer <code>ACTION_CREATE_SHORTCUT</code>, not every pinned shortcut. Try a deep link instead. Direct-dial shortcuts are not supported because the app has no calling permission.</li>
         <li>Do Not Disturb needs notification policy access. On Android 15 or later, Silent can work without this access when Shizuku is running, SnapKey Map is allowed in it, and the ringer command succeeds. Otherwise, Silent needs notification policy access and may turn on Do Not Disturb. Without that access, the fallback skips Silent. In SnapKey Map, open <strong>Settings &gt; Do Not Disturb access &gt; Open settings</strong> to allow access. Settings may call this <strong>Modes access</strong>. If ColorOS hides the access switch, connect SnapKey Map to Shizuku and choose <strong>Allow with Shizuku</strong> in the dialog.</li>
@@ -173,7 +175,8 @@
       <ul>
         <li><strong>Read device logs</strong> (<code>READ_LOGS</code>): detect the Snap Key in the live system log.</li>
         <li><strong>Vibrate</strong> (<code>VIBRATE</code>): give feedback when an assigned action runs.</li>
-        <li><strong>Show notifications</strong> (<code>POST_NOTIFICATIONS</code>): tell you when detection pauses.</li>
+        <li><strong>Show notifications</strong> (<code>POST_NOTIFICATIONS</code>): tell you when detection pauses, and show the running stopwatch and its result.</li>
+        <li><strong>Set timers</strong> (<code>com.android.alarm.permission.SET_ALARM</code>): start a timer in your clock app when you use the Timer action.</li>
         <li><strong>Access notification policy</strong> (<code>ACCESS_NOTIFICATION_POLICY</code>): use Do Not Disturb and silent-mode controls.</li>
         <li><strong>Ask to ignore battery optimisation</strong> (<code>REQUEST_IGNORE_BATTERY_OPTIMIZATIONS</code>): request background operation.</li>
         <li><strong>Shizuku API access</strong> (<code>moe.shizuku.manager.permission.API_V23</code>): lets the app request log access, read logs and key input as the shell user, grant Do Not Disturb access, change the ringer on Android 15 or later, turn on its own accessibility service from the tile, and start Circle to Search when available. Shizuku must be running and SnapKey Map allowed in it. Reading logs through Shizuku avoids the device-logs prompt. Without that route, Android asks for one-time access after each app or phone restart and may ask again on reconnect.</li>

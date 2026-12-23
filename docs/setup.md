@@ -27,9 +27,11 @@ Open SnapKey Map. The wizard has seven steps. It saves your progress and resumes
 2. **Give log access.** Follow the [steps for your method](#log-access-shizuku--adb).
 3. **Turn on accessibility.** See [below](#how-to-grant-the-accessibility-permission).
 4. **Background operation (optional).** Allow the battery-optimisation exemption to reduce ColorOS interruptions, or tap **Skip**. Background reliability is not guaranteed.
-5. **Notifications (optional).** Allow alerts for paused detection, or tap **Skip**. Actions run without notifications.
-6. **Teach the key.** Set Oppo's own Snap Key action to **None** in phone Settings. Then follow the prompts: press three times and hold once.
-7. **Choose actions.** Tap **Press**, **Double press**, **Press & hold**, or **Tap, then hold**. Assign at least one action, then tap **Finish**.
+5. **Notifications (optional).** Allow notifications to see when detection pauses and to see a running stopwatch, or tap **Skip**. Actions run without them.
+6. **Teach the key.** Open your phone's **Settings › Snap Key** and set Oppo's own action to **None**. Then follow the prompts: press three times and hold once.
+7. **Choose actions.** Tap **Press**, **Double press**, **Triple press**, **Press & hold**, or **Tap, then hold**. Assign at least one action, then tap **Finish**.
+
+The home screen lists anything unfinished under **Left to set up**. SnapKey Map can't check Oppo's own action, so tap **Mark as done** after you set it to None.
 
 Test each gesture and check **Last:** in the Ready card. You can change actions on the home screen at any time. To repeat setup without clearing your mappings, choose **Run setup again** in Help & feedback.
 

@@ -35,12 +35,20 @@ If you declined the log-access prompt, wait a minute before you try again. Check
 
 ## A double press runs the single-press action
 
-Set Oppo's own Snap Key action to None. Keep SnapKey Map open, double-press the key, and read the **Last:** text.
+Open your phone's **Settings › Snap Key** and set Oppo's own action to None. Keep SnapKey Map open, double-press the key, and read the **Last:** text.
 
 - `press` means the app did not recognise the double press. Update to v1.0.3 or later.
 - `double press` means detection worked. Check the assigned action and that the selected app is still installed.
 
 When you report a detection problem, include your app version, ColorOS version, assigned actions, and the text under **Last:**. Do not share an unfiltered system log. Device logs can contain sensitive information.
+
+## Triple press says it can't be detected
+
+Your phone's log doesn't show when you let go of the key. Teach the key again while Shizuku runs, so the app can use precise input.
+
+## The timer doesn't start
+
+SnapKey Map asks your clock app to run it. Check that a clock app is installed and turned on. On the lock screen, it depends on the clock app.
 
 ## A banking app refuses to open while SnapKey Map is on
 

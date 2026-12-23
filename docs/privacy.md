@@ -12,9 +12,11 @@ The accessibility service can receive hardware key events from other apps when A
 
 **Copy report** and **Report a bug**, under **Details** on the status card, build a report on the phone. It lists the app, phone, ColorOS and Android versions, the setup method, the learned key, timing, the kind of each gesture's action, and the last 20 detections, which are kept only in memory. It never includes contact numbers, links, app names or log lines. The app does not send it anywhere. Copy report puts it on the clipboard, and Report a bug opens the GitHub form in your browser so you can review it before you submit.
 
+The Timer action sends only the length you chose to your phone's clock app. It needs the `com.android.alarm.permission.SET_ALARM` permission, which Android grants at install. The app can't read your alarms or timers. The stopwatch saves its start time and Android's boot count on the phone until you stop it. Backups don't include them.
+
 Keep these limits in mind:
 
-- A double-press or tap-then-hold assignment adds a wait after release before the single-press action runs: 350 ms by default, adjustable from 200 to 600 ms in **Timing**. The hold threshold defaults to 650 ms and can be set from 300 to 1200 ms. If the phone's log lines don't report the release, the shortest hold is higher, up to 475 ms.
+- A double-press, triple-press or tap-then-hold assignment adds a wait after release before the single-press action runs: 350 ms by default, adjustable from 200 to 600 ms in **Timing**. The hold threshold defaults to 650 ms and can be set from 300 to 1200 ms. If the phone's log lines don't report the release, the shortest hold is higher, up to 475 ms.
 - With a learned input key and a live Shizuku input stream, press and hold uses explicit key edges. Log fallback on the Find X9 infers press and release from known key lines. Other learned log formats need the line to repeat while the key is held.
 - Screen-off detection and background reliability depend on ColorOS and are not guaranteed.
 - The shortcut picker lists apps that provide `ACTION_CREATE_SHORTCUT`. It cannot list every pinned shortcut. A deep link may work instead.
