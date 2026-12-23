@@ -2,6 +2,7 @@ package com.heykay.snapkeymap
 
 /** How long after the last Snap Key log line we treat the key as released, before calibration. */
 const val DEFAULT_RELEASE_GAP_MS = 270L
+val RELEASE_GAP_RANGE_MS = 150L..450L
 
 private val NUMBERS = Regex("""\d+""")
 private val LOGGED_KEY_CODE = Regex("""\bkeyCode=([^,\s}]+)""")
@@ -130,7 +131,7 @@ object KeyLearning {
         val holdRepeats = holdTimes.size >= 3 && holdTimes.last() - holdTimes.first() >= 700
         val releaseGap = if (holdRepeats) {
             val gaps = holdTimes.zipWithNext { a, b -> b - a }.sorted()
-            (gaps[gaps.size / 2] * 3 / 2).coerceIn(150L, 450L)
+            (gaps[gaps.size / 2] * 3 / 2).coerceIn(RELEASE_GAP_RANGE_MS)
         } else {
             DEFAULT_RELEASE_GAP_MS
         }

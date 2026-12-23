@@ -137,6 +137,7 @@ class ConfigStore internal constructor(
     private fun bounded(config: Config) = config.copy(
         doublePressWindowMs = config.doublePressWindowMs.coerceIn(200L, 600L),
         holdMs = config.holdMs.coerceIn(300L, 1200L),
+        releaseGapMs = config.releaseGapMs.coerceIn(RELEASE_GAP_RANGE_MS),
     )
 
     private fun load(): Config {
@@ -166,7 +167,7 @@ class ConfigStore internal constructor(
                 KeySignature(tag, message, prefs.getString("log_uid", null)?.let(::normalizeLogUid))
             } else null,
             holdRepeats = prefs.getBoolean("hold_repeats", true),
-            releaseGapMs = prefs.getLong("release_gap", DEFAULT_RELEASE_GAP_MS),
+            releaseGapMs = prefs.getLong("release_gap", DEFAULT_RELEASE_GAP_MS).coerceIn(RELEASE_GAP_RANGE_MS),
             doublePressWindowMs = prefs.getLong("double_press_window", 350L).coerceIn(200L, 600L),
             holdMs = prefs.getLong("hold_ms", 650L).coerceIn(300L, 1200L),
             theme = ThemeMode.entries.firstOrNull { it.name == theme } ?: ThemeMode.SYSTEM,
