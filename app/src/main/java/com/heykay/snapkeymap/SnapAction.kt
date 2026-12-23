@@ -6,8 +6,14 @@ import org.json.JSONObject
 enum class Gesture(val title: String) {
     SINGLE("Press"),
     DOUBLE("Double press"),
+    TRIPLE("Triple press"),
     LONG("Press & hold"),
-    TAP_HOLD("Tap, then hold"),
+    TAP_HOLD("Tap, then hold");
+
+    companion object {
+        /** The Gestures [GestureDetector] can report. Screens offer only these. */
+        val DETECTED = entries - TRIPLE
+    }
 }
 
 enum class Section(val title: String) {

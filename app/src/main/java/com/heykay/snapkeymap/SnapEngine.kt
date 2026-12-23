@@ -7,9 +7,11 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.view.KeyEvent
 import com.heykay.snapkeymap.ui.ConsentActivity
+import java.time.LocalTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -377,9 +379,7 @@ object SnapEngine {
         val config = store.config.value
         if (!preciseState.value || !KeyMatching.matches(config.keyBinding(), KeySample.Input(event))) return
         if (ignored) return
-        inputGestures.wantsDouble = config.action(Gesture.DOUBLE) != SnapAction.NoAction
-        inputGestures.wantsLong = config.action(Gesture.LONG) != SnapAction.NoAction
-        inputGestures.wantsTapHold = config.action(Gesture.TAP_HOLD) != SnapAction.NoAction
+        inputGestures.listenFor(config, pressContext())
         markKeySeen()
         if (event.down) inputGestures.down() else inputGestures.up()
     }
@@ -449,9 +449,7 @@ object SnapEngine {
     /** Known Oppo logs report edges; other learned logs retain the silence-based fallback. */
     private fun onLogKeyLine(timestamp: String, explicitEdges: Boolean) {
         val config = store.config.value
-        logGestures.wantsDouble = config.action(Gesture.DOUBLE) != SnapAction.NoAction
-        logGestures.wantsLong = (explicitEdges || config.holdRepeats) && config.action(Gesture.LONG) != SnapAction.NoAction
-        logGestures.wantsTapHold = (explicitEdges || config.holdRepeats) && config.action(Gesture.TAP_HOLD) != SnapAction.NoAction
+        logGestures.listenFor(config, pressContext(), canDetectHold = explicitEdges || config.holdRepeats)
         if (explicitEdges) {
             inputPressed = false
             oplusEdges.accept(timestamp)
@@ -481,9 +479,8 @@ object SnapEngine {
         }
         val config = store.config.value
         if (!config.enabled || !KeyMatching.matches(config.keyBinding(), sample)) return false
-        keyGestures.wantsDouble = config.action(Gesture.DOUBLE) != SnapAction.NoAction
-        keyGestures.wantsLong = config.action(Gesture.LONG) != SnapAction.NoAction
-        keyGestures.wantsTapHold = config.action(Gesture.TAP_HOLD) != SnapAction.NoAction
+        val context = pressContext()
+        keyGestures.listenFor(config, context)
         when (event.action) {
             KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0) {
                 markKeySeen()
@@ -494,7 +491,7 @@ object SnapEngine {
                 keyGestures.up()
             }
         }
-        return foregroundApp !in config.pausedApps
+        return !config.leavesKeyToApp(context)
     }
 
     fun onForegroundApp(packageName: String) {
@@ -508,9 +505,21 @@ object SnapEngine {
         historyState.value = appendDetection(historyState.value, detected)
         lastDetected.value = detected
         val config = store.config.value
-        if (foregroundApp in config.pausedApps) return
-        if (gesture in config.unlockedOnly && app.getSystemService(KeyguardManager::class.java).isKeyguardLocked) return
-        ActionRunner.runGesture(SnapAccessibilityService.instance ?: app, config, gesture)
+        when (val resolution = config.resolve(gesture, pressContext())) {
+            Resolution.Paused -> Unit
+            is Resolution.Run ->
+                ActionRunner.runGesture(SnapAccessibilityService.instance ?: app, config, gesture, resolution.action)
+        }
+    }
+
+    private fun pressContext(): PressContext {
+        val time = LocalTime.now()
+        return PressContext(
+            screenOn = app.getSystemService(PowerManager::class.java).isInteractive,
+            locked = app.getSystemService(KeyguardManager::class.java).isKeyguardLocked,
+            foregroundApp = foregroundApp,
+            minuteOfDay = time.hour * 60 + time.minute,
+        )
     }
 
     internal fun beginTeaching(): TeachingHandle {

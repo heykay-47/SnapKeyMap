@@ -18,10 +18,18 @@ enum class SetupPage { METHOD, LOG_ACCESS, ACCESSIBILITY, BATTERY, NOTIFICATIONS
 data class Config(
     val enabled: Boolean = true,
     val showConfirmations: Boolean = true,
-    val pausedApps: Set<String> = emptySet(),
-    val unlockedOnly: Set<Gesture> = emptySet(),
     val unlockHintShown: Boolean = false,
-    val actions: Map<Gesture, SnapAction> = mapOf(Gesture.SINGLE to SnapAction.Device(DeviceAction.FLASHLIGHT)),
+    /** Never empty, with unique ids. [ConfigStore] and backups keep it valid. */
+    val profiles: List<Profile> = listOf(Profile(
+        DEFAULT_PROFILE_ID, DEFAULT_PROFILE_NAME, mapOf(Gesture.SINGLE to SnapAction.Device(DeviceAction.FLASHLIGHT)),
+    )),
+    val activeProfileId: String = profiles.first().id,
+    val schedule: ProfileSchedule? = null,
+    /** A Gesture without an entry keeps its other Action. So do [screenOffActions]. */
+    val lockScreenActions: Map<Gesture, SnapAction> = emptyMap(),
+    val screenOffActions: Map<Gesture, SnapAction> = emptyMap(),
+    /** Keyed by package name. */
+    val appRules: Map<String, AppRule> = emptyMap(),
     val ringerPresets: List<List<RingerMode>> = DEFAULT_RINGER_PRESETS,
     val gestureVibrations: Map<Gesture, VibrationChoice> = DEFAULT_GESTURE_VIBRATIONS,
     /** Shared by every Ringer action; played for the mode it switches to. */
@@ -55,6 +63,13 @@ data class Config(
     /** A hold needs either explicit down/up edges or log lines that repeat while held. */
     val canDetectHold get() = keyEvent != null || inputKey != null || logSignature?.hasExplicitKeyEdges == true || holdRepeats
 
+    val activeProfile get() = profiles.first { it.id == activeProfileId }
+    val actions get() = activeProfile.actions
+    val pausedApps get() = appRules.filterValues { it == AppRule.Pause }.keys
+    /** The Gestures that do nothing on the lock screen. */
+    val unlockedOnly get() = lockScreenActions.filterValues { it == SnapAction.NoAction }.keys
+
+    /** The active Profile's Action. [resolve] says what a press runs. */
     fun action(gesture: Gesture): SnapAction = actions[gesture] ?: SnapAction.NoAction
     fun vibration(gesture: Gesture): VibrationChoice = gestureVibrations[gesture] ?: DEFAULT_GESTURE_VIBRATION
     fun vibration(mode: RingerMode): VibrationChoice = ringerVibrations[mode] ?: mode.defaultVibrationChoice
@@ -82,10 +97,7 @@ internal fun Config.editRingerPreset(oldModes: List<RingerMode>, newModes: List<
     require(oldModes in ringerPresets)
     return copy(
         ringerPresets = ringerPresets.map { if (it == oldModes) newModes else it },
-        actions = actions.mapValues { (_, action) ->
-            if (action == SnapAction.Ringer(oldModes)) replacement else action
-        },
-    )
+    ).mapActions { if (it == SnapAction.Ringer(oldModes)) replacement else it }
 }
 
 class ConfigStore internal constructor(
@@ -139,32 +151,51 @@ class ConfigStore internal constructor(
         return true
     }
 
-    private fun bounded(config: Config) = config.copy(
+    private fun bounded(config: Config) = config.withValidProfiles().copy(
         doublePressWindowMs = config.doublePressWindowMs.coerceIn(200L, 600L),
         holdMs = config.holdMs.coerceIn(300L, 1200L),
         releaseGapMs = config.releaseGapMs.coerceIn(RELEASE_GAP_RANGE_MS),
     )
 
+    /**
+     * The Actions and where they apply, with every other setting at its default. Version 1.3 kept them under other
+     * keys. Those are read until the first save, which replaces them in one write, so stopping early loses nothing.
+     */
+    private fun loadActionSettings(): Config {
+        if (prefs.contains("profiles")) {
+            return Config(
+                profiles = loadProfiles(prefs.getString("profiles", null)),
+                activeProfileId = prefs.getString("active_profile", null).orEmpty(),
+                schedule = loadSchedule(prefs.getString("schedule", null)),
+                lockScreenActions = loadActions(prefs.getString("lock_screen_actions", null)),
+                screenOffActions = loadActions(prefs.getString("screen_off_actions", null)),
+                appRules = loadAppRules(prefs.getString("app_rules", null)),
+            )
+        }
+        val defaults = Config()
+        val unlockedOnly = prefs.getStringSet("unlocked_only", emptySet()).orEmpty()
+        return version13ActionSettings(
+            actions = VERSION_1_3_GESTURES.associateWith { gesture ->
+                SnapAction.fromJson(prefs.getString("action_${gesture.name}", null)) ?: defaults.action(gesture)
+            },
+            unlockedOnly = VERSION_1_3_GESTURES.filter { it.name in unlockedOnly }.toSet(),
+            pausedApps = prefs.getStringSet("paused_apps", emptySet()).orEmpty().toSet(),
+        )
+    }
+
     private fun load(): Config {
         val defaults = Config()
-        val actions = Gesture.entries.associateWith { gesture ->
-            SnapAction.fromJson(prefs.getString("action_${gesture.name}", null)) ?: defaults.action(gesture)
-        }
+        val actionSettings = loadActionSettings()
         val keyCode = prefs.getInt("key_code", -1)
         val tag = prefs.getString("log_tag", null)
         val message = prefs.getString("log_message", null)
         val theme = prefs.getString("theme", null)
         val themeColors = prefs.getString("theme_colors", null)
-        val config = Config(
+        val config = bounded(actionSettings.copy(
             enabled = prefs.getBoolean("enabled", true),
             showConfirmations = prefs.getBoolean("show_confirmations", true),
-            pausedApps = prefs.getStringSet("paused_apps", emptySet()).orEmpty().toSet(),
-            unlockedOnly = Gesture.entries.filter {
-                it.name in prefs.getStringSet("unlocked_only", emptySet()).orEmpty()
-            }.toSet(),
             unlockHintShown = prefs.getBoolean("unlock_hint_shown", false),
-            actions = actions,
-            ringerPresets = loadRingerPresets(prefs.getString("ringer_presets", null), actions.values),
+            ringerPresets = loadRingerPresets(prefs.getString("ringer_presets", null), actionSettings.allActions()),
             gestureVibrations = Gesture.entries.associateWith {
                 VibrationChoice.fromJson(prefs.getString("vibration_${it.name}", null)) ?: defaults.vibration(it)
             },
@@ -178,9 +209,9 @@ class ConfigStore internal constructor(
                 KeySignature(tag, message, prefs.getString("log_uid", null)?.let(::normalizeLogUid))
             } else null,
             holdRepeats = prefs.getBoolean("hold_repeats", true),
-            releaseGapMs = prefs.getLong("release_gap", DEFAULT_RELEASE_GAP_MS).coerceIn(RELEASE_GAP_RANGE_MS),
-            doublePressWindowMs = prefs.getLong("double_press_window", 350L).coerceIn(200L, 600L),
-            holdMs = prefs.getLong("hold_ms", 650L).coerceIn(300L, 1200L),
+            releaseGapMs = prefs.getLong("release_gap", DEFAULT_RELEASE_GAP_MS),
+            doublePressWindowMs = prefs.getLong("double_press_window", 350L),
+            holdMs = prefs.getLong("hold_ms", 650L),
             theme = ThemeMode.entries.firstOrNull { it.name == theme } ?: ThemeMode.SYSTEM,
             themeColors = ThemeColors.entries.firstOrNull { it.name == themeColors } ?: ThemeColors.WALLPAPER,
             pureBlack = prefs.getBoolean("pure_black", false),
@@ -204,7 +235,7 @@ class ConfigStore internal constructor(
             dontAskAccess = AccessNeed.entries.filter {
                 it.name in prefs.getStringSet("dont_ask_access", emptySet()).orEmpty()
             }.toSet(),
-        )
+        ))
         if (!prefs.contains("setup_complete")) {
             val migrated = config.copy(
                 setupComplete = config.isTaught && hasLogPermission(),
@@ -223,8 +254,6 @@ class ConfigStore internal constructor(
         prefs.edit().apply {
             putBoolean("enabled", config.enabled)
             putBoolean("show_confirmations", config.showConfirmations)
-            putStringSet("paused_apps", config.pausedApps)
-            putStringSet("unlocked_only", config.unlockedOnly.map { it.name }.toSet())
             putBoolean("unlock_hint_shown", config.unlockHintShown)
             putString("theme", config.theme.name)
             putString("theme_colors", config.themeColors.name)
@@ -236,7 +265,15 @@ class ConfigStore internal constructor(
             putString("grant_method", config.grantMethod?.name)
             putStringSet("setup_skipped", config.setupSkipped.map { it.name }.toSet())
             putStringSet("dont_ask_access", config.dontAskAccess.map { it.name }.toSet())
-            Gesture.entries.forEach { putString("action_${it.name}", config.action(it).toJson()) }
+            putString("profiles", profilesToJson(config.profiles).toString())
+            putString("active_profile", config.activeProfileId)
+            putString("schedule", config.schedule?.let { scheduleToJson(it).toString() })
+            putString("lock_screen_actions", actionsToJson(config.lockScreenActions).toString())
+            putString("screen_off_actions", actionsToJson(config.screenOffActions).toString())
+            putString("app_rules", appRulesToJson(config.appRules).toString())
+            VERSION_1_3_GESTURES.forEach { remove("action_${it.name}") }
+            remove("unlocked_only")
+            remove("paused_apps")
             putString("ringer_presets", ringerPresetsToJson(config.ringerPresets))
             Gesture.entries.forEach { putString("vibration_${it.name}", config.vibration(it).toJson()) }
             RingerMode.entries.forEach { putString("ringer_vibration_${it.name}", config.vibration(it).toJson()) }

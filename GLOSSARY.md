@@ -9,7 +9,7 @@ The programmable hardware key on the Oppo Find X9. Its own system action is set 
 _Avoid_: quick key, shortcut button
 
 **Gesture**:
-One of five ways to use the **Snap Key**: Press, Double press, Triple press, Press & hold, and Tap, then hold. Each gesture has one **Action** and one **Lock-screen action**.
+One of five ways to use the **Snap Key**: Press, Double press, Triple press, Press & hold, and Tap, then hold. Each gesture has one **Action** in each **Profile**, and can have a **Lock-screen action** and a **Screen-off action**.
 _Avoid_: Trigger, click type
 
 **Learned key**:
@@ -38,9 +38,21 @@ _Avoid_: Toast, pop-up
 What a **Gesture** does while the lock screen is showing: the same **Action**, nothing, or a different **Action**.
 _Avoid_: Locked action, only when unlocked
 
+**Screen-off action**:
+What a **Gesture** does while the screen is off, if it should differ from what it does otherwise.
+_Avoid_: Sleep action, always-on action
+
 **App rule**:
 A choice for one app that applies while it is in front: either pause, so **Actions** don't run and the **Snap Key** keeps its normal behaviour, or use different **Actions**.
 _Avoid_: Paused app, excluded app, per-app profile
+
+**Profile**:
+A named set of **Actions**, one per **Gesture**. The active Profile is the one the user chose, and its Actions run unless something more specific applies.
+_Avoid_: Mode, preset, scene
+
+**Profile schedule**:
+The time of day when one **Profile** is used instead of the active one. It can cross midnight. It doesn't change which Profile is active.
+_Avoid_: Automation, timer, routine
 
 **Vibration**:
 The pattern the phone plays when a **Gesture**'s **Action** runs or a **Ringer mode** changes, or Off.

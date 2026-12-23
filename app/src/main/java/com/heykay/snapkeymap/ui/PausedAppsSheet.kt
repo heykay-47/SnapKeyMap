@@ -37,6 +37,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.heykay.snapkeymap.SnapEngine
+import com.heykay.snapkeymap.withPaused
+import com.heykay.snapkeymap.withoutPausedApps
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -79,7 +81,7 @@ internal fun PausedAppsSheet(onDismiss: () -> Unit) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         TextButton(
-                            onClick = { SnapEngine.store.update { it.copy(pausedApps = emptySet()) } },
+                            onClick = { SnapEngine.store.update { it.withoutPausedApps() } },
                             enabled = config.pausedApps.isNotEmpty(),
                         ) {
                             Icon(Icons.Rounded.ClearAll, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -105,9 +107,7 @@ internal fun PausedAppsSheet(onDismiss: () -> Unit) {
                         selected = selected,
                         onClick = {
                             SnapEngine.store.update {
-                                it.copy(pausedApps = if (entry.packageName in it.pausedApps) {
-                                    it.pausedApps - entry.packageName
-                                } else it.pausedApps + entry.packageName)
+                                it.withPaused(entry.packageName, entry.packageName !in it.pausedApps)
                             }
                         },
                         modifier = Modifier.semantics { stateDescription = if (selected) "Paused" else "Not paused" },

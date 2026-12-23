@@ -1,0 +1,196 @@
+package com.heykay.snapkeymap
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+internal const val DEFAULT_PROFILE_ID = "default"
+internal const val DEFAULT_PROFILE_NAME = "Default"
+internal const val MAX_PROFILES = 20
+internal const val MAX_PROFILE_NAME_LENGTH = 40
+internal const val MAX_APP_RULES = 1000
+private const val MAX_PROFILE_ID_LENGTH = 64
+private const val MAX_PACKAGE_NAME_LENGTH = 255
+private val MINUTES_OF_DAY = 0 until 24 * 60
+
+/** The Gestures version 1.3 had. Its saved settings and format-1 backups contain no others. */
+internal val VERSION_1_3_GESTURES = Gesture.entries - Gesture.TRIPLE
+
+/**
+ * A named set of Actions. In the active Profile, a Gesture without an entry does nothing. In a scheduled Profile,
+ * it uses the active Profile's Action.
+ */
+data class Profile(val id: String, val name: String, val actions: Map<Gesture, SnapAction>) {
+    init {
+        require(id.isNotBlank() && id.length <= MAX_PROFILE_ID_LENGTH) { "A Profile has a missing or too long id." }
+    }
+}
+
+/**
+ * The time of day when a Profile is used instead of the active one. [endMinute] is the first minute it no longer
+ * applies. It can come before [startMinute], to cross midnight. Equal minutes mean the whole day.
+ */
+data class ProfileSchedule(val profileId: String, val startMinute: Int, val endMinute: Int) {
+    init {
+        require(startMinute in MINUTES_OF_DAY && endMinute in MINUTES_OF_DAY) {
+            "A Profile schedule has a time outside the day."
+        }
+    }
+
+    fun includes(minuteOfDay: Int): Boolean =
+        if (startMinute < endMinute) minuteOfDay in startMinute until endMinute
+        else minuteOfDay >= startMinute || minuteOfDay < endMinute
+}
+
+sealed interface AppRule {
+    /** SnapKey Map does nothing in the app, and the app receives the key. */
+    data object Pause : AppRule
+
+    /** A Gesture without an entry keeps the Action it has in other apps. */
+    data class Use(val actions: Map<Gesture, SnapAction>) : AppRule
+}
+
+/** Control characters could fake extra lines in the Restore dialog, so names never contain them. */
+internal fun cleanProfileName(name: String): String =
+    name.filterNot(Char::isISOControl).trim().take(MAX_PROFILE_NAME_LENGTH)
+        .dropLastWhile(Char::isHighSurrogate).trimEnd().ifEmpty { "Profile" }
+
+private val PACKAGE_NAME = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
+
+internal fun isPackageName(name: String): Boolean =
+    name.length <= MAX_PACKAGE_NAME_LENGTH && PACKAGE_NAME.matches(name)
+
+/** Version 1.3 settings in the current model. Only when unlocked is a Lock-screen action that does nothing. */
+internal fun version13ActionSettings(
+    actions: Map<Gesture, SnapAction>,
+    unlockedOnly: Set<Gesture>,
+    pausedApps: Set<String>,
+) = Config(
+    profiles = listOf(Profile(DEFAULT_PROFILE_ID, DEFAULT_PROFILE_NAME, actions)),
+    lockScreenActions = unlockedOnly.associateWith { SnapAction.NoAction },
+    appRules = pausedApps.associateWith { AppRule.Pause },
+)
+
+/** Makes sure there is a Profile, the active one exists, a schedule points at one, and a backup would accept them all. */
+internal fun Config.withValidProfiles(): Config {
+    val kept = profiles.distinctBy { it.id }.take(MAX_PROFILES)
+        .map { it.copy(name = cleanProfileName(it.name)) }
+        .ifEmpty { Config().profiles }
+    fun exists(id: String) = kept.any { it.id == id }
+    return copy(
+        profiles = kept,
+        activeProfileId = activeProfileId.takeIf(::exists) ?: kept.first().id,
+        schedule = schedule?.takeIf { exists(it.profileId) },
+        appRules = if (appRules.size <= MAX_APP_RULES) appRules
+            else appRules.entries.take(MAX_APP_RULES).associate { it.key to it.value },
+    )
+}
+
+internal fun Config.scheduledProfile(minuteOfDay: Int): Profile? =
+    schedule?.takeIf { it.includes(minuteOfDay) }?.let { active -> profiles.firstOrNull { it.id == active.profileId } }
+
+/** The Gestures to list for the active Profile. One that can't be detected is listed only if it has an Action. */
+internal fun Config.listedGestures(): List<Gesture> =
+    Gesture.entries.filter { it in Gesture.DETECTED || action(it) != SnapAction.NoAction }
+
+/** Sets the active Profile's Actions. */
+internal fun Config.withActions(actions: Map<Gesture, SnapAction>): Config =
+    copy(profiles = profiles.map { if (it.id == activeProfileId) it.copy(actions = actions) else it })
+
+internal fun Config.withAction(gesture: Gesture, action: SnapAction): Config = withActions(actions + (gesture to action))
+
+internal fun Config.withUnlockedOnly(gesture: Gesture, on: Boolean): Config = copy(
+    lockScreenActions = if (on) lockScreenActions + (gesture to SnapAction.NoAction) else lockScreenActions - gesture,
+)
+
+internal fun Config.withPaused(packageName: String, paused: Boolean): Config =
+    copy(appRules = if (paused) appRules + (packageName to AppRule.Pause) else appRules - packageName)
+
+internal fun Config.withoutPausedApps(): Config = copy(appRules = appRules.filterValues { it != AppRule.Pause })
+
+/** Changes every Action in the settings. A new place for Actions belongs here and in [allActions]. */
+internal fun Config.mapActions(change: (SnapAction) -> SnapAction): Config {
+    fun Map<Gesture, SnapAction>.changed() = mapValues { change(it.value) }
+    return copy(
+        profiles = profiles.map { it.copy(actions = it.actions.changed()) },
+        lockScreenActions = lockScreenActions.changed(),
+        screenOffActions = screenOffActions.changed(),
+        appRules = appRules.mapValues { (_, rule) ->
+            when (rule) {
+                AppRule.Pause -> rule
+                is AppRule.Use -> AppRule.Use(rule.actions.changed())
+            }
+        },
+    )
+}
+
+internal fun Config.allActions(): List<SnapAction> = profiles.flatMap { it.actions.values } +
+    lockScreenActions.values + screenOffActions.values +
+    appRules.values.filterIsInstance<AppRule.Use>().flatMap { it.actions.values }
+
+internal fun Config.usedRingerPresets(): Set<List<RingerMode>> =
+    allActions().filterIsInstance<SnapAction.Ringer>().map { it.modes }.toSet()
+
+internal fun actionsToJson(actions: Map<Gesture, SnapAction>): JSONObject = JSONObject().apply {
+    actions.forEach { (gesture, action) -> put(gesture.name, JSONObject(action.toJson())) }
+}
+
+internal fun profilesToJson(profiles: List<Profile>): JSONArray = JSONArray().apply {
+    profiles.forEach {
+        put(JSONObject().put("id", it.id).put("name", it.name).put("actions", actionsToJson(it.actions)))
+    }
+}
+
+internal fun scheduleToJson(schedule: ProfileSchedule): JSONObject = JSONObject()
+    .put("profile", schedule.profileId)
+    .put("startMinute", schedule.startMinute)
+    .put("endMinute", schedule.endMinute)
+
+internal fun appRulesToJson(rules: Map<String, AppRule>): JSONObject = JSONObject().apply {
+    rules.forEach { (packageName, rule) ->
+        put(packageName, when (rule) {
+            AppRule.Pause -> JSONObject().put("type", "pause")
+            is AppRule.Use -> JSONObject().put("type", "use").put("actions", actionsToJson(rule.actions))
+        })
+    }
+}
+
+// The load functions read this phone's own saved settings, so they keep what they can. A backup is checked strictly.
+
+private fun jsonObject(text: String?): JSONObject = runCatching { JSONObject(text ?: "{}") }.getOrNull() ?: JSONObject()
+
+/** An unreadable Action loads as Do nothing, so an override never falls through to an Action it was hiding. */
+internal fun loadActions(json: JSONObject?): Map<Gesture, SnapAction> =
+    if (json == null) emptyMap() else Gesture.entries.filter { json.has(it.name) }.associateWith {
+        SnapAction.fromJson(json.optJSONObject(it.name)?.toString()) ?: SnapAction.NoAction
+    }
+
+internal fun loadActions(text: String?): Map<Gesture, SnapAction> = loadActions(jsonObject(text))
+
+internal fun loadProfiles(text: String?): List<Profile> {
+    val array = runCatching { JSONArray(text ?: "[]") }.getOrNull() ?: return emptyList()
+    return (0 until array.length()).mapNotNull { index ->
+        runCatching {
+            val json = array.getJSONObject(index)
+            Profile(json.getString("id"), json.getString("name"), loadActions(json.optJSONObject("actions")))
+        }.getOrNull()
+    }
+}
+
+internal fun loadSchedule(text: String?): ProfileSchedule? = text?.let {
+    runCatching {
+        val json = JSONObject(it)
+        ProfileSchedule(json.getString("profile"), json.getInt("startMinute"), json.getInt("endMinute"))
+    }.getOrNull()
+}
+
+internal fun loadAppRules(text: String?): Map<String, AppRule> {
+    val json = jsonObject(text)
+    return json.keys().asSequence().mapNotNull { packageName ->
+        val rule = json.optJSONObject(packageName)
+        when (rule?.optString("type")) {
+            "pause" -> packageName to AppRule.Pause
+            "use" -> packageName to AppRule.Use(loadActions(rule.optJSONObject("actions")))
+            else -> null
+        }
+    }.toMap()
+}

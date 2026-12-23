@@ -71,6 +71,8 @@ import com.heykay.snapkeymap.SnapAction
 import com.heykay.snapkeymap.SnapEngine
 import com.heykay.snapkeymap.canUseShizuku
 import com.heykay.snapkeymap.editRingerPreset
+import com.heykay.snapkeymap.usedRingerPresets
+import com.heykay.snapkeymap.withAction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -113,7 +115,7 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
     }
 
     fun choose(action: SnapAction) {
-        SnapEngine.store.update { it.copy(actions = it.actions + (gesture to action)) }
+        SnapEngine.store.update { it.withAction(gesture, action) }
         val needsDnd = action is SnapAction.Ringer && RingerMode.SILENT in action.modes && !canUseShizuku() ||
             action == SnapAction.Device(DeviceAction.DO_NOT_DISTURB)
         if (needsDnd && !context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted) {
@@ -342,7 +344,7 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
         RingerSheet(
             presets = config.ringerPresets,
             selected = (current as? SnapAction.Ringer)?.modes,
-            assigned = config.actions.values.filterIsInstance<SnapAction.Ringer>().map { it.modes }.toSet(),
+            assigned = config.usedRingerPresets(),
             onPick = { modes ->
                 showRingerDialog = false
                 choose(SnapAction.Ringer(modes))

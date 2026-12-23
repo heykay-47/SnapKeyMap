@@ -1,0 +1,173 @@
+package com.heykay.snapkeymap
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ActionSettingsStorageTest {
+    /** Preferences as version 1.3.0 saves them. */
+    private val version13 = mapOf(
+        "setup_complete" to true,
+        "enabled" to true,
+        "action_SINGLE" to """{"type":"device","action":"CAMERA"}""",
+        "action_DOUBLE" to """{"type":"app","package":"com.example.app","name":"Example app"}""",
+        "action_LONG" to """{"type":"ringer","modes":["RING","SILENT"]}""",
+        "action_TAP_HOLD" to """{"type":"none"}""",
+        "unlocked_only" to setOf("DOUBLE", "TAP_HOLD"),
+        "paused_apps" to setOf("com.example.paused", "com.example.game"),
+        "ringer_presets" to """[["RING","VIBRATE","SILENT"]]""",
+        "hold_ms" to 800L,
+    )
+    private val version13Keys =
+        listOf("action_SINGLE", "action_DOUBLE", "action_LONG", "action_TAP_HOLD", "unlocked_only", "paused_apps")
+
+    private fun load(prefs: FakePreferences) = ConfigStore(prefs) { false }.config.value
+
+    private fun assertVersion13Settings(config: Config) {
+        assertEquals(SnapAction.Device(DeviceAction.CAMERA), config.action(Gesture.SINGLE))
+        assertEquals(SnapAction.OpenApp("com.example.app", "Example app"), config.action(Gesture.DOUBLE))
+        assertEquals(SnapAction.Ringer(listOf(RingerMode.RING, RingerMode.SILENT)), config.action(Gesture.LONG))
+        assertEquals(SnapAction.NoAction, config.action(Gesture.TAP_HOLD))
+        assertEquals(SnapAction.NoAction, config.action(Gesture.TRIPLE))
+        assertEquals(1, config.profiles.size)
+        assertEquals(
+            mapOf(Gesture.DOUBLE to SnapAction.NoAction, Gesture.TAP_HOLD to SnapAction.NoAction),
+            config.lockScreenActions,
+        )
+        assertEquals(
+            mapOf("com.example.paused" to AppRule.Pause, "com.example.game" to AppRule.Pause),
+            config.appRules,
+        )
+        assertEquals(emptyMap<Gesture, SnapAction>(), config.screenOffActions)
+        assertEquals(null, config.schedule)
+        assertEquals(800L, config.holdMs)
+        assertTrue(listOf(RingerMode.RING, RingerMode.SILENT) in config.ringerPresets)
+    }
+
+    @Test
+    fun version13SettingsKeepTheirMeaning() {
+        assertVersion13Settings(load(FakePreferences(version13)))
+    }
+
+    @Test
+    fun loadingVersion13SettingsAgainBeforeAnythingIsSavedGivesTheSameResult() {
+        val prefs = FakePreferences(version13)
+        val first = load(prefs)
+        assertEquals(version13, prefs.getAll())
+        assertEquals(first, load(prefs))
+    }
+
+    @Test
+    fun theFirstSaveReplacesTheVersion13KeysInOneWrite() {
+        val prefs = FakePreferences(version13)
+        ConfigStore(prefs) { false }.update { it.copy(showConfirmations = false) }
+
+        assertEquals(1, prefs.applies)
+        version13Keys.forEach { assertFalse(it, prefs.contains(it)) }
+        assertVersion13Settings(load(prefs))
+        assertFalse(load(prefs).showConfirmations)
+    }
+
+    @Test
+    fun aFailedFirstSaveLeavesTheVersion13Settings() {
+        val prefs = FakePreferences(version13)
+        prefs.outcomes += CommitOutcome.FALSE
+        assertFalse(ConfigStore(prefs) { false }.updateConfirmed { it.withAction(Gesture.SINGLE, SnapAction.NoAction) })
+        assertEquals(version13, prefs.getAll())
+        assertVersion13Settings(load(prefs))
+    }
+
+    @Test
+    fun version13KeysLeftBehindAreIgnoredOnceTheNewOnesExist() {
+        val prefs = FakePreferences(version13)
+        ConfigStore(prefs) { false }.update {
+            it.withAction(Gesture.SINGLE, SnapAction.NoAction).withoutPausedApps().withUnlockedOnly(Gesture.DOUBLE, false)
+        }
+        prefs.edit().putString("action_SINGLE", version13.getValue("action_SINGLE") as String)
+            .putStringSet("paused_apps", mutableSetOf("com.example.paused")).apply()
+
+        val config = load(prefs)
+        assertEquals(SnapAction.NoAction, config.action(Gesture.SINGLE))
+        assertEquals(emptyMap<String, AppRule>(), config.appRules)
+        assertEquals(setOf(Gesture.TAP_HOLD), config.unlockedOnly)
+    }
+
+    @Test
+    fun aFreshInstallStartsWithTheFlashlightOnPress() {
+        val config = load(FakePreferences(emptyMap()))
+        assertEquals(SnapAction.Device(DeviceAction.FLASHLIGHT), config.action(Gesture.SINGLE))
+        assertEquals(emptyMap<Gesture, SnapAction>(), config.lockScreenActions)
+        assertEquals(emptyMap<String, AppRule>(), config.appRules)
+    }
+
+    @Test
+    fun allActionSettingsSurviveAReload() {
+        val prefs = FakePreferences()
+        val store = ConfigStore(prefs) { false }
+        store.update {
+            it.copy(
+                profiles = it.profiles + Profile("night", "Night", mapOf(Gesture.TRIPLE to SnapAction.NoAction)),
+                activeProfileId = "night",
+                schedule = ProfileSchedule("default", 22 * 60, 7 * 60),
+                lockScreenActions = mapOf(Gesture.SINGLE to SnapAction.Device(DeviceAction.FLASHLIGHT)),
+                screenOffActions = mapOf(Gesture.LONG to SnapAction.NoAction),
+                appRules = mapOf(
+                    "com.example.camera" to AppRule.Use(mapOf(Gesture.DOUBLE to SnapAction.OpenLink("https://example.com"))),
+                    "com.example.paused" to AppRule.Pause,
+                ),
+            )
+        }
+        assertEquals("night", store.config.value.activeProfileId)
+        assertEquals(store.config.value, load(prefs))
+
+        store.update { it.copy(schedule = null) }
+        assertEquals(null, load(prefs).schedule)
+    }
+
+    @Test
+    fun aMissingActiveOrScheduledProfileIsRepairedOnSaveAndLoad() {
+        val prefs = FakePreferences()
+        val store = ConfigStore(prefs) { false }
+        store.update {
+            it.copy(
+                profiles = listOf(Profile("a", "  Work\n", emptyMap()), Profile("a", "Copy", emptyMap()), Profile("b", "", emptyMap())),
+                activeProfileId = "gone",
+                schedule = ProfileSchedule("gone", 0, 60),
+            )
+        }
+        assertEquals(listOf("Work", "Profile"), store.config.value.profiles.map { it.name })
+        assertEquals("a", store.config.value.activeProfileId)
+        assertEquals(null, store.config.value.schedule)
+
+        store.update { it.copy(profiles = emptyList()) }
+        assertEquals(Config().profiles, store.config.value.profiles)
+
+        prefs.edit().putString("profiles", "not json").putString("schedule", """{"profile":"a","startMinute":9999,"endMinute":0}""").apply()
+        assertEquals(Config().profiles, load(prefs).profiles)
+        assertEquals(null, load(prefs).schedule)
+    }
+
+    @Test
+    fun anUnreadableActionLoadsAsDoNothingInsteadOfFallingThrough() {
+        val prefs = FakePreferences()
+        ConfigStore(prefs) { false }.update { it }
+        prefs.edit().putString("lock_screen_actions", """{"SINGLE":{"type":"future"},"QUADRUPLE":{"type":"none"}}""").apply()
+        assertEquals(mapOf(Gesture.SINGLE to SnapAction.NoAction), load(prefs).lockScreenActions)
+    }
+
+    @Test
+    fun theLockToggleAndPausedAppsLeaveOtherSettingsAlone() {
+        val rule = AppRule.Use(mapOf(Gesture.SINGLE to SnapAction.NoAction))
+        val flashlight = SnapAction.Device(DeviceAction.FLASHLIGHT)
+        val config = Config(
+            lockScreenActions = mapOf(Gesture.LONG to flashlight),
+            appRules = mapOf("com.example.camera" to rule),
+        )
+        val changed = config.withUnlockedOnly(Gesture.SINGLE, true).withPaused("com.example.game", true)
+        assertEquals(setOf(Gesture.SINGLE), changed.unlockedOnly)
+        assertEquals(setOf("com.example.game"), changed.pausedApps)
+        assertEquals(config, changed.withUnlockedOnly(Gesture.SINGLE, false).withPaused("com.example.game", false))
+        assertEquals(mapOf("com.example.camera" to rule), changed.withoutPausedApps().appRules)
+    }
+}
