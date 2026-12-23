@@ -477,6 +477,40 @@ class SettingsBackupTest {
     }
 
     @Test
+    fun aFlashlightBrightnessIsRestoredAndListedInEveryPlace() {
+        val actions = mapOf<Gesture, SnapAction>(
+            Gesture.SINGLE to SnapAction.Flashlight(2),
+            Gesture.DOUBLE to SnapAction.Device(DeviceAction.FLASHLIGHT),
+        )
+        val original = Config(
+            profiles = listOf(Profile("default", "Default", actions), Profile("night", "Night", actions)),
+            lockScreenActions = actions,
+            screenOffActions = actions,
+            appRules = mapOf("com.example.camera" to AppRule.Use(actions)),
+        )
+        val backup = parsed(backupToJson(original))
+        assertEquals(original, backup.applyTo(Config()))
+        fun shown(levels: TorchLevels?) =
+            backup.withBrightnessFor(levels).actionSummary(EnglishTexts).filter { it.second != "Do nothing" }
+        fun everywhere(press: String) =
+            listOf("", " on the lock screen", " with the screen off", " in com.example.camera", " in the Night Profile")
+                .flatMap { listOf("Press$it" to press, "Double press$it" to "Flashlight on / off") }
+
+        assertEquals(everywhere("Flashlight on / off, 2%"), shown(TorchLevels.of(45, 20)))
+        assertEquals("Fewer levels", everywhere("Flashlight on / off, 25%"), shown(TorchLevels.of(4, 2)))
+        assertEquals("No levels", everywhere("Flashlight on / off"), shown(null))
+    }
+
+    @Test
+    fun refusesAFlashlightBrightnessThatIsOutOfRangeOrNotANumber() {
+        listOf(0, -1, 101, 5_000_000_000L, 1.5, "50", JSONObject.NULL).forEach { percent ->
+            val flashlight = JSONObject().put("type", "flashlight").put("percent", percent)
+            assertRejected(json().apply { activeActions().put("SINGLE", flashlight) }.toString())
+            assertRejected(json().apply { getJSONObject("lockScreenActions").put("SINGLE", flashlight) }.toString())
+        }
+    }
+
+    @Test
     fun refusesATaskerTaskWithoutAUsableName() {
         listOf("", "  ", "a\nb", "a".repeat(201), 5, JSONObject.NULL).forEach { name ->
             val task = JSONObject().put("type", "tasker").put("task", name)

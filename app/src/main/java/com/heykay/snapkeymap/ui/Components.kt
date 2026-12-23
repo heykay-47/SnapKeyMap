@@ -174,6 +174,7 @@ fun actionIcon(action: SnapAction): ImageVector = when (action) {
     is SnapAction.Ringer -> Icons.Rounded.Vibration
     is SnapAction.Timer -> Icons.Rounded.HourglassBottom
     is SnapAction.TaskerTask -> Icons.Rounded.SmartToy
+    is SnapAction.Flashlight -> Icons.Rounded.FlashlightOn
     is SnapAction.Device -> when (action.action) {
         DeviceAction.FLASHLIGHT -> Icons.Rounded.FlashlightOn
         DeviceAction.DO_NOT_DISTURB -> Icons.Rounded.DoNotDisturbOn

@@ -25,6 +25,7 @@ import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.SettingsBackup
 import com.heykay.snapkeymap.SnapEngine
 import com.heykay.snapkeymap.actionSummary
+import com.heykay.snapkeymap.fittedToThisPhone
 import com.heykay.snapkeymap.texts
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
@@ -54,7 +55,11 @@ internal fun BackupGroup() {
     }
     LaunchedEffect(restoreUri) {
         val uri = restoreUri ?: return@LaunchedEffect
-        when (val file = withContext(Dispatchers.IO) { readBackup { context.contentResolver.openInputStream(uri) } }) {
+        val file = withContext(Dispatchers.IO) {
+            val read = readBackup { context.contentResolver.openInputStream(uri) }
+            if (read is BackupFile.Ready) BackupFile.Ready(read.backup.fittedToThisPhone(context)) else read
+        }
+        when (file) {
             is BackupFile.Ready -> pendingRestore = file.backup
             is BackupFile.Invalid -> {
                 restoreUri = null

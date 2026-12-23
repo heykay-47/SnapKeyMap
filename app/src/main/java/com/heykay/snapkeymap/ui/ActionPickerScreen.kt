@@ -69,6 +69,7 @@ import androidx.core.content.IntentCompat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.heykay.snapkeymap.ActionPlace
+import com.heykay.snapkeymap.ActionRunner
 import com.heykay.snapkeymap.DeviceAction
 import com.heykay.snapkeymap.Gesture
 import com.heykay.snapkeymap.R
@@ -122,6 +123,9 @@ internal fun ActionPickerScreen(
     var showShortcuts by rememberSaveable { mutableStateOf(false) }
     var showRingerDialog by rememberSaveable { mutableStateOf(false) }
     var showTimerDialog by rememberSaveable { mutableStateOf(false) }
+    var showFlashlightDialog by rememberSaveable { mutableStateOf(false) }
+    val torch by ActionRunner.torch.collectAsStateWithLifecycle()
+    val torchLevels = torch?.levels
     var showTaskerDialog by rememberSaveable { mutableStateOf(false) }
     var showDndDialog by rememberSaveable { mutableStateOf(false) }
     var leaveNextPick by rememberSaveable { mutableStateOf(false) }
@@ -306,17 +310,26 @@ internal fun ActionPickerScreen(
                     }
                     items(actions, key = { "device:" + it.name }) { device ->
                         val action = SnapAction.Device(device)
+                        val isFlashlight = device == DeviceAction.FLASHLIGHT
+                        val selected = current == action || isFlashlight && current is SnapAction.Flashlight
+                        val hasBrightness = isFlashlight && torchLevels != null
                         PickRow(
                             icon = { VectorIcon(actionIcon(action)) },
                             title = stringResource(device.label),
                             subtitle = when (device) {
+                                DeviceAction.FLASHLIGHT -> when {
+                                    !hasBrightness -> null
+                                    selected -> brightnessText((current as? SnapAction.Flashlight)?.percent)
+                                    else -> stringResource(R.string.flashlight_pick_description)
+                                }
                                 DeviceAction.STOPWATCH -> stringResource(R.string.stopwatch_description)
                                 DeviceAction.WIFI -> stringResource(R.string.wifi_description)
                                 DeviceAction.AIRPLANE_MODE -> stringResource(R.string.airplane_mode_description)
                                 else -> null
                             },
-                            selected = current == action,
-                        ) { choose(action) }
+                            selected = selected,
+                            role = if (hasBrightness) Role.Button else Role.RadioButton,
+                        ) { if (hasBrightness) showFlashlightDialog = true else choose(action) }
                     }
                     if (showTimer) item {
                         val timer = current as? SnapAction.Timer
@@ -467,6 +480,17 @@ internal fun ActionPickerScreen(
             onConfirm = { seconds ->
                 showTimerDialog = false
                 choose(SnapAction.Timer(seconds))
+            },
+        )
+    }
+    if (showFlashlightDialog && torchLevels != null) {
+        FlashlightDialog(
+            levels = torchLevels,
+            initial = (current as? SnapAction.Flashlight)?.percent,
+            onDismiss = { showFlashlightDialog = false },
+            onConfirm = { percent ->
+                showFlashlightDialog = false
+                choose(percent?.let(SnapAction::Flashlight) ?: SnapAction.Device(DeviceAction.FLASHLIGHT))
             },
         )
     }
