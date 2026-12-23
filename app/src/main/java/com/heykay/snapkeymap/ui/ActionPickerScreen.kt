@@ -193,7 +193,7 @@ internal fun ActionPickerScreen(
     val filteredApps = remember(apps, search) { apps?.filter { matches(it.label) } }
     val actionsBySection = remember(search) {
         Section.entries.associateWith { section ->
-            DeviceAction.entries.filter { it.section == section && matches(texts.get(it.label)) }
+            DeviceAction.entries.filter { it.section == section && it.isFoundBy(search, texts) }
         }
     }
 
@@ -286,6 +286,14 @@ internal fun ActionPickerScreen(
                 val showTimer = section == Section.PHONE && matches(texts.get(R.string.timer_search))
                 if (actions.isNotEmpty() || showRinger || showTimer) {
                     item { SectionHeader(stringResource(section.title), Modifier.padding(horizontal = 16.dp)) }
+                    if (section == Section.SWITCHES) item(key = "switches") {
+                        Text(
+                            stringResource(R.string.switches_intro),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        )
+                    }
                     if (showRinger) item {
                         PickRow(
                             icon = { VectorIcon(actionIcon(SnapAction.Ringer(RingerMode.entries.toList()))) },
@@ -301,7 +309,12 @@ internal fun ActionPickerScreen(
                         PickRow(
                             icon = { VectorIcon(actionIcon(action)) },
                             title = stringResource(device.label),
-                            subtitle = if (device == DeviceAction.STOPWATCH) stringResource(R.string.stopwatch_description) else null,
+                            subtitle = when (device) {
+                                DeviceAction.STOPWATCH -> stringResource(R.string.stopwatch_description)
+                                DeviceAction.WIFI -> stringResource(R.string.wifi_description)
+                                DeviceAction.AIRPLANE_MODE -> stringResource(R.string.airplane_mode_description)
+                                else -> null
+                            },
                             selected = current == action,
                         ) { choose(action) }
                     }

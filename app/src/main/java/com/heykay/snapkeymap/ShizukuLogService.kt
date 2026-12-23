@@ -6,6 +6,7 @@ import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.os.Binder
+import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -48,17 +49,21 @@ class ShizukuLogService : Binder() {
             reply?.writeString(result.output)
             return true
         }
-        if (code == GRANT_DND_TRANSACTION || code == SET_RINGER_TRANSACTION) {
+        if (code == GRANT_DND_TRANSACTION || code == SET_RINGER_TRANSACTION || code == SET_SWITCH_TRANSACTION) {
             data.enforceInterface(DESCRIPTOR)
-            val command = if (code == SET_RINGER_TRANSACTION) {
-                val mode = when (data.readInt()) {
-                    AudioManager.RINGER_MODE_NORMAL -> "NORMAL"
-                    AudioManager.RINGER_MODE_SILENT -> "SILENT"
-                    AudioManager.RINGER_MODE_VIBRATE -> "VIBRATE"
-                    else -> throw IllegalArgumentException("Invalid ringer mode")
+            val command = when (code) {
+                SET_RINGER_TRANSACTION -> {
+                    val mode = when (data.readInt()) {
+                        AudioManager.RINGER_MODE_NORMAL -> "NORMAL"
+                        AudioManager.RINGER_MODE_SILENT -> "SILENT"
+                        AudioManager.RINGER_MODE_VIBRATE -> "VIBRATE"
+                        else -> throw IllegalArgumentException("Invalid ringer mode")
+                    }
+                    listOf("cmd", "audio", "set-ringer-mode", mode)
                 }
-                listOf("cmd", "audio", "set-ringer-mode", mode)
-            } else listOf("cmd", "notification", "allow_dnd", "com.heykay.snapkeymap")
+                SET_SWITCH_TRANSACTION -> switchCommand(data.readInt(), data.readInt(), Build.VERSION.SDK_INT)
+                else -> listOf("cmd", "notification", "allow_dnd", "com.heykay.snapkeymap")
+            }
             val result = runCatching {
                 val proc = ProcessBuilder(command)
                     .redirectErrorStream(true).start()
@@ -133,6 +138,7 @@ class ShizukuLogService : Binder() {
         const val GRANT_DND_TRANSACTION = IBinder.FIRST_CALL_TRANSACTION + 2
         const val SET_RINGER_TRANSACTION = IBinder.FIRST_CALL_TRANSACTION + 3
         const val ENABLE_SERVICE_TRANSACTION = IBinder.FIRST_CALL_TRANSACTION + 4
+        const val SET_SWITCH_TRANSACTION = IBinder.FIRST_CALL_TRANSACTION + 5
     }
 }
 
@@ -150,6 +156,12 @@ internal suspend fun grantDndAccessWithShizuku(context: Context): ShizukuGrantRe
 internal suspend fun setRingerWithShizuku(context: Context, mode: Int): ShizukuGrantResult =
     ShizukuCommands.run(context, ShizukuLogService.SET_RINGER_TRANSACTION, mode, connectTimeoutMs = 5_000)
 
+/** Sends only which switch and which way. The Shizuku process picks the command. */
+internal suspend fun setSwitchWithShizuku(context: Context, switch: PhoneSwitch, on: Boolean): ShizukuGrantResult =
+    ShizukuCommands.run(
+        context, ShizukuLogService.SET_SWITCH_TRANSACTION, switch.ordinal, if (on) 1 else 0, connectTimeoutMs = 5_000,
+    )
+
 internal suspend fun enableServiceWithShizuku(context: Context): ShizukuGrantResult =
     ShizukuCommands.run(context, ShizukuLogService.ENABLE_SERVICE_TRANSACTION, connectTimeoutMs = 5_000)
 
@@ -163,6 +175,8 @@ private object ShizukuCommands {
         val args = Shizuku.UserServiceArgs(ComponentName(context, ShizukuLogService::class.java))
             .tag("commands")
             .processNameSuffix("commands")
+            // Raise it with every change to a transaction or to PhoneSwitch, so Shizuku replaces an older process.
+            .version(2)
             .daemon(false)
         val connected = CompletableDeferred<IBinder>()
         var binder: IBinder? = null
@@ -196,13 +210,13 @@ private object ShizukuCommands {
     suspend fun run(
         context: Context,
         transaction: Int,
-        mode: Int? = null,
+        vararg args: Int,
         connectTimeoutMs: Long = 15_000,
     ): ShizukuGrantResult = mutex.withLock {
-        withContext(Dispatchers.Main) { runCommand(context, transaction, mode, connectTimeoutMs) }
+        withContext(Dispatchers.Main) { runCommand(context, transaction, args, connectTimeoutMs) }
     }
 
-    private suspend fun runCommand(context: Context, transaction: Int, mode: Int?, connectTimeoutMs: Long): ShizukuGrantResult {
+    private suspend fun runCommand(context: Context, transaction: Int, args: IntArray, connectTimeoutMs: Long): ShizukuGrantResult {
         check(canUseShizuku()) { "Shizuku isn't running or SnapKey Map isn't allowed in it" }
         val active = connection ?: Connection(context.applicationContext).also {
             connection = it
@@ -222,7 +236,7 @@ private object ShizukuCommands {
                 val reply = Parcel.obtain()
                 try {
                     data.writeInterfaceToken(ShizukuLogService.DESCRIPTOR)
-                    if (mode != null) data.writeInt(mode)
+                    args.forEach(data::writeInt)
                     if (!service.transact(transaction, data, reply, 0)) throw IOException("Shizuku command unavailable")
                     reply.readException()
                     ShizukuGrantResult(reply.readInt(), reply.readString().orEmpty())

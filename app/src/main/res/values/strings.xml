@@ -76,6 +76,7 @@
 
     <!-- Action sections -->
     <string name="section_phone">Phone</string>
+    <string name="section_switches">Connections &amp; settings</string>
     <string name="section_screen">Screen &amp; navigation</string>
     <string name="section_media">Music &amp; video</string>
     <string name="section_open">Open</string>
@@ -90,6 +91,12 @@
     <string name="action_stopwatch">Stopwatch start / stop</string>
     <string name="action_timer">Timer for %1$s</string>
     <string name="action_tasker">Tasker: %1$s</string>
+    <string name="action_wifi">Wi-Fi on / off</string>
+    <string name="action_bluetooth">Bluetooth on / off</string>
+    <string name="action_mobile_data">Mobile data on / off</string>
+    <string name="action_auto_rotate">Auto-rotate on / off</string>
+    <string name="action_location">Location on / off</string>
+    <string name="action_airplane_mode">Airplane mode on / off</string>
     <string name="action_screenshot">Take a screenshot</string>
     <string name="action_circle_to_search">Circle to Search</string>
     <string name="action_lock_screen">Lock the screen</string>
@@ -126,6 +133,15 @@
     <string name="open_or_leave_title">Open or leave</string>
     <string name="open_or_leave_description">If the app you pick is already in front, go to the home screen instead.</string>
 
+    <string name="switches_intro">These need Shizuku. Without it, a press opens the matching settings instead. During a call, a press won\'t turn off Wi-Fi or mobile data, or turn on airplane mode.</string>
+    <string name="wifi_description">Turning Wi-Fi off can stop Shizuku if you started it with wireless debugging.</string>
+    <string name="airplane_mode_description">Airplane mode can turn Wi-Fi off, and that can stop Shizuku.</string>
+    <!-- Other words that find an action in the picker's search. -->
+    <string name="search_wifi">wifi, WLAN, internet</string>
+    <string name="search_mobile_data">mobile data, cellular, network</string>
+    <string name="search_auto_rotate">auto rotate, screen rotation, orientation, portrait, landscape</string>
+    <string name="search_location">GPS</string>
+    <string name="search_airplane_mode">aeroplane mode, flight mode</string>
     <string name="stopwatch_description">Press to start, press again to stop and see the time. All gestures share one stopwatch.</string>
     <string name="timer_pick">Timer…</string>
     <string name="timer_description">Start a countdown in your clock app</string>
@@ -206,6 +222,25 @@
     <string name="dnd_not_ours">SnapKey Map can\'t turn off Do Not Disturb that something else turned on</string>
     <string name="dnd_on">Do Not Disturb on</string>
     <string name="dnd_off">Do Not Disturb off</string>
+    <string name="wifi_on">Wi-Fi on</string>
+    <string name="wifi_off">Wi-Fi off</string>
+    <string name="bluetooth_on">Bluetooth on</string>
+    <string name="bluetooth_off">Bluetooth off</string>
+    <string name="mobile_data_on">Mobile data on</string>
+    <string name="mobile_data_off">Mobile data off</string>
+    <string name="auto_rotate_on">Auto-rotate on</string>
+    <string name="auto_rotate_off">Auto-rotate off</string>
+    <string name="location_on">Location on</string>
+    <string name="location_off">Location off</string>
+    <string name="airplane_mode_on">Airplane mode on</string>
+    <string name="airplane_mode_off">Airplane mode off</string>
+    <string name="switch_in_call">Not changed, because it could cut your call</string>
+    <string name="switch_failed">Couldn\'t change this setting or open its page</string>
+    <string name="switch_shizuku_not_running">Shizuku isn\'t running, so this opens settings instead.</string>
+    <string name="switch_shizuku_not_allowed">SnapKey Map isn\'t allowed in Shizuku, so this opens settings instead.</string>
+    <string name="switch_refused">Your phone didn\'t change it, so this opens settings instead.</string>
+    <!-- %1$s is one of the three sentences above. -->
+    <string name="switch_unlock">%1$s Unlock the phone to see them.</string>
     <string name="stopwatch_started">Stopwatch started. Run it again to stop.</string>
     <string name="stopwatch_result">Stopwatch: %1$s</string>
     <!-- Minutes, seconds, tenths -->
@@ -439,7 +474,7 @@
     <string name="silent_dnd_explanation">Android lets ordinary apps reach Silent only by turning on Do Not Disturb. Shizuku lets SnapKey Map switch the ringer the way the system does, so Silent stays plain Silent and Do Not Disturb stays off. This needs Shizuku running and Android 15 or later. The one-time ADB grant only lets the app read logs, so it can\'t do this.</string>
     <string name="help_safe_title">Is it safe?</string>
     <string name="help_safe_summary">Logs stay on your phone; learn what each permission does.</string>
-    <string name="help_safe_body">The app has no INTERNET permission. It does not send your logs or settings off the phone. Apps and websites you open handle their own data.\n\nLog access can see the whole live system log. Lines are checked in memory, not saved as a log. While teaching, observations stay in memory with message digits replaced by #. One learned signature is saved: tag, shortened message and source UID, plus hold timing. Key lines must match that source UID, so other apps cannot fake presses by copying a line.\n\nAccessibility cannot read window content. Settings are private to the app; Android backup is off.\n\nIf you allow SnapKey Map in Shizuku, the app also uses Shizuku to run logcat as the shell user. Shizuku must be running for this. Lines are still checked in memory and discarded, not saved as a log, with the teaching exception above. Through Shizuku the app also reads key input events to detect the Snap Key precisely, and switches the ringer mode so Silent doesn\'t turn on Do Not Disturb. Circle to Search uses Shizuku when it\'s available. Other mapped actions don\'t use Shizuku. The SnapKey service tile uses it to turn the accessibility service on, and leaves your other accessibility services as they are.\n\nPermissions: read device logs; vibrate; show notifications; access Do Not Disturb controls; ask to ignore battery optimisation; start timers in your clock app; run the Tasker tasks you choose, if you have Tasker and allow it; ask Shizuku for the one-time log grant and shell log reading.\n\nThe code is open source. Provided as is, without warranty. READ_LOGS granted over adb is powerful. Give it only to apps you trust.</string>
+    <string name="help_safe_body">The app has no INTERNET permission. It does not send your logs or settings off the phone. Apps and websites you open handle their own data.\n\nLog access can see the whole live system log. Lines are checked in memory, not saved as a log. While teaching, observations stay in memory with message digits replaced by #. One learned signature is saved: tag, shortened message and source UID, plus hold timing. Key lines must match that source UID, so other apps cannot fake presses by copying a line.\n\nAccessibility cannot read window content. Settings are private to the app; Android backup is off.\n\nIf you allow SnapKey Map in Shizuku, the app also uses Shizuku to run logcat as the shell user. Shizuku must be running for this. Lines are still checked in memory and discarded, not saved as a log, with the teaching exception above. Through Shizuku the app also reads key input events to detect the Snap Key precisely, and switches the ringer mode so Silent doesn\'t turn on Do Not Disturb. Actions that turn Wi-Fi, Bluetooth, mobile data, auto-rotate, location or airplane mode on or off run one fixed command each through Shizuku. Without Shizuku they open settings instead. Circle to Search uses Shizuku when it\'s available. Other mapped actions don\'t use Shizuku. The SnapKey service tile uses it to turn the accessibility service on, and leaves your other accessibility services as they are.\n\nPermissions: read device logs; vibrate; show notifications; access Do Not Disturb controls; ask to ignore battery optimisation; start timers in your clock app; run the Tasker tasks you choose, if you have Tasker and allow it; ask Shizuku for the one-time log grant and the uses above.\n\nThe code is open source. Provided as is, without warranty. READ_LOGS granted over adb is powerful. Give it only to apps you trust.</string>
     <string name="help_website">Full help on the website</string>
     <string name="help_contact">Contact</string>
     <string name="telegram_body">Ask questions, share setups and hear about new releases. Bugs still go to GitHub so they can be tracked.</string>
