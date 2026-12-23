@@ -224,4 +224,29 @@ class GestureDetectorTest {
         h.detector.up()
         assertFalse(h.detector.hasHandledPress)
     }
+
+    @Test
+    fun aPressIsUndecidedUntilItsGestureIsReported() {
+        val h = Harness()
+        assertFalse(h.detector.hasUndecidedPress)
+        h.detector.down()
+        assertTrue("the key is down", h.detector.hasUndecidedPress)
+        h.advanceTo(50)
+        h.detector.up()
+        assertTrue("a second press can follow", h.detector.hasUndecidedPress)
+        h.advanceTo(400)
+        assertEquals(listOf(Gesture.SINGLE), h.gestures)
+        assertFalse(h.detector.hasUndecidedPress)
+
+        h.detector.down()
+        h.advanceTo(1050)
+        assertEquals(listOf(Gesture.SINGLE, Gesture.LONG), h.gestures)
+        assertFalse("the hold was reported before the release", h.detector.hasUndecidedPress)
+        h.detector.up()
+        assertFalse(h.detector.hasUndecidedPress)
+
+        h.detector.down()
+        h.detector.reset()
+        assertFalse(h.detector.hasUndecidedPress)
+    }
 }

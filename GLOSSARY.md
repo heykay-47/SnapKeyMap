@@ -43,7 +43,7 @@ The **Action** that starts a countdown of a chosen length in the phone's clock a
 _Avoid_: Alarm, stopwatch
 
 **Lock-screen action**:
-What a **Gesture** does while the lock screen is showing: the same **Action**, nothing, or a different **Action**.
+What a **Gesture** does while the phone is locked: the same **Action**, nothing, or a different **Action**.
 _Avoid_: Locked action, only when unlocked
 
 **Screen-off action**:
@@ -97,6 +97,10 @@ _Avoid_: Logcat mode
 **Precise input**:
 Reading the **Snap Key**'s press and release events directly, through Shizuku.
 _Avoid_: Getevent mode, input mode
+
+**Press history**:
+The page that lists the last 50 presses of the **Snap Key**, with the **Gesture**, the time and what happened. It shows the **Action** that ran or the reason nothing ran. It exists only in memory. **Try** and **Teaching** aren't listed.
+_Avoid_: Activity log, event log
 
 **SnapKey Map service**:
 The app's accessibility service. Key detection and screen **Actions** such as Lock the screen run inside it. Its Quick Settings tile is called SnapKey service, because the full name gets cut off there.

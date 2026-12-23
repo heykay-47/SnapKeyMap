@@ -6,7 +6,7 @@ The `Use SnapKey Map` bar at the top of Home turns SnapKey Map on and off. Off h
 
 - `main-switch`: the `Use SnapKey Map` bar. The whole bar is the touch target. It shows the same value as the [Quick Settings tile](./quick-settings-tile.md).
 - `checklist`: `Left to set up` in the card, with one entry for each unfinished item. Notifications and background operation leave when they are allowed. `Mark as done` removes the Oppo item, because the app can't read that setting. The mark has no undo in the app, and a backup doesn't contain it.
-- `status-ready`: `Ready`, with `Press the Snap Key to try it.` or `Last: <gesture> · just now` / `· Ns ago`.
+- `status-ready`: `Ready`, with `Press the Snap Key to try it.` or `Last: <gesture> · just now` / `· Ns ago`. Clearing [Press history](./press-history.md) brings back the first text.
 - `status-attention`: `Needs attention`, with `The SnapKey Map service is off. …` (the rest depends on how the key is detected), `Log access is missing. Grant it again to detect the key.`, or `Teach the Snap Key again so it can be detected.`, plus a `Fix` button.
 - `status-shizuku-waiting`: `Waiting for Shizuku`, with an `Open Shizuku` button, when the app can read the log only through Shizuku and Shizuku has stopped. `Fix` also covers `Allow SnapKey Map in Shizuku to detect the key.`
 - `status-paused`: `Paused`. WAITING says `Tap "Allow" on the pop-up.`, or `Connecting through Shizuku…` when Shizuku reads the logs; declined access says `Log access was declined. Wait a minute, then tap Connect and choose Allow.` Otherwise it says `Tap Connect to start listening for the Snap Key again.` Connect appears only when the switch is on, no warning shows and the app isn't waiting for consent.

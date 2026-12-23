@@ -79,6 +79,7 @@ Stable handles in the app (see `features/` for each journey):
 - Try buttons: `Try Press`, `Try Double press`, `Try Triple press`, `Try Press & hold`, `Try Tap, then hold`, when the gesture is available and has an action.
 - Settings rows: `Teach the Snap Key again`, `Timing`, `Show confirmations`, `Pause in apps`, `SnapKey Map service`, `Log access`, `Do Not Disturb access`, `Notifications`, `Background operation`, `Theme`, `Back up settings`, `Restore settings`, `About SnapKey Map`.
 - Bug reports: `Copy report` and `Report a bug` in Home's Details, and `Open the bug form` in Help & feedback. See [Bug report](features/bug-report.md) before using the clipboard or browser.
+- Press history, in Help & feedback: each press is one node whose content description holds the gesture, the time and what happened. `Clear` empties the list.
 - Back arrow on every inner screen: `Back`.
 
 Raw adb, for anything the helper doesn't cover: `/mnt/c/platform-tools/adb.exe shell ...`.

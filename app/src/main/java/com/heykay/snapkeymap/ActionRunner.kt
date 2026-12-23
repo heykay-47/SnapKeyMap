@@ -35,8 +35,9 @@ object ActionRunner {
     private var torchOn: Boolean? = null
     private var torchWatched = false
     private var torchUnavailable = false
-    // Null means no pending toggle; otherwise this carries that run's confirmation override.
-    private var pendingTorchToggle: Boolean? = null
+    private class TorchToggle(val alwaysConfirm: Boolean, val onResult: (ActionResult) -> Unit)
+    /** A toggle that waits for Android to say whether the flashlight is on. */
+    private var pendingTorchToggle: TorchToggle? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val ringerMutex = Mutex()
 
@@ -45,16 +46,27 @@ object ActionRunner {
     }
 
     /** Vibrates for [gesture], then runs [action]. A Ringer action vibrates for its new mode instead. */
-    fun runGesture(context: Context, config: Config, gesture: Gesture, action: SnapAction, alwaysConfirm: Boolean = false) {
+    fun runGesture(
+        context: Context,
+        config: Config,
+        gesture: Gesture,
+        action: SnapAction,
+        alwaysConfirm: Boolean = false,
+        onResult: (ActionResult) -> Unit = {},
+    ) {
         if (action == SnapAction.NoAction) return
         if (action !is SnapAction.Ringer) vibrate(context, config.vibration(gesture))
-        run(context, action, alwaysConfirm)
+        run(context, action, alwaysConfirm, onResult)
     }
 
-    fun run(context: Context, action: SnapAction, alwaysConfirm: Boolean = false) {
-        try {
+    /**
+     * Every branch returns its [ActionResult]. An action that finishes later returns [ActionResult.Started] and passes
+     * the real result to [onResult] itself, after this function has returned.
+     */
+    fun run(context: Context, action: SnapAction, alwaysConfirm: Boolean = false, onResult: (ActionResult) -> Unit = {}) {
+        val result = try {
             when (action) {
-                SnapAction.NoAction -> Unit
+                SnapAction.NoAction -> return
                 is SnapAction.OpenApp -> openApp(context, action)
                 is SnapAction.OpenShortcut -> {
                     val intent = Intent.parseUri(action.intentUri, Intent.URI_INTENT_SCHEME).apply {
@@ -65,7 +77,7 @@ object ActionRunner {
                         )
                     }
                     if (intent.action == Intent.ACTION_CALL) {
-                        toast(context, R.string.direct_dial_unsupported)
+                        notRun(context, R.string.direct_dial_unsupported)
                     } else start(context, intent)
                 }
                 is SnapAction.OpenLink -> start(
@@ -77,44 +89,44 @@ object ActionRunner {
                     Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(action.number))),
                 )
                 is SnapAction.Timer -> startTimer(context, action, alwaysConfirm)
-                is SnapAction.Device -> runDevice(context, action.action, alwaysConfirm)
-                is SnapAction.Ringer -> cycleRinger(context, action, alwaysConfirm)
+                is SnapAction.Device -> runDevice(context, action.action, alwaysConfirm, onResult)
+                is SnapAction.Ringer -> cycleRinger(context, action, alwaysConfirm, onResult)
             }
         } catch (e: ActivityNotFoundException) {
-            toast(context, R.string.no_app_can_do, action.label(context.texts))
+            notRun(context, R.string.no_app_can_do, action.label(context.texts))
         } catch (e: Exception) {
             val texts = context.texts
-            toast(context, failureMessage(texts, texts.get(R.string.run_action_failed, action.label(texts)), e))
+            notRun(context, failureMessage(texts, texts.get(R.string.run_action_failed, action.label(texts)), e))
         }
+        onResult(result)
     }
 
-    private fun openApp(context: Context, action: SnapAction.OpenApp) {
+    private fun openApp(context: Context, action: SnapAction.OpenApp): ActionResult {
         val intent = context.packageManager.getLaunchIntentForPackage(action.packageName)
-        if (intent == null) {
-            toast(context, R.string.app_not_installed_any_more, action.appName)
-            return
-        }
+            ?: return notRun(context, R.string.app_not_installed_any_more, action.appName)
         intent.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-        if (!action.leaveWhenInFront) {
+        if (!action.leaveWhenInFront) return start(context, intent)
+        if (SnapAccessibilityService.instance == null) {
             start(context, intent)
-        } else if (SnapAccessibilityService.instance == null) {
-            start(context, intent)
-            needAccess(context, AccessNeed.SERVICE, R.string.service_needed_to_leave)
-        } else when (SnapEngine.openOrLeave(action.packageName)) {
+            return ActionResult.Started(needAccess(context, AccessNeed.SERVICE, R.string.service_needed_to_leave))
+        }
+        return when (SnapEngine.openOrLeave(action.packageName)) {
             AppStep.OPEN -> start(context, intent)
             AppStep.LEAVE -> global(context, AccessibilityService.GLOBAL_ACTION_HOME)
-            AppStep.WAIT -> Unit
+            AppStep.WAIT -> ActionResult.NotRun(context.texts.get(R.string.app_still_moving, action.appName))
         }
     }
 
-    private fun runDevice(context: Context, action: DeviceAction, alwaysConfirm: Boolean) {
-        when (action) {
-            DeviceAction.FLASHLIGHT -> toggleTorch(context, alwaysConfirm)
+    private fun runDevice(
+        context: Context, action: DeviceAction, alwaysConfirm: Boolean, onResult: (ActionResult) -> Unit,
+    ): ActionResult {
+        return when (action) {
+            DeviceAction.FLASHLIGHT -> toggleTorch(context, alwaysConfirm, onResult)
             DeviceAction.DO_NOT_DISTURB -> toggleDoNotDisturb(context, alwaysConfirm)
-            DeviceAction.STOPWATCH -> if (!stopStopwatch(context)) startStopwatch(context, alwaysConfirm)
+            DeviceAction.STOPWATCH -> stopStopwatch(context) ?: startStopwatch(context, alwaysConfirm)
             DeviceAction.SCREENSHOT -> global(context, AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT)
-            DeviceAction.CIRCLE_TO_SEARCH -> if (!CircleToSearch.start()) {
-                toast(context, R.string.circle_to_search_unavailable)
+            DeviceAction.CIRCLE_TO_SEARCH -> if (CircleToSearch.start()) ActionResult.Started() else {
+                notRun(context, R.string.circle_to_search_unavailable)
             }
             DeviceAction.LOCK_SCREEN -> global(context, AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)
             DeviceAction.NOTIFICATIONS -> global(context, AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)
@@ -126,14 +138,10 @@ object ActionRunner {
             DeviceAction.PLAY_PAUSE -> mediaKey(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
             DeviceAction.NEXT_TRACK -> mediaKey(context, KeyEvent.KEYCODE_MEDIA_NEXT)
             DeviceAction.PREVIOUS_TRACK -> mediaKey(context, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
-            DeviceAction.MEDIA_VOLUME_UP -> context.getSystemService(AudioManager::class.java)
-                .adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
-            DeviceAction.MEDIA_VOLUME_DOWN -> context.getSystemService(AudioManager::class.java)
-                .adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
-            DeviceAction.MEDIA_MUTE -> context.getSystemService(AudioManager::class.java)
-                .adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI)
-            DeviceAction.VOLUME_PANEL -> context.getSystemService(AudioManager::class.java)
-                .adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_SAME, AudioManager.FLAG_SHOW_UI)
+            DeviceAction.MEDIA_VOLUME_UP -> mediaVolume(context, AudioManager.ADJUST_RAISE)
+            DeviceAction.MEDIA_VOLUME_DOWN -> mediaVolume(context, AudioManager.ADJUST_LOWER)
+            DeviceAction.MEDIA_MUTE -> mediaVolume(context, AudioManager.ADJUST_TOGGLE_MUTE)
+            DeviceAction.VOLUME_PANEL -> mediaVolume(context, AudioManager.ADJUST_SAME)
             DeviceAction.CAMERA -> {
                 val locked = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
                 start(
@@ -157,8 +165,8 @@ object ActionRunner {
         }
     }
 
-    private fun startTimer(context: Context, action: SnapAction.Timer, alwaysConfirm: Boolean) {
-        start(
+    private fun startTimer(context: Context, action: SnapAction.Timer, alwaysConfirm: Boolean): ActionResult {
+        val started = start(
             context,
             Intent(AlarmClock.ACTION_SET_TIMER)
                 .putExtra(AlarmClock.EXTRA_LENGTH, action.seconds)
@@ -169,43 +177,54 @@ object ActionRunner {
             val texts = context.texts
             confirm(context, texts.get(R.string.timer_sent, durationText(texts, action.seconds)), alwaysConfirm)
         }
+        return started
     }
 
-    private fun startStopwatch(context: Context, alwaysConfirm: Boolean) {
+    private fun startStopwatch(context: Context, alwaysConfirm: Boolean): ActionResult {
         val now = SystemClock.elapsedRealtime()
         Stopwatch(context).start(now, bootCount(context))
         Notifications.showStopwatchRunning(context, now)
-        confirm(context, R.string.stopwatch_started, alwaysConfirm)
+        return confirm(context, R.string.stopwatch_started, alwaysConfirm)
     }
 
-    /** Shows the time even with confirmations off, since it is the point of the action. False if none was running. */
-    internal fun stopStopwatch(context: Context): Boolean {
-        val ms = Stopwatch(context).stop(SystemClock.elapsedRealtime(), bootCount(context)) ?: return false
+    /** Shows the time even with confirmations off, since it is the point of the action. Null if none was running. */
+    internal fun stopStopwatch(context: Context): ActionResult? {
+        val ms = Stopwatch(context).stop(SystemClock.elapsedRealtime(), bootCount(context)) ?: return null
         val texts = context.texts
         val result = texts.get(R.string.stopwatch_result, stopwatchTime(texts, ms))
         Notifications.showStopwatchResult(context, result)
         toast(context, result, long = true)
-        return true
+        return ActionResult.Done(result)
     }
 
     /** Android raises it at every start, before other apps run. Without it a reboot can't be told, so this throws. */
     private fun bootCount(context: Context): Int =
         Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT)
 
-    private fun start(context: Context, intent: Intent) {
+    /** Android can block an app from opening and not say so. */
+    private fun start(context: Context, intent: Intent): ActionResult {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        return ActionResult.Started()
     }
 
-    private fun global(context: Context, id: Int) {
+    private fun global(context: Context, id: Int): ActionResult {
         val service = SnapAccessibilityService.instance
-        if (service == null) needAccess(context, AccessNeed.SERVICE, R.string.service_needed)
-        else service.performGlobalAction(id)
+            ?: return ActionResult.NotRun(needAccess(context, AccessNeed.SERVICE, R.string.service_needed))
+        return if (service.performGlobalAction(id)) ActionResult.Started()
+        else ActionResult.NotRun(context.texts.get(R.string.android_refused))
     }
 
-    private fun mediaKey(context: Context, keyCode: Int) {
+    private fun mediaVolume(context: Context, direction: Int): ActionResult {
+        context.getSystemService(AudioManager::class.java)
+            .adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI)
+        return ActionResult.Started()
+    }
+
+    private fun mediaKey(context: Context, keyCode: Int): ActionResult {
         val audio = context.getSystemService(AudioManager::class.java)
         audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
         audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+        return ActionResult.Started()
     }
 
     private fun watchTorch(context: Context): String? {
@@ -221,9 +240,9 @@ object ActionRunner {
                     if (cameraId != torchCameraId) return
                     torchUnavailable = false
                     torchOn = enabled
-                    pendingTorchToggle?.let { alwaysConfirm ->
+                    pendingTorchToggle?.let { pending ->
                         pendingTorchToggle = null
-                        run(app, SnapAction.Device(DeviceAction.FLASHLIGHT), alwaysConfirm)
+                        run(app, SnapAction.Device(DeviceAction.FLASHLIGHT), pending.alwaysConfirm, pending.onResult)
                     }
                 }
 
@@ -231,7 +250,7 @@ object ActionRunner {
                     if (cameraId != torchCameraId) return
                     torchUnavailable = true
                     torchOn = null
-                    if (pendingTorchToggle != null) toast(app, R.string.flashlight_in_use)
+                    pendingTorchToggle?.let { it.onResult(notRun(app, R.string.flashlight_in_use)) }
                     pendingTorchToggle = null
                 }
             }, Handler(Looper.getMainLooper()))
@@ -240,43 +259,48 @@ object ActionRunner {
         return id
     }
 
-    private fun toggleTorch(context: Context, alwaysConfirm: Boolean) {
-        val id = watchTorch(context)
-        if (id == null) {
-            toast(context, R.string.flashlight_missing)
-            return
-        }
-        if (torchUnavailable) {
-            toast(context, R.string.flashlight_in_use)
-            return
-        }
+    private fun toggleTorch(context: Context, alwaysConfirm: Boolean, onResult: (ActionResult) -> Unit): ActionResult {
+        val id = watchTorch(context) ?: return notRun(context, R.string.flashlight_missing)
+        if (torchUnavailable) return notRun(context, R.string.flashlight_in_use)
         val current = torchOn
         if (current == null) {
             // Registration delivers the real initial state asynchronously, including Quick Settings changes.
-            pendingTorchToggle = if (pendingTorchToggle == null) alwaysConfirm else null
-            return
+            val pending = pendingTorchToggle
+            if (pending == null) {
+                pendingTorchToggle = TorchToggle(alwaysConfirm, onResult)
+                return ActionResult.Started()
+            }
+            pendingTorchToggle = null
+            val cancelled = ActionResult.NotRun(context.texts.get(R.string.flashlight_cancelled))
+            pending.onResult(cancelled)
+            return cancelled
         }
         context.getSystemService(CameraManager::class.java).setTorchMode(id, !current)
         torchOn = !current
-        if (alwaysConfirm) confirm(context, if (current) R.string.flashlight_off else R.string.flashlight_on, alwaysConfirm)
+        val text = if (current) R.string.flashlight_off else R.string.flashlight_on
+        return if (alwaysConfirm) confirm(context, text, alwaysConfirm) else ActionResult.Done(context.texts.get(text))
     }
 
-    private fun cycleRinger(context: Context, action: SnapAction.Ringer, alwaysConfirm: Boolean) {
+    private fun cycleRinger(
+        context: Context, action: SnapAction.Ringer, alwaysConfirm: Boolean, onResult: (ActionResult) -> Unit,
+    ): ActionResult {
         val app = context.applicationContext
         scope.launch {
             ringerMutex.withLock {
-                try {
+                val result = try {
                     changeRinger(app, action, alwaysConfirm)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    toast(app, failureMessage(app.texts, app.getString(R.string.change_ringer_failed), e))
+                    notRun(app, failureMessage(app.texts, app.getString(R.string.change_ringer_failed), e))
                 }
+                onResult(result)
             }
         }
+        return ActionResult.Started()
     }
 
-    private suspend fun changeRinger(context: Context, action: SnapAction.Ringer, alwaysConfirm: Boolean) {
+    private suspend fun changeRinger(context: Context, action: SnapAction.Ringer, alwaysConfirm: Boolean): ActionResult {
         val audio = context.getSystemService(AudioManager::class.java)
         val externalMode = audio.ringerMode
         if (canUseNativeSilent()) {
@@ -294,19 +318,20 @@ object ActionRunner {
             }
             if (result?.exitCode == 0) {
                 vibrateRinger(context, next)
-                confirm(context, next.label, alwaysConfirm)
-                return
+                return confirm(context, next.label, alwaysConfirm)
             }
         }
         val canSilence = context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted
-        when (val step = fallbackRinger(action, ringerMode(externalMode), canSilence)) {
+        return when (val step = fallbackRinger(action, ringerMode(externalMode), canSilence)) {
             FallbackRinger.NeedsAccess ->
-                needAccess(context, AccessNeed.DO_NOT_DISTURB, R.string.dnd_access_to_leave_silent)
+                ActionResult.NotRun(needAccess(context, AccessNeed.DO_NOT_DISTURB, R.string.dnd_access_to_leave_silent))
             is FallbackRinger.Change -> {
                 audio.ringerMode = step.mode.audioMode
                 vibrateRinger(context, step.mode)
-                if (step.skippedSilent) needAccess(context, AccessNeed.DO_NOT_DISTURB, R.string.dnd_access_to_use_silent)
-                else confirm(context, if (step.mode == RingerMode.SILENT) R.string.ringer_silent_with_dnd else step.mode.label, alwaysConfirm)
+                if (step.skippedSilent) ActionResult.Done(
+                    context.texts.get(step.mode.label),
+                    needAccess(context, AccessNeed.DO_NOT_DISTURB, R.string.dnd_access_to_use_silent),
+                ) else confirm(context, if (step.mode == RingerMode.SILENT) R.string.ringer_silent_with_dnd else step.mode.label, alwaysConfirm)
             }
         }
     }
@@ -329,11 +354,10 @@ object ActionRunner {
             RingerMode.SILENT -> AudioManager.RINGER_MODE_SILENT
         }
 
-    private fun toggleDoNotDisturb(context: Context, alwaysConfirm: Boolean) {
+    private fun toggleDoNotDisturb(context: Context, alwaysConfirm: Boolean): ActionResult {
         val notifications = context.getSystemService(NotificationManager::class.java)
         if (!notifications.isNotificationPolicyAccessGranted) {
-            needAccess(context, AccessNeed.DO_NOT_DISTURB, R.string.dnd_access_to_change)
-            return
+            return ActionResult.NotRun(needAccess(context, AccessNeed.DO_NOT_DISTURB, R.string.dnd_access_to_change))
         }
         val turnOn = notifications.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
         notifications.setInterruptionFilter(
@@ -341,31 +365,41 @@ object ActionRunner {
         )
         // Android 15 doesn't let an app clear Do Not Disturb that the user or a schedule turned on.
         if (!turnOn && notifications.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL) {
-            toast(context, R.string.dnd_not_ours)
+            val result = notRun(context, R.string.dnd_not_ours)
             try {
                 start(context, Intent(ZEN_MODE_SETTINGS))
             } catch (_: ActivityNotFoundException) {
                 start(context, Intent(Settings.ACTION_SOUND_SETTINGS))
             }
-            return
+            return result
         }
-        confirm(context, if (turnOn) R.string.dnd_on else R.string.dnd_off, alwaysConfirm)
+        val done = confirm(context, if (turnOn) R.string.dnd_on else R.string.dnd_off, alwaysConfirm)
+        // Android keeps Do Not Disturb off without an error if the user turned off SnapKey Map's own mode.
+        val stillOff = turnOn && notifications.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
+        return if (stillOff) ActionResult.Started() else done
     }
 
-    private fun confirm(context: Context, @StringRes text: Int, alwaysConfirm: Boolean) {
+    private fun confirm(context: Context, @StringRes text: Int, alwaysConfirm: Boolean): ActionResult =
         confirm(context, context.texts.get(text), alwaysConfirm)
-    }
 
-    private fun confirm(context: Context, text: String, alwaysConfirm: Boolean) {
+    private fun confirm(context: Context, text: String, alwaysConfirm: Boolean): ActionResult {
         if (alwaysConfirm || SnapEngine.store.config.value.showConfirmations) toast(context, text)
+        return ActionResult.Done(text)
     }
 
-    private fun needAccess(context: Context, need: AccessNeed, @StringRes text: Int) {
-        if (!AccessPrompts.ask(context, need)) toast(context, text)
+    /** Asks for the access in a dialog or a message, and returns the message. */
+    private fun needAccess(context: Context, need: AccessNeed, @StringRes text: Int): String {
+        val message = context.texts.get(text)
+        if (!AccessPrompts.ask(context, need)) toast(context, message)
+        return message
     }
 
-    private fun toast(context: Context, @StringRes text: Int, vararg args: Any) {
-        toast(context, context.texts.get(text, *args))
+    private fun notRun(context: Context, @StringRes text: Int, vararg args: Any): ActionResult =
+        notRun(context, context.texts.get(text, *args))
+
+    private fun notRun(context: Context, message: String): ActionResult {
+        toast(context, message)
+        return ActionResult.NotRun(message)
     }
 
     private fun toast(context: Context, text: String, long: Boolean = false) {
