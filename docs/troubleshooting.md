@@ -72,6 +72,12 @@ The home screen shows the actions of the active Profile. While a schedule applie
 
 Lock-screen actions and App rules are the same in every Profile and come before it. **Press history**, in Help & feedback, says when an action came from one of them or from the scheduled Profile.
 
+## The Profile widget doesn't switch or shows an old Profile
+
+While a schedule applies, tapping the widget opens SnapKey Map instead of switching, because the schedule decides which Profile is used.
+
+If Android closed SnapKey Map in the background, the widget can change about 10 minutes after a schedule starts or ends, or later. Only the widget is late: a press uses the right Profile. If you force-stopped the app, open it once to bring the widget back.
+
 ## A broadcast does nothing
 
 "Broadcast sent" means that Android accepted it, not that an app received it. Check that the action is the same in both apps, including capital letters, and that you chose the app. Without an app, Android usually delivers it only to apps that are already running.
