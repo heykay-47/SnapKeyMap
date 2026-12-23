@@ -6,3 +6,4 @@ android.permission.VIBRATE
 com.android.alarm.permission.SET_ALARM
 com.heykay.snapkeymap.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 moe.shizuku.manager.permission.API_V23
+net.dinglisch.android.tasker.PERMISSION_RUN_TASKS

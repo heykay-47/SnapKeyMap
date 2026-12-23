@@ -72,6 +72,7 @@ import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Screenshot
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.SmartToy
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Tune
@@ -168,6 +169,7 @@ fun actionIcon(action: SnapAction): ImageVector = when (action) {
     is SnapAction.CallContact -> Icons.Rounded.Call
     is SnapAction.Ringer -> Icons.Rounded.Vibration
     is SnapAction.Timer -> Icons.Rounded.HourglassBottom
+    is SnapAction.TaskerTask -> Icons.Rounded.SmartToy
     is SnapAction.Device -> when (action.action) {
         DeviceAction.FLASHLIGHT -> Icons.Rounded.FlashlightOn
         DeviceAction.DO_NOT_DISTURB -> Icons.Rounded.DoNotDisturbOn

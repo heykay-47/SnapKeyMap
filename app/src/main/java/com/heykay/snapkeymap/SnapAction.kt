@@ -82,6 +82,9 @@ internal fun durationText(texts: Texts, seconds: Int): String = listOf(
 ).filter { it.second > 0 }.map { (unit, count) -> texts.count(unit, count) }
     .reduce { duration, part -> texts.get(R.string.duration_join, duration, part) }
 
+/** Far longer than a real task name, and short enough to show. */
+private const val MAX_TASKER_NAME_LENGTH = 200
+
 sealed interface SnapAction {
     data object NoAction : SnapAction
     /** With [leaveWhenInFront], it goes to the home screen instead when the app is already in front. */
@@ -90,7 +93,7 @@ sealed interface SnapAction {
         val appName: String,
         val leaveWhenInFront: Boolean = false,
     ) : SnapAction
-    /** An app shortcut (a Tasker task, a Maps route...) stored as an intent URI. */
+    /** An app shortcut (a Maps route, a chat...) stored as an intent URI. */
     data class OpenShortcut(val intentUri: String, val name: String) : SnapAction
     data class OpenLink(val url: String) : SnapAction {
         companion object {
@@ -105,6 +108,17 @@ sealed interface SnapAction {
     data class Timer(val seconds: Int) : SnapAction {
         init {
             require(seconds in TIMER_SECONDS)
+        }
+    }
+    /** A task in the Tasker app, by its exact name there. */
+    data class TaskerTask(val task: String) : SnapAction {
+        init {
+            require(task.isNotBlank() && task.length <= MAX_TASKER_NAME_LENGTH && task.none(Char::isISOControl))
+        }
+
+        companion object {
+            /** Null if a task can't have this name. */
+            fun named(name: String?): TaskerTask? = name?.let { runCatching { TaskerTask(it) }.getOrNull() }
         }
     }
     data class Device(val action: DeviceAction) : SnapAction
@@ -130,6 +144,7 @@ sealed interface SnapAction {
         is OpenLink -> texts.get(R.string.action_open, url)
         is CallContact -> texts.get(R.string.action_call, name)
         is Timer -> texts.get(R.string.action_timer, durationText(texts, seconds))
+        is TaskerTask -> texts.get(R.string.action_tasker, task)
         is Device -> texts.get(action.label)
         is Ringer -> modeSequence(texts, R.string.ringer_then)
     }
@@ -150,6 +165,7 @@ sealed interface SnapAction {
             is OpenLink -> json.put("type", "link").put("url", url)
             is CallContact -> json.put("type", "contact").put("number", number).put("name", name)
             is Timer -> json.put("type", "timer").put("seconds", seconds)
+            is TaskerTask -> json.put("type", "tasker").put("task", task)
             is Device -> json.put("type", "device").put("action", action.name)
             is Ringer -> json.put("type", "ringer").put("modes", JSONArray(modes.map { it.name }))
         }
@@ -172,6 +188,7 @@ sealed interface SnapAction {
                     "link" -> OpenLink(json.getString("url"))
                     "contact" -> CallContact(json.getString("number"), json.getString("name"))
                     "timer" -> Timer(json.get("seconds") as Int)
+                    "tasker" -> TaskerTask(json.get("task") as String)
                     "device" -> when (val name = json.getString("action")) {
                         "RINGER_CYCLE" -> Ringer(RingerMode.entries.toList())
                         // Android 13+ ignores the split screen global action, so the action was removed.

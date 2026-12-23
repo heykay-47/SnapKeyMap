@@ -89,6 +89,7 @@
     <string name="action_do_not_disturb">Do Not Disturb on / off</string>
     <string name="action_stopwatch">Stopwatch start / stop</string>
     <string name="action_timer">Timer for %1$s</string>
+    <string name="action_tasker">Tasker: %1$s</string>
     <string name="action_screenshot">Take a screenshot</string>
     <string name="action_circle_to_search">Circle to Search</string>
     <string name="action_lock_screen">Lock the screen</string>
@@ -122,6 +123,20 @@
     <string name="timer_description">Start a countdown in your clock app</string>
     <!-- Words that find the timer in the picker's search. -->
     <string name="timer_search">Timer, countdown, clock</string>
+    <string name="tasker_pick">Run a Tasker task…</string>
+    <string name="tasker_description">Needs Allow External Access, in Tasker › Preferences › Misc</string>
+    <!-- Words that find the Tasker row in the picker's search. -->
+    <string name="tasker_search">Run a Tasker task, automation</string>
+    <string name="tasker_pick_empty">Tasker didn\'t return a task name that works here. Choose the task again.</string>
+    <string name="tasker_pick_failed">Tasker\'s task picker didn\'t open. Update Tasker, then try again.</string>
+
+    <!-- Permission to run Tasker tasks -->
+    <string name="tasker_access_title">Allow SnapKey Map to run Tasker tasks?</string>
+    <string name="tasker_access_body">Tasker runs tasks only for apps you allow. Tap Allow, then allow it in Android\'s prompt.</string>
+    <string name="tasker_access_settings">Android didn\'t allow it and may not ask again. In App info, open Permissions, find the one for running Tasker tasks and allow it. It may be under Additional permissions.</string>
+    <string name="tasker_access_reinstall">With this version of Tasker, Android gives the permission only while it installs or updates SnapKey Map. Install the SnapKey Map APK again without uninstalling the app first, so your settings stay.</string>
+    <string name="tasker_access_allow">Allow</string>
+    <string name="tasker_access_app_info">Open App info</string>
 
     <!-- Timer dialog -->
     <string name="timer_title">Timer</string>
@@ -190,6 +205,15 @@
     <!-- Hours, minutes, seconds -->
     <string name="stopwatch_time_hours">%1$d:%2$02d:%3$02d</string>
     <string name="timer_sent">Timer for %1$s sent to your clock app</string>
+    <!-- Only sent: Tasker doesn't say whether the task ran. -->
+    <string name="tasker_sent">Sent to Tasker: %1$s</string>
+    <string name="tasker_not_installed">Tasker isn\'t installed. Install it first, or choose another action.</string>
+    <string name="tasker_not_allowed">SnapKey Map isn\'t allowed to run Tasker tasks. Open SnapKey Map, choose the task again and tap Allow.</string>
+    <string name="tasker_turned_off">Tasker is turned off. Open Tasker and turn it on.</string>
+    <string name="tasker_external_access_off">Tasker blocks other apps. Turn on Allow External Access in Tasker › Preferences › Misc.</string>
+    <string name="tasker_not_listening">Tasker isn\'t listening for tasks from other apps. Update Tasker, then try again.</string>
+    <string name="tasker_task_missing">Tasker has no task named “%1$s”. It may be renamed or deleted. Choose it again in SnapKey Map.</string>
+    <string name="tasker_no_answer">Tasker didn\'t answer, so nothing was sent. Open Tasker, then try again.</string>
     <string name="run_action_failed">Couldn\'t run %1$s</string>
     <string name="change_ringer_failed">Couldn\'t change the ringer mode</string>
     <string name="failure_not_allowed">%1$s. Android didn\'t allow it.</string>
@@ -404,7 +428,7 @@
     <string name="silent_dnd_explanation">Android lets ordinary apps reach Silent only by turning on Do Not Disturb. Shizuku lets SnapKey Map switch the ringer the way the system does, so Silent stays plain Silent and Do Not Disturb stays off. This needs Shizuku running and Android 15 or later. The one-time ADB grant only lets the app read logs, so it can\'t do this.</string>
     <string name="help_safe_title">Is it safe?</string>
     <string name="help_safe_summary">Logs stay on your phone; learn what each permission does.</string>
-    <string name="help_safe_body">The app has no INTERNET permission. It does not send your logs or settings off the phone. Apps and websites you open handle their own data.\n\nLog access can see the whole live system log. Lines are checked in memory, not saved as a log. While teaching, observations stay in memory with message digits replaced by #. One learned signature is saved: tag, shortened message and source UID, plus hold timing. Key lines must match that source UID, so other apps cannot fake presses by copying a line.\n\nAccessibility cannot read window content. Settings are private to the app; Android backup is off.\n\nIf you allow SnapKey Map in Shizuku, the app also uses Shizuku to run logcat as the shell user. Shizuku must be running for this. Lines are still checked in memory and discarded, not saved as a log, with the teaching exception above. Through Shizuku the app also reads key input events to detect the Snap Key precisely, and switches the ringer mode so Silent doesn\'t turn on Do Not Disturb. Circle to Search uses Shizuku when it\'s available. Other mapped actions don\'t use Shizuku. The SnapKey service tile uses it to turn the accessibility service on, and leaves your other accessibility services as they are.\n\nPermissions: read device logs; vibrate; show notifications; access Do Not Disturb controls; ask to ignore battery optimisation; start timers in your clock app; ask Shizuku for the one-time log grant and shell log reading.\n\nThe code is open source. Provided as is, without warranty. READ_LOGS granted over adb is powerful. Give it only to apps you trust.</string>
+    <string name="help_safe_body">The app has no INTERNET permission. It does not send your logs or settings off the phone. Apps and websites you open handle their own data.\n\nLog access can see the whole live system log. Lines are checked in memory, not saved as a log. While teaching, observations stay in memory with message digits replaced by #. One learned signature is saved: tag, shortened message and source UID, plus hold timing. Key lines must match that source UID, so other apps cannot fake presses by copying a line.\n\nAccessibility cannot read window content. Settings are private to the app; Android backup is off.\n\nIf you allow SnapKey Map in Shizuku, the app also uses Shizuku to run logcat as the shell user. Shizuku must be running for this. Lines are still checked in memory and discarded, not saved as a log, with the teaching exception above. Through Shizuku the app also reads key input events to detect the Snap Key precisely, and switches the ringer mode so Silent doesn\'t turn on Do Not Disturb. Circle to Search uses Shizuku when it\'s available. Other mapped actions don\'t use Shizuku. The SnapKey service tile uses it to turn the accessibility service on, and leaves your other accessibility services as they are.\n\nPermissions: read device logs; vibrate; show notifications; access Do Not Disturb controls; ask to ignore battery optimisation; start timers in your clock app; run the Tasker tasks you choose, if you have Tasker and allow it; ask Shizuku for the one-time log grant and shell log reading.\n\nThe code is open source. Provided as is, without warranty. READ_LOGS granted over adb is powerful. Give it only to apps you trust.</string>
     <string name="help_website">Full help on the website</string>
     <string name="help_contact">Contact</string>
     <string name="telegram_body">Ask questions, share setups and hear about new releases. Bugs still go to GitHub so they can be tracked.</string>
