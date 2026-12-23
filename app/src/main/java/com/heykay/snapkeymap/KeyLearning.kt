@@ -6,6 +6,7 @@ val RELEASE_GAP_RANGE_MS = 150L..450L
 
 private val NUMBERS = Regex("""\d+""")
 private val LOGGED_KEY_CODE = Regex("""\bkeyCode=([^,\s}]+)""")
+private val LOGGED_KEY_ACTION = Regex("""\baction=(ACTION_DOWN|ACTION_UP|0|1)(?=[,\s}])""")
 private const val KEY_CONTEXT_TAG = "PhoneWindowManagerExtImpl"
 
 /** Strips the parts of a log message that change between presses (timestamps, counters, ids). */
@@ -17,6 +18,13 @@ fun loggedKeyCode(uid: String, tag: String, message: String): String? {
     if (normalizeLogUid(uid) != "1000" || !tag.contains(KEY_CONTEXT_TAG) ||
         !message.contains("overrideInterceptKeyBeforeQueueing:KeyEvent")) return null
     return LOGGED_KEY_CODE.find(message)?.groupValues?.get(1)
+}
+
+/** Whether a [loggedKeyCode] line is a press (true) or a release (false), or null if it doesn't say. */
+internal fun loggedKeyDown(message: String): Boolean? = when (LOGGED_KEY_ACTION.find(message)?.groupValues?.get(1)) {
+    "ACTION_DOWN", "0" -> true
+    "ACTION_UP", "1" -> false
+    else -> null
 }
 
 /**

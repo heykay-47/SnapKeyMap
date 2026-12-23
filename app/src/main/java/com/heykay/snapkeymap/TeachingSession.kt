@@ -167,8 +167,7 @@ internal class TeachingSession(private var access: TeachingAccess) {
                 if (result !is LearnResult.LogLineFound) return
                 val code = loggedKeyCode(sample.uid, sample.tag, sample.message) ?: return
                 if (code !in VOLUME_CODES || code == result.logKeyCode) return
-                val action = LOG_ACTION.find(sample.message)?.groupValues?.get(1) ?: return
-                WitnessKey.LoggedVolume(sample.threadId, code) to (action == "ACTION_DOWN" || action == "0")
+                WitnessKey.LoggedVolume(sample.threadId, code) to (loggedKeyDown(sample.message) ?: return)
             }
         }
         if (edge.second) {
@@ -206,6 +205,5 @@ internal class TeachingSession(private var access: TeachingAccess) {
         const val SETTLE_MS = 750L
         private val IGNORED_CAPTURE_KEYS = setOf(24, 25, 164, 26, 4, 3, 187)
         private val VOLUME_CODES = setOf("KEYCODE_VOLUME_UP", "KEYCODE_VOLUME_DOWN", "KEYCODE_VOLUME_MUTE", "24", "25", "164")
-        private val LOG_ACTION = Regex("""\baction=(ACTION_DOWN|ACTION_UP|0|1)(?=[,\s}])""")
     }
 }

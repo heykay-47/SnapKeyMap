@@ -86,7 +86,6 @@ class LogReader(
             // After the source, because what the user is told to do while waiting depends on it.
             report(LogAccess.WAITING)
             val myPid = android.os.Process.myPid()
-            var ownProbes = 0
             var result = LogAccess.OFF
             try {
                 val input = if (source == LogSource.SHIZUKU) {
@@ -103,26 +102,20 @@ class LogReader(
                 }
                 startProbe()
                 input.bufferedReader().use { reader ->
-                    while (active) {
-                        val line = reader.readLine() ?: break
-                        if (full && !shouldParse(line)) continue
-                        val parsed = parseLogLine(line) ?: continue
-                        if (parsed.pid != myPid) {
-                            if (!full) {
-                                full = true
-                                report(LogAccess.FULL)
-                            }
-                            // Read the generation before checking active. A line from a session stopped after
-                            // this check then carries the old generation, and the receiver drops it.
-                            val current = generation()
-                            if (active) {
-                                onLine(current, parsed.timestamp, parsed.uid, parsed.tid, parsed.tag, parsed.message)
-                            }
-                        } else if (source == LogSource.LOCAL && !full && parsed.tag == TAG && parsed.message == PROBE && ++ownProbes >= 2) {
-                            // Our own probes arrive but nothing from other apps: access was declined.
-                            result = LogAccess.LIMITED
-                            break
-                        }
+                    result = readLogSession(
+                        nextLine = { if (active) reader.readLine() else null },
+                        ownPid = myPid,
+                        canBeDeclined = source == LogSource.LOCAL,
+                        shouldParse = shouldParse,
+                        onFull = {
+                            full = true
+                            report(LogAccess.FULL)
+                        },
+                    ) { line ->
+                        // Read the generation before checking active. A line from a session stopped after
+                        // this check then carries the old generation, and the receiver drops it.
+                        val current = generation()
+                        if (active) onLine(current, line.timestamp, line.uid, line.tid, line.tag, line.message)
                     }
                 }
             } catch (_: Exception) {
@@ -147,10 +140,44 @@ class LogReader(
             }
         }
     }
+}
 
-    private companion object {
-        const val TAG = "SnapKeyMap"
-        const val PROBE = "log access probe"
+private const val TAG = "SnapKeyMap"
+private const val PROBE = "log access probe"
+
+/**
+ * Passes on what other processes log until the lines end. Returns the access the session ended with.
+ *
+ * `logcat -T 1` first prints the newest line from before the session. That line can be an old Snap Key press, so it
+ * only proves access. Its place marks it as old, not its timestamp, because the phone's clock can change.
+ */
+internal fun readLogSession(
+    nextLine: () -> String?,
+    ownPid: Int,
+    canBeDeclined: Boolean,
+    shouldParse: (line: String) -> Boolean,
+    onFull: () -> Unit,
+    onLine: (LogLine) -> Unit,
+): LogAccess {
+    var full = false
+    var ownProbes = 0
+    var beforeSession = true
+    while (true) {
+        val line = nextLine() ?: return LogAccess.OFF
+        if (full && !shouldParse(line)) continue
+        val parsed = parseLogLine(line) ?: continue
+        val old = beforeSession
+        beforeSession = false
+        if (parsed.pid != ownPid) {
+            if (!full) {
+                full = true
+                onFull()
+            }
+            if (!old) onLine(parsed)
+        } else if (canBeDeclined && !full && parsed.tag == TAG && parsed.message == PROBE && ++ownProbes >= 2) {
+            // Our own probes arrive but nothing from other apps: access was declined.
+            return LogAccess.LIMITED
+        }
     }
 }
 
