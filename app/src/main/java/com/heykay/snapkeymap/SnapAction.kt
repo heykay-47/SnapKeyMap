@@ -15,6 +15,7 @@ enum class Gesture(val englishName: String, @StringRes val title: Int) {
 
 enum class Section(@StringRes val title: Int) {
     PHONE(R.string.section_phone),
+    SWITCHES(R.string.section_switches),
     SCREEN(R.string.section_screen),
     MEDIA(R.string.section_media),
     OPEN(R.string.section_open),
@@ -22,17 +23,24 @@ enum class Section(@StringRes val title: Int) {
 
 /**
  * Built-in things the key can do. [needsService] actions go through the accessibility service.
- * [englishName] is the fixed English name for bug reports. Screens show [label].
+ * [englishName] is the fixed English name for bug reports. Screens show [label]. [search] holds other words that find it.
  */
 enum class DeviceAction(
     val englishName: String,
     @StringRes val label: Int,
     val section: Section,
     val needsService: Boolean = false,
+    @StringRes val search: Int? = null,
 ) {
     FLASHLIGHT("Flashlight on / off", R.string.action_flashlight, Section.PHONE),
     DO_NOT_DISTURB("Do Not Disturb on / off", R.string.action_do_not_disturb, Section.PHONE),
     STOPWATCH("Stopwatch start / stop", R.string.action_stopwatch, Section.PHONE),
+    WIFI("Wi-Fi on / off", R.string.action_wifi, Section.SWITCHES, search = R.string.search_wifi),
+    BLUETOOTH("Bluetooth on / off", R.string.action_bluetooth, Section.SWITCHES),
+    MOBILE_DATA("Mobile data on / off", R.string.action_mobile_data, Section.SWITCHES, search = R.string.search_mobile_data),
+    AUTO_ROTATE("Auto-rotate on / off", R.string.action_auto_rotate, Section.SWITCHES, search = R.string.search_auto_rotate),
+    LOCATION("Location on / off", R.string.action_location, Section.SWITCHES, search = R.string.search_location),
+    AIRPLANE_MODE("Airplane mode on / off", R.string.action_airplane_mode, Section.SWITCHES, search = R.string.search_airplane_mode),
     SCREENSHOT("Take a screenshot", R.string.action_screenshot, Section.SCREEN, needsService = true),
     CIRCLE_TO_SEARCH("Circle to Search", R.string.action_circle_to_search, Section.SCREEN),
     LOCK_SCREEN("Lock the screen", R.string.action_lock_screen, Section.SCREEN, needsService = true),
@@ -52,10 +60,14 @@ enum class DeviceAction(
     CAMERA("Camera", R.string.action_camera, Section.OPEN),
     VIDEO_CAMERA("Video camera", R.string.action_video_camera, Section.OPEN),
     ASSISTANT("Voice assistant", R.string.action_assistant, Section.OPEN),
-    WIFI_PANEL("Wi-Fi panel", R.string.action_wifi_panel, Section.OPEN),
+    WIFI_PANEL("Wi-Fi panel", R.string.action_wifi_panel, Section.OPEN, search = R.string.search_wifi),
     BLUETOOTH_SETTINGS("Bluetooth settings", R.string.action_bluetooth_settings, Section.OPEN),
     NFC_PANEL("NFC panel", R.string.action_nfc_panel, Section.OPEN),
-    INTERNET_PANEL("Internet / mobile data panel", R.string.action_internet_panel, Section.OPEN),
+    INTERNET_PANEL("Internet / mobile data panel", R.string.action_internet_panel, Section.OPEN, search = R.string.search_mobile_data);
+
+    /** Whether the picker's search for [query] lists it. */
+    fun isFoundBy(query: String, texts: Texts): Boolean =
+        listOfNotNull(label, search).any { texts.get(it).contains(query, ignoreCase = true) }
 }
 
 /** [englishName] is the fixed English name for bug reports. Screens show [label]. */
