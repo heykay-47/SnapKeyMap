@@ -79,10 +79,21 @@ private fun vibrationSummary(config: Config, gesture: Gesture): String = when (v
     else -> vibrationName(config.vibration(gesture))
 }
 
+/** Counts and kinds only, because which apps someone uses is private. */
+private fun appRulesSummary(config: Config): String {
+    if (config.appRules.isEmpty()) return "App rules: none"
+    val used = config.appRules.values.filterIsInstance<AppRule.Use>().map { it.actions }
+    val kinds = Gesture.entries.mapNotNull { gesture ->
+        used.mapNotNull { it[gesture] }.groupingBy(::actionKind).eachCount().takeIf { it.isNotEmpty() }
+            ?.let { counts -> "${gesture.englishName}: " + counts.entries.joinToString(", ") { "${it.key} (${it.value})" } }
+    }
+    return (listOf("App rules: ${config.pausedApps.size} paused, ${used.size} with own actions") + kinds).joinToString("; ")
+}
+
 private fun actionsSummary(config: Config): String = Gesture.entries.joinToString("\n") { gesture ->
     "${gesture.englishName}: ${actionKind(config.action(gesture))}; vibration: ${vibrationSummary(config, gesture)}; " +
         "lock screen: ${config.differentLockScreenAction(gesture)?.let(::actionKind) ?: "same"}"
-}
+} + "\n" + appRulesSummary(config)
 
 private fun detectionText(detected: SnapEngine.Detected, timeFormat: (Long) -> String): String =
     "${detected.gesture.englishName} at ${timeFormat(detected.atMs)} [${detected.source}]"

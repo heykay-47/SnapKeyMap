@@ -86,6 +86,26 @@ class PressResolutionTest {
     }
 
     @Test
+    fun anAppRuleChangesOnlyItsGesturesInItsApp() {
+        val normal = only(Gesture.SINGLE, "press") + only(Gesture.DOUBLE, "double")
+        val config = Config().withActions(normal)
+            .withAction(Gesture.SINGLE, link("app"), ActionPlace.App(camera))
+            .withAction(Gesture.DOUBLE, link("lock"), ActionPlace.LockScreen)
+        val inCamera = inUse.copy(foregroundApp = camera)
+        assertEquals(run("app", ActionSource.APP_RULE), config.resolve(Gesture.SINGLE, inCamera))
+        assertEquals(run("double", ActionSource.ACTIVE_PROFILE), config.resolve(Gesture.DOUBLE, inCamera))
+        assertEquals(run("press", ActionSource.ACTIVE_PROFILE), config.resolve(Gesture.SINGLE, inUse.copy(foregroundApp = "com.example.other")))
+        assertEquals("The service is off", run("press", ActionSource.ACTIVE_PROFILE), config.resolve(Gesture.SINGLE, inUse))
+        assertEquals(run("lock", ActionSource.LOCK_SCREEN), config.resolve(Gesture.DOUBLE, inCamera.copy(locked = true)))
+        assertEquals(run("app", ActionSource.APP_RULE), config.resolve(Gesture.SINGLE, inCamera.copy(locked = true)))
+
+        val nothing = config.withAction(Gesture.SINGLE, SnapAction.NoAction, ActionPlace.App(camera))
+        assertEquals(Resolution.Run(SnapAction.NoAction, ActionSource.APP_RULE), nothing.resolve(Gesture.SINGLE, inCamera))
+        val same = config.withAction(Gesture.SINGLE, null, ActionPlace.App(camera))
+        assertEquals(run("press", ActionSource.ACTIVE_PROFILE), same.resolve(Gesture.SINGLE, inCamera))
+    }
+
+    @Test
     fun pausingAnAppStopsAPressFromLeavingIt() {
         val openOrLeave = SnapAction.OpenApp(paused, "Paused", leaveWhenInFront = true)
         val config = everything.withActions(mapOf(Gesture.SINGLE to openOrLeave))
