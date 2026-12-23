@@ -72,17 +72,6 @@ class BugReportTest {
     }
 
     @Test
-    fun historyKeepsExactlyTheLastTwentyDetectionsInOrder() {
-        val detections = (0L until 25L).map {
-            SnapEngine.Detected(Gesture.SINGLE, it, DetectionSource.KEY_EVENT)
-        }
-        val history = detections.fold(emptyList<SnapEngine.Detected>(), ::appendDetection)
-
-        assertEquals(20, history.size)
-        assertEquals(detections.takeLast(20), history)
-    }
-
-    @Test
     fun reportIncludesEnvironmentTimingLearnedKeysLocksAndBoundedHistory() {
         val config = Config(
             grantMethod = GrantMethod.SHIZUKU,

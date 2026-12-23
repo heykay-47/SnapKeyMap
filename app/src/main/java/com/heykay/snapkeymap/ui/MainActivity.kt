@@ -68,7 +68,17 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun SnapKeyMapApp() {
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
-    var pages by rememberSaveable { mutableStateOf(listOf(initialAppRoute(config.introSeen))) }
+    val teachRequested by ShortcutActivity.teachRequested.collectAsStateWithLifecycle()
+    var pages by rememberSaveable {
+        val first = listOf(initialAppRoute(config.introSeen))
+        mutableStateOf(if (teachRequested) first.teaching() else first)
+    }
+    LaunchedEffect(teachRequested) {
+        if (teachRequested) {
+            pages = pages.teaching()
+            ShortcutActivity.teachRequested.value = false
+        }
+    }
     val route = pages.last()
     var setupPage by rememberSaveable { mutableStateOf<String?>(null) }
     // Keeps each screen's saved state, such as Home's scroll and Help's open sections, while another screen shows.
@@ -90,7 +100,7 @@ private fun SnapKeyMapApp() {
                 }
                 IntroScreen(onContinue = { pages = listOf("home") })
             }
-            route == "help" -> HelpScreen(onDone = close, onRunSetup = {
+            route == "help" -> HelpScreen(onDone = close, onPressHistory = { open("press-history") }, onRunSetup = {
                 setupPage = null
                 screens.removeState("setup")
                 SnapEngine.store.update {
@@ -98,6 +108,7 @@ private fun SnapKeyMapApp() {
                 }
                 pages = listOf("home")
             })
+            route == "press-history" -> PressHistoryScreen(onDone = close)
             route == "settings" -> SettingsScreen(
                 onDone = close,
                 onLearn = { open("learn") },

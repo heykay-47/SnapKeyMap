@@ -33,4 +33,4 @@ Preconditions:
 
 - Omit `--expect` on Try taps. Its automatic retry could execute the action twice.
 - A toast alone does not prove the hardware effect. Compare the camera-service events.
-- Try bypasses gesture detection. Only a real key press together with a recent Last entry and the action's effect proves detection.
+- Try bypasses gesture detection, so it isn't listed in [Press history](./press-history.md). Only a real key press together with a recent Last entry and the action's effect proves detection.

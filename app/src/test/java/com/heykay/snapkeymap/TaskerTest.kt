@@ -67,6 +67,18 @@ class TaskerTest {
     }
 
     @Test
+    fun pressHistoryNamesTheTaskAndTheProblemButNeverSaysItRan() {
+        val task = SnapAction.TaskerTask("Lights on")
+        fun lines(result: ActionResult) = PressOutcome.Ran(task, result).lines(EnglishTexts) { null }
+        val problem = TaskerStatus.EXTERNAL_ACCESS_OFF.message(EnglishTexts, task.task)
+        assertEquals(
+            listOf("Tasker: Lights on", EnglishTexts.get(R.string.press_not_run), problem),
+            lines(ActionResult.NotRun(problem)),
+        )
+        assertEquals(listOf("Tasker: Lights on", EnglishTexts.get(R.string.press_started)), lines(ActionResult.Started()))
+    }
+
+    @Test
     fun theRequestGoesOnlyToTaskerWithTheExactName() {
         listOf("net.dinglisch.android.taskerm", "net.dinglisch.android.tasker").forEach { installed ->
             val request = TaskerRequest(installed, " Lights on 100% ", id = -42)

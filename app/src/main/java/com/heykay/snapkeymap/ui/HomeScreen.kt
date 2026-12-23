@@ -44,6 +44,7 @@ import com.heykay.snapkeymap.LogAccess
 import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.SnapAccessibilityService
 import com.heykay.snapkeymap.SnapEngine
+import com.heykay.snapkeymap.detections
 import com.heykay.snapkeymap.withUnlockedOnly
 import rikka.shizuku.Shizuku
 
@@ -72,7 +73,7 @@ fun HomeScreen(
     val access by SnapEngine.logAccess.collectAsStateWithLifecycle()
     val precise by SnapEngine.preciseDetection.collectAsStateWithLifecycle()
     val serviceOn by SnapAccessibilityService.running.collectAsStateWithLifecycle()
-    val last by SnapEngine.lastGesture.collectAsStateWithLifecycle()
+    val presses by SnapEngine.presses.collectAsStateWithLifecycle()
     val lastKeySeenAt by SnapEngine.lastKeySeenAt.collectAsStateWithLifecycle()
     val listeningSince by SnapEngine.listeningSince.collectAsStateWithLifecycle()
     val logSource by SnapEngine.logSource.collectAsStateWithLifecycle()
@@ -130,7 +131,7 @@ fun HomeScreen(
                     listening = !config.needsLogAccess || precise || access == LogAccess.FULL,
                     access = access,
                     config = config,
-                    last = last,
+                    last = presses.detections().lastOrNull(),
                     lastKeySeenAt = lastKeySeenAt,
                     listeningSince = listeningSince,
                     logSource = logSource,

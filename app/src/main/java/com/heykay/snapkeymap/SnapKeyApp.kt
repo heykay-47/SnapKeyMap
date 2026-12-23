@@ -6,5 +6,6 @@ class SnapKeyApp : Application() {
     override fun onCreate() {
         super.onCreate()
         SnapEngine.init(this)
+        publishAppShortcuts(this)
     }
 }
