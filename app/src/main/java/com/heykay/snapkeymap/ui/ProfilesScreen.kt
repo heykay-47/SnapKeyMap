@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -38,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -60,6 +62,7 @@ import com.heykay.snapkeymap.Gesture
 import com.heykay.snapkeymap.MAX_PROFILES
 import com.heykay.snapkeymap.MAX_PROFILE_NAME_LENGTH
 import com.heykay.snapkeymap.Profile
+import com.heykay.snapkeymap.ProfileWidgets
 import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.SnapAccessibilityService
 import com.heykay.snapkeymap.SnapAction
@@ -157,6 +160,7 @@ internal fun ProfilesScreen(onDone: () -> Unit, onOpen: (String) -> Unit, onSche
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
     val several = config.profiles.size > 1
     val phoneTime = rememberPhoneTime()
+    val canAddWidget = remember { ProfileWidgets.canRequestAdd(context) }
     var showAdd by rememberSaveable { mutableStateOf(false) }
 
     SnapScaffold(title = stringResource(R.string.profiles), onBack = onDone) { padding ->
@@ -189,6 +193,13 @@ internal fun ProfilesScreen(onDone: () -> Unit, onOpen: (String) -> Unit, onSche
                         config.scheduleSummary(context.texts, phoneTime),
                         onClick = onSchedule,
                     )
+                }
+            }
+            if (several && canAddWidget) item(key = "widget") {
+                SettingsCard {
+                    SettingsRow(
+                        Icons.Rounded.Widgets, stringResource(R.string.widget_add), stringResource(R.string.widget_add_summary),
+                    ) { ProfileWidgets.requestAdd(context.applicationContext) }
                 }
             }
             items(config.profiles, key = { "profile:" + it.id }) { profile ->

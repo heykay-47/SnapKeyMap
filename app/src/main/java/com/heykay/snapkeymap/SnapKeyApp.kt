@@ -7,5 +7,6 @@ class SnapKeyApp : Application() {
         super.onCreate()
         SnapEngine.init(this)
         publishAppShortcuts(this)
+        ProfileWidgets.start(this)
     }
 }

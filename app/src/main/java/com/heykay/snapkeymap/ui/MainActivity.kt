@@ -69,8 +69,10 @@ class MainActivity : ComponentActivity() {
 private fun SnapKeyMapApp() {
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
     val teachRequested by ShortcutActivity.teachRequested.collectAsStateWithLifecycle()
+    val pageRequested by ShortcutActivity.pageRequested.collectAsStateWithLifecycle()
     var pages by rememberSaveable {
-        val first = listOf(initialAppRoute(config.introSeen))
+        val start = listOf(initialAppRoute(config.introSeen))
+        val first = pageRequested?.let(start::showing) ?: start
         mutableStateOf(if (teachRequested) first.teaching() else first)
     }
     LaunchedEffect(teachRequested) {
@@ -86,6 +88,15 @@ private fun SnapKeyMapApp() {
     var setupPage by rememberSaveable { mutableStateOf<String?>(null) }
     // Keeps each screen's saved state, such as Home's scroll and Help's open sections, while another screen shows.
     val screens = rememberSaveableStateHolder()
+    LaunchedEffect(pageRequested) {
+        pageRequested?.let { request ->
+            val next = pages.showing(request)
+            // They open fresh, so Home shows its Profile card and no old dialog is in the way.
+            (pages + next).filter { it != route || it !in next }.forEach(screens::removeState)
+            pages = next
+            ShortcutActivity.pageRequested.value = null
+        }
+    }
     val open = { page: String -> pages = pages.opened(from = route, page = page) }
     val close = {
         // These open fresh each time, without the last search, message or dialog.

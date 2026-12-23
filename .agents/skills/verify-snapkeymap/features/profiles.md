@@ -6,6 +6,7 @@ A Profile is a set of actions, one for each gesture. The user can keep up to 20,
 
 - `profiles-list`: the `Profiles` row in Settings opens the `Profiles` page, with `Add a Profile` and every Profile. With two or more, each has a radio button (`Make <name> the active Profile`) and a `Schedule` row shows. With 20, a sentence replaces `Add a Profile`.
 - `profile-add`: a dialog with `Name`. `Add` is disabled for an empty name, more than 40 characters or a name in use. The new Profile is a copy of the active one, its page opens, and the active one stays active.
+- `widget-add`: with two or more Profiles, `Add widget` asks the launcher to add the [Profile widget](./profile-widget.md). It is missing if the launcher can't.
 - `profile-page`: `Profile` shows the name, `Make active` or `This is the active Profile.`, `Rename`, the five gestures with Try, and `Delete Profile`. The only Profile can't be deleted.
 - `profile-delete`: the dialog names the Profile that becomes active, says if the schedule goes too, and lists the actions that would be deleted.
 - `profile-switch`: Home's card shows `Active Profile` and opens a menu to switch. The gestures heading names that Profile, and the rows edit it.
