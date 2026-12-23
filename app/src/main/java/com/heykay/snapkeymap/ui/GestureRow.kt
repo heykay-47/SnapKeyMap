@@ -73,7 +73,9 @@ internal fun GestureRow(
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Icon(Icons.Rounded.Info, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Text(stringResource(R.string.hold_not_reported))
+                    Text(stringResource(
+                        if (gesture == Gesture.TRIPLE) R.string.release_not_reported else R.string.hold_not_reported,
+                    ))
                 }
             }
         },

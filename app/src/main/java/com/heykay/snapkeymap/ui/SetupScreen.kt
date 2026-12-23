@@ -300,7 +300,7 @@ fun SetupScreen(
                         Text("Tap a gesture to choose what it does. At least one action is needed. " +
                             "After finishing, try the key and check Last: on the home screen.")
                         SettingsCard {
-                            Gesture.DETECTED.forEachIndexed { index, gesture ->
+                            Gesture.entries.forEachIndexed { index, gesture ->
                                 if (index > 0) HorizontalDivider()
                                 GestureRow(
                                     gesture = gesture,

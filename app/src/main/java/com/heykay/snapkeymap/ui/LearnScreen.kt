@@ -273,11 +273,14 @@ private fun TeachingResult(
         is LearnResult.KeyEventFound -> "Your Snap Key talks to apps directly, so no log access is needed."
         is LearnResult.LogLineFound -> if (result.inputKey != null) {
             "The app will use precise key input while Shizuku runs, with the system log as a fallback."
-        } else if (result.canDetectHold) {
+        } else if (result.canDetectTriple) {
             "The app will spot your Snap Key in the system log."
+        } else if (result.canDetectHold) {
+            "The app will spot your Snap Key in the system log. Your phone doesn't report when you let go of " +
+                "the key, so triple press doesn't work. The other gestures do."
         } else {
             "The app will spot your Snap Key in the system log. Your phone doesn't report holding the " +
-                "key, so press and double press work, but press & hold and tap then hold don't."
+                "key, so press and double press work, but triple press, press & hold and tap then hold don't."
         }
         LearnResult.NothingFound -> ""
     }

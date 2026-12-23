@@ -19,6 +19,7 @@ class LoggedPressRecoveryTest {
         private val detector =
             GestureDetector(clock::schedule, clock::cancel, { 650L }, { gestures += it to clock.now }).apply {
                 wantsDouble = Gesture.DOUBLE in mapped
+                wantsTriple = Gesture.TRIPLE in mapped
                 wantsLong = Gesture.LONG in mapped
             }
         private val edges = OplusKeyEdges(detector::down, detector::up, detector::reset)
@@ -86,6 +87,26 @@ class LoggedPressRecoveryTest {
         h.clock.advanceTo(10_000)
 
         assertEquals(listOf(Gesture.DOUBLE to 5201L), h.gestures)
+    }
+
+    @Test
+    fun threeLoggedPressesAtTheRecordedSpacingAreOneTriplePress() {
+        val h = Harness(mapped = Gesture.entries.toSet())
+        // The recorded double press, 105 ms down, 71 ms up, 101 ms down, with one more press.
+        listOf(0L, 105L, 176L, 277L, 348L, 449L).forEachIndexed { index, time -> h.edge(time, down = index % 2 == 0) }
+        h.clock.advanceTo(10_000)
+
+        assertEquals(listOf(Gesture.TRIPLE to 349L), h.gestures)
+    }
+
+    @Test
+    fun threePressesAfterAnUnfinishedPressAreOneTriplePress() {
+        val h = Harness(mapped = setOf(Gesture.SINGLE, Gesture.DOUBLE, Gesture.TRIPLE))
+        h.edge(0, down = true)
+        listOf(5000L, 5200L, 5400L).forEach(h::tap)
+        h.clock.advanceTo(10_000)
+
+        assertEquals(listOf(Gesture.TRIPLE to 5401L), h.gestures)
     }
 
     @Test

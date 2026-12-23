@@ -49,9 +49,15 @@ fun Config.listensFor(gesture: Gesture, context: PressContext): Boolean =
 fun Config.leavesKeyToApp(context: PressContext): Boolean =
     context.foregroundApp in pausedApps && Gesture.entries.none { resolve(it, context).runsSomething }
 
-/** Makes the detector wait only for what [context] needs. Without [canDetectHold] it never waits for a hold. */
-internal fun GestureDetector.listenFor(config: Config, context: PressContext, canDetectHold: Boolean = true) {
+/**
+ * Makes the detector wait only for what [context] needs. Without [canDetectHold] it never waits for a hold, and without
+ * [canDetectTriple] never for a third press.
+ */
+internal fun GestureDetector.listenFor(
+    config: Config, context: PressContext, canDetectHold: Boolean = true, canDetectTriple: Boolean = true,
+) {
     wantsDouble = config.listensFor(Gesture.DOUBLE, context)
+    wantsTriple = canDetectTriple && config.listensFor(Gesture.TRIPLE, context)
     wantsLong = canDetectHold && config.listensFor(Gesture.LONG, context)
     wantsTapHold = canDetectHold && config.listensFor(Gesture.TAP_HOLD, context)
 }

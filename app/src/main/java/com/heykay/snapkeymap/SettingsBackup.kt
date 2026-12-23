@@ -164,7 +164,7 @@ fun SettingsBackup.actionSummary(texts: Texts): List<Pair<String, String>> {
     fun rows(actions: Map<Gesture, SnapAction>, place: String) = Gesture.entries.mapNotNull { gesture ->
         actions[gesture]?.takeIf { it != SnapAction.NoAction }?.let { "${texts.get(gesture.title)}$place" to it.withTarget(texts) }
     }
-    return config.listedGestures().map { texts.get(it.title) to config.action(it).withTarget(texts) } +
+    return Gesture.entries.map { texts.get(it.title) to config.action(it).withTarget(texts) } +
         rows(config.lockScreenActions, ON_LOCK_SCREEN) +
         rows(config.screenOffActions, WITH_SCREEN_OFF) +
         config.appRules.flatMap { (packageName, rule) ->

@@ -43,7 +43,6 @@ import com.heykay.snapkeymap.Gesture
 import com.heykay.snapkeymap.LogAccess
 import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.SnapAccessibilityService
-import com.heykay.snapkeymap.SnapAction
 import com.heykay.snapkeymap.SnapEngine
 import com.heykay.snapkeymap.withUnlockedOnly
 import rikka.shizuku.Shizuku
@@ -143,7 +142,7 @@ fun HomeScreen(
             item { SectionHeader(stringResource(R.string.gestures_heading)) }
             item {
                 SettingsCard {
-                    Gesture.DETECTED.forEachIndexed { index, gesture ->
+                    Gesture.entries.forEachIndexed { index, gesture ->
                         if (index > 0) HorizontalDivider()
                         GestureRow(
                             gesture = gesture,
@@ -168,10 +167,10 @@ fun HomeScreen(
                     }
                 }
             }
-            if (config.action(Gesture.DOUBLE) != SnapAction.NoAction || config.action(Gesture.TAP_HOLD) != SnapAction.NoAction) {
+            config.delayHint()?.let { hint ->
                 item {
                     Text(
-                        stringResource(R.string.gesture_delay_hint),
+                        stringResource(hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
