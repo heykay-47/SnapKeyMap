@@ -15,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -88,12 +90,15 @@ private fun SnapKeyMapApp() {
     var setupPage by rememberSaveable { mutableStateOf<String?>(null) }
     // Keeps each screen's saved state, such as Home's scroll and Help's open sections, while another screen shows.
     val screens = rememberSaveableStateHolder()
+    // A new number opens Home fresh even if it already shows. Saved, so a rotation keeps Home's scroll.
+    var homeOpened by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(pageRequested) {
         pageRequested?.let { request ->
             val next = pages.showing(request)
             // They open fresh, so Home shows its Profile card and no old dialog is in the way.
             (pages + next).filter { it != route || it !in next }.forEach(screens::removeState)
             pages = next
+            if (request == PageRequest.HOME) homeOpened++
             ShortcutActivity.pageRequested.value = null
         }
     }
@@ -173,17 +178,19 @@ private fun SnapKeyMapApp() {
                 onLearn = { open("learn") },
                 onPick = { open(pickRoute(it, ActionPlace.InProfile(config.activeProfileId))) },
             )
-            else -> HomeScreen(
-                onPick = { open(pickRoute(it, ActionPlace.InProfile(config.activeProfileId))) },
-                onProfiles = { open("profiles") },
-                onProfile = { open(profileRoute(it)) },
-                onSchedule = { open("profile-schedule") },
-                onLearn = { open("learn") },
-                onLogAccess = { open("log-access") },
-                onSettings = { open("settings") },
-                onHelp = { open("help") },
-                onAbout = { open("about") },
-            )
+            else -> key(homeOpened) {
+                HomeScreen(
+                    onPick = { open(pickRoute(it, ActionPlace.InProfile(config.activeProfileId))) },
+                    onProfiles = { open("profiles") },
+                    onProfile = { open(profileRoute(it)) },
+                    onSchedule = { open("profile-schedule") },
+                    onLearn = { open("learn") },
+                    onLogAccess = { open("log-access") },
+                    onSettings = { open("settings") },
+                    onHelp = { open("help") },
+                    onAbout = { open("about") },
+                )
+            }
         }
     }
 }
