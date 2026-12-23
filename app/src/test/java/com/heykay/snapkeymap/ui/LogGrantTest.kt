@@ -1,6 +1,7 @@
 package com.heykay.snapkeymap.ui
 
 import com.heykay.snapkeymap.GrantMethod
+import com.heykay.snapkeymap.ShizukuAccess
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,6 +31,16 @@ class LogGrantTest {
         val done = LogGrant(logs = true, allowed)
         assertTrue(done.isDone(GrantMethod.SHIZUKU))
         assertFalse(done.needsPoll(GrantMethod.SHIZUKU))
+    }
+
+    @Test fun aUsableShizukuIsEnoughWithoutThePermission() {
+        for (method in GrantMethod.entries + null) {
+            assertTrue("$method", LogGrant(logs = false, allowed).isDone(method))
+            assertFalse("$method", LogGrant(logs = false, notAllowed).isDone(method))
+            assertFalse("$method", LogGrant(logs = false, stopped).isDone(method))
+        }
+        assertTrue(LogGrant(logs = false, allowed).onlyShizuku)
+        assertFalse(LogGrant(logs = true, allowed).onlyShizuku)
     }
 
     @Test fun doesNotPollForShizukuToStart() {

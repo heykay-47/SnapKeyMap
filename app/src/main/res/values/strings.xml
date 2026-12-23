@@ -6,6 +6,14 @@
     <string name="snap_tile_off">Off</string>
     <string name="snap_tile_setup">Set up in app</string>
     <string name="snap_tile_service_off">Service off</string>
+    <string name="shizuku_waiting_title">Waiting for Shizuku</string>
+    <string name="shizuku_waiting_body">Start Shizuku to use your gestures again. On most phones it stops when the phone restarts.</string>
+    <string name="shizuku_open">Open Shizuku</string>
+    <string name="shizuku_not_allowed">Allow SnapKey Map in Shizuku to detect the key.</string>
+    <string name="log_permission_refused">This phone refused the log permission, so SnapKey Map will use Shizuku instead.\n\nError: %1$s</string>
+    <string name="log_only_shizuku">SnapKey Map can read the log through Shizuku. On most phones Shizuku stops when the phone restarts. Gestures then stop until you start it again.</string>
+    <string name="log_grant_too">Grant the permission too, and the app can also read the log without Shizuku.</string>
+    <string name="help_grant_refused">If the grant is still refused, use Shizuku instead. SnapKey Map can read the log through Shizuku without the permission. Gestures work only while Shizuku runs, so start it again after a phone restart.</string>
     <string name="about_title">About</string>
     <string name="back">Back</string>
     <string name="author_credit">By Krithik (heykay-47)</string>

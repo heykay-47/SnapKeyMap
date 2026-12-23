@@ -25,6 +25,7 @@ enum class LogSource { LOCAL, SHIZUKU }
  */
 class LogReader(
     private val context: Context,
+    private val hasLogPermission: () -> Boolean,
     private val onLine: (generation: Int, timestamp: String, uid: String, tid: String, tag: String, message: String) -> Unit,
     private val onAccess: (LogAccess) -> Unit,
     private val onSource: (LogSource) -> Unit,
@@ -41,7 +42,9 @@ class LogReader(
         Thread(task, "snapkey-logcat").apply { isDaemon = true }
     }
 
-    fun needsForegroundConsent(): Boolean = tryLocal || !canUseShizuku()
+    fun needsForegroundConsent(): Boolean = nextSource() == LogSource.LOCAL
+
+    private fun nextSource() = nextLogSource(hasLogPermission(), canUseShizuku(), localTurn = tryLocal)
 
     @Synchronized
     fun start(preferShizuku: Boolean = false) {
@@ -80,8 +83,13 @@ class LogReader(
 
         fun run() {
             if (!active) return
-            val source = if (!tryLocal && canUseShizuku()) LogSource.SHIZUKU else LogSource.LOCAL
+            val source = nextSource()
             tryLocal = false
+            if (source == null) {
+                active = false
+                report(LogAccess.OFF)
+                return
+            }
             dispatchAccess { if (session === this) onSource(source) }
             // After the source, because what the user is told to do while waiting depends on it.
             report(LogAccess.WAITING)
