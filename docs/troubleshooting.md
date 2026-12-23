@@ -58,6 +58,14 @@ Open SnapKey Map once, then try again. If **On / off** opens the app instead, th
 
 Turn on **Allow External Access** in Tasker › Preferences › Misc. "Sent to Tasker" means Tasker was asked to run the task. If nothing happens, check the task in Tasker. If Android no longer asks for the permission, allow it in App info › Permissions, possibly under Additional permissions.
 
+## A press opens settings instead of switching
+
+Start Shizuku and allow SnapKey Map in it. Turning Wi-Fi off can stop Shizuku if you started it with wireless debugging. During a call, SnapKey Map won't turn off Wi-Fi or mobile data, or turn on airplane mode.
+
+## A press does something unexpected in one app
+
+Look in **Settings > App rules**. **Press history**, in Help & feedback, also says when an App rule decided.
+
 ## The timer doesn't start
 
 SnapKey Map asks your clock app to run it. Check that a clock app is installed and turned on. On the lock screen, it depends on the clock app.
@@ -74,7 +82,7 @@ On a locked phone, the tile asks you to unlock first. You can also turn **SnapKe
 
 While the service is off, the app can't receive key events, take screenshots, lock the screen, use Home or Back, or tell which app is in front. If the app detects your key through logs or precise input, detection can continue until Android stops the app. Don't rely on it.
 
-**Pause in apps** doesn't help here, because the service stays on while an app is paused.
+Pausing the app in **App rules** doesn't help here, because the service stays on while an app is paused.
 
 ## Why does Silent turn on Do Not Disturb?
 

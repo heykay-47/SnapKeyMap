@@ -70,13 +70,16 @@ To make a gesture do something else, or nothing, on the lock screen, tap it and 
 | Category | Actions |
 | --- | --- |
 | Phone | Flashlight, ringer presets you can create and edit (ring, vibrate, silent), a distinct vibration for each ringer mode, Do Not Disturb, stopwatch, a timer of a length you choose in your clock app |
+| Connections & settings | Turn Wi-Fi, Bluetooth, mobile data, auto-rotate, location or airplane mode on or off. These need Shizuku. Without it, a press opens the matching settings |
 | Screen & navigation | Screenshot, Circle to Search, lock screen, notifications, quick settings, recent apps, home, back, power menu |
 | Music & video | Play / pause, next and previous track, media volume up and down, mute / unmute media, volume slider |
 | Open | Camera, video camera, voice assistant, Wi-Fi panel, Bluetooth settings, NFC panel, internet and mobile data panel |
 | More | Call a contact (opens the dialer with their number), open a link (including `sms:` and `wa.me` links with a message filled in), run a supported app shortcut, run a Tasker task |
 | Open an app | Any installed app. Turn on **Open or leave** to go back to the home screen when the app is already in front |
 
-In **Settings** you can pause the key in chosen apps, such as the camera, and hide confirmation pop-ups. Errors still show.
+**App rules** let the Snap Key do something else in one app, or nothing. Open **Settings > App rules**, tap **Add an app**, then pause the app or choose an action for a gesture. Gestures you don't change do what they normally do.
+
+In **Settings** you can also hide confirmation pop-ups. Errors still show.
 
 Tap ▶ next to a gesture to try its action without pressing the key. Turn SnapKey Map on or off with **Use SnapKey Map** at the top of the home screen or with the **Snap Key** Quick Settings tile. You can also long-press the app's icon to turn it on or off or to teach the key again, and drag either shortcut to your home screen. The **SnapKey service** tile turns the accessibility service itself off and on. Back up your settings, including the learned key, to a file and restore them after a reinstall. **Press history** shows what each press did, or why it did nothing. **Details** on the status card can copy a bug report or open a prefilled bug form.
 

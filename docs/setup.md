@@ -44,7 +44,7 @@ ColorOS does not pass the Snap Key to apps. SnapKey Map detects it from the syst
 1. Install and start [Shizuku](https://shizuku.rikka.app/guide/setup/) with wireless debugging (Android 11+).
 2. In the wizard's log-access step, tap **Grant with Shizuku** and allow the permission request. The button is enabled while Shizuku is running.
 
-Keep Shizuku running. The app then reads logs through Shizuku and Android's device-logs prompt never appears. Shizuku may need starting again after a phone restart. If Shizuku stops, the app pauses until you allow Android's one-time device-log prompt or start Shizuku again. True Silent in ringer presets also needs Shizuku.
+Keep Shizuku running. The app then reads logs through Shizuku and Android's device-logs prompt never appears. Shizuku may need starting again after a phone restart. If Shizuku stops, the app pauses until you allow Android's one-time device-log prompt or start Shizuku again. True Silent in ringer presets also needs Shizuku, and so do the on / off actions for Wi-Fi, Bluetooth, mobile data, auto-rotate, location and airplane mode.
 
 If ColorOS blocks the grant, the app shows the error and uses Shizuku instead, so you can tap **Next**. Gestures then work only while Shizuku runs, and the app shows **Waiting for Shizuku** when it has stopped. To get the permission itself, see [ADB or Shizuku refuses to grant log access](troubleshooting.md#adb-or-shizuku-refuses-to-grant-log-access).
 
