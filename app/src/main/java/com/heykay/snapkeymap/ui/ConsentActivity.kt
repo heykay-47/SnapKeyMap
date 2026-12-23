@@ -41,6 +41,7 @@ class ConsentActivity : Activity() {
 
     override fun onDestroy() {
         scope.cancel()
+        if (!isChangingConfigurations) SnapEngine.onConsentClosed()
         super.onDestroy()
     }
 }
