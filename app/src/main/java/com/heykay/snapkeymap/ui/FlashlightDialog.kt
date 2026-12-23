@@ -1,5 +1,6 @@
 package com.heykay.snapkeymap.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -13,12 +14,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -94,13 +94,13 @@ internal fun FlashlightDialog(levels: TorchLevels, initial: Int?, onDismiss: () 
                 }
             },
         )
-        TextButton(onClick = { pick(null) }, enabled = choice != null) {
-            Text(stringResource(R.string.flashlight_use_default))
+        Column {
+            TextButton(onClick = { pick(null) }, enabled = choice != null) {
+                Text(stringResource(R.string.flashlight_use_default))
+            }
+            SpokenMessage(if (failed) stringResource(R.string.flashlight_preview_failed) else null, gap = 12.dp) {
+                Text(it, color = MaterialTheme.colorScheme.error)
+            }
         }
-        if (failed) Text(
-            stringResource(R.string.flashlight_preview_failed),
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
     }
 }

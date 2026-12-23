@@ -2,6 +2,7 @@ package com.heykay.snapkeymap.ui
 
 import com.heykay.snapkeymap.GrantMethod
 import com.heykay.snapkeymap.ShizukuAccess
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -47,5 +48,14 @@ class LogGrantTest {
         val grant = LogGrant(logs = true, stopped)
         assertFalse(grant.isDone(GrantMethod.SHIZUKU))
         assertFalse(grant.needsPoll(GrantMethod.SHIZUKU))
+    }
+
+    @Test fun setupFollowsShizukuUntilTheUserPicksAMethod() {
+        assertEquals(GrantMethod.ADB, setupMethod(picked = null, saved = null, shizukuRunning = false))
+        assertEquals(GrantMethod.SHIZUKU, setupMethod(picked = null, saved = null, shizukuRunning = true))
+        for (running in listOf(true, false)) for (method in GrantMethod.entries) {
+            assertEquals(method, setupMethod(picked = null, saved = method, running))
+            for (saved in GrantMethod.entries + null) assertEquals(method, setupMethod(picked = method, saved, running))
+        }
     }
 }

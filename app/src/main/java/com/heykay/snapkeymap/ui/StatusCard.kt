@@ -89,12 +89,11 @@ internal fun StatusCard(
     }
 
     val spokenState = if (ready && last != null && lastGesture != null) {
-        // atMs counts from boot, so shift it to the wall clock before formatting it as a time.
-        val wallOffset = System.currentTimeMillis() - SnapEngine.now()
+        val pressedAt = pressClockTime(last.atMs, System.currentTimeMillis(), SnapEngine.now())
         stringResource(
             R.string.last_gesture_at,
             lastGesture,
-            java.text.DateFormat.getTimeInstance(java.text.DateFormat.MEDIUM).format(Date(wallOffset + last.atMs)),
+            java.text.DateFormat.getTimeInstance(java.text.DateFormat.MEDIUM).format(Date(pressedAt)),
         )
     } else body
 

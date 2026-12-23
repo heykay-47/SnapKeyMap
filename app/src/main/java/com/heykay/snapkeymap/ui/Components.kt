@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -102,11 +103,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.heykay.snapkeymap.DeviceAction
 import com.heykay.snapkeymap.Gesture
@@ -126,7 +133,8 @@ fun SnapScaffold(
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        // TalkBack says the pane's title when the page opens.
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection).semantics { paneTitle = title },
         bottomBar = bottomBar,
         topBar = {
             TopAppBar(
@@ -285,6 +293,26 @@ fun NoteCard(
         }
     }
 }
+
+/**
+ * TalkBack speaks [message] when it appears or changes. Only a live region that is already on screen is spoken, and one
+ * without a height doesn't count, so this takes 1 dp while [message] is null. [gap] is the space above the message.
+ */
+@Composable
+internal fun SpokenMessage(message: String?, gap: Dp, content: @Composable (String) -> Unit) {
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = 1.dp).clearAndSetSemantics {
+            liveRegion = LiveRegionMode.Polite
+            if (message != null) contentDescription = message
+        },
+    ) {
+        if (message != null) Box(Modifier.padding(top = gap)) { content(message) }
+    }
+}
+
+/** True when the phone's text is so large that things side by side need a line each. */
+@Composable
+internal fun hasLargeText(): Boolean = LocalDensity.current.fontScale >= 1.3f
 
 class DialogAction(val label: String, val onClick: () -> Unit)
 
