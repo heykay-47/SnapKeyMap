@@ -45,7 +45,7 @@ sealed interface AppRule {
     /** SnapKey Map does nothing in the app, and the app receives the key. */
     data object Pause : AppRule
 
-    /** A Gesture without an entry keeps the Action it has in other apps. */
+    /** A Gesture without an entry keeps the Action it has in other apps. Without any entry it isn't a rule. */
     data class Use(val actions: Map<Gesture, SnapAction>) : AppRule
 }
 
@@ -70,7 +70,10 @@ internal fun version13ActionSettings(
     appRules = pausedApps.associateWith { AppRule.Pause },
 )
 
-/** Makes sure there is a Profile, the active one exists, a schedule points at one, and a backup would accept them all. */
+/**
+ * Makes sure there is a Profile, the active one exists, a schedule points at one, and a backup would accept them all.
+ * Drops App rules that change nothing.
+ */
 internal fun Config.withValidProfiles(): Config {
     val kept = profiles.distinctBy { it.id }.take(MAX_PROFILES)
         .map { it.copy(name = cleanProfileName(it.name)) }
@@ -80,8 +83,8 @@ internal fun Config.withValidProfiles(): Config {
         profiles = kept,
         activeProfileId = activeProfileId.takeIf(::exists) ?: kept.first().id,
         schedule = schedule?.takeIf { exists(it.profileId) },
-        appRules = if (appRules.size <= MAX_APP_RULES) appRules
-            else appRules.entries.take(MAX_APP_RULES).associate { it.key to it.value },
+        appRules = appRules.entries.filter { it.value != AppRule.Use(emptyMap()) }
+            .take(MAX_APP_RULES).associate { it.key to it.value },
     )
 }
 
@@ -98,18 +101,25 @@ internal sealed interface ActionPlace {
     data object Normal : ActionPlace
 
     data object LockScreen : ActionPlace
+
+    /** The App rule of one app. */
+    data class App(val packageName: String) : ActionPlace
 }
 
-/** The places every Gesture has. A place that belongs to one app or Profile names it, so it can't be listed here. */
-internal val GESTURE_PLACES: List<ActionPlace> = listOf(ActionPlace.Normal, ActionPlace.LockScreen)
+private fun Config.appActions(packageName: String): Map<Gesture, SnapAction> =
+    (appRules[packageName] as? AppRule.Use)?.actions.orEmpty()
 
 /** The Action set for [gesture] in [place], or null if that place leaves the Gesture to the others. */
 internal fun Config.actionAt(gesture: Gesture, place: ActionPlace): SnapAction? = when (place) {
     ActionPlace.Normal -> action(gesture)
     ActionPlace.LockScreen -> lockScreenActions[gesture]
+    is ActionPlace.App -> appActions(place.packageName)[gesture]
 }
 
-/** Sets [gesture]'s Action in [place] and nowhere else. Null clears it there, which in the active Profile means Do nothing. */
+/**
+ * Sets [gesture]'s Action in [place] and nowhere else. Null clears it there, which in the active Profile means Do
+ * nothing. An App rule goes away with its last Action. An Action for a paused app ends the pause.
+ */
 internal fun Config.withAction(
     gesture: Gesture, action: SnapAction?, place: ActionPlace = ActionPlace.Normal,
 ): Config {
@@ -117,6 +127,14 @@ internal fun Config.withAction(
     return when (place) {
         ActionPlace.Normal -> withActions(actions.changed())
         ActionPlace.LockScreen -> copy(lockScreenActions = lockScreenActions.changed())
+        is ActionPlace.App -> {
+            val changed = appActions(place.packageName).changed()
+            when {
+                changed.isNotEmpty() -> copy(appRules = appRules + (place.packageName to AppRule.Use(changed)))
+                appRules[place.packageName] == AppRule.Pause -> this
+                else -> withoutAppRule(place.packageName)
+            }
+        }
     }
 }
 
@@ -124,14 +142,19 @@ internal fun Config.withAction(
 internal fun Config.differentLockScreenAction(gesture: Gesture): SnapAction? =
     actionAt(gesture, ActionPlace.LockScreen)?.takeIf { it != action(gesture) }
 
-/** Every Action [gesture] has in its [GESTURE_PLACES], without repeats. Its Vibration applies to all of them. */
+/** Every Action the user can set for [gesture], in any [ActionPlace], without repeats. Its Vibration applies to all of them. */
 internal fun Config.actionsOf(gesture: Gesture): List<SnapAction> =
-    GESTURE_PLACES.mapNotNull { actionAt(gesture, it) }.distinct() - SnapAction.NoAction
+    (listOf(ActionPlace.Normal, ActionPlace.LockScreen) + appRules.keys.map(ActionPlace::App))
+        .mapNotNull { actionAt(gesture, it) }.distinct() - SnapAction.NoAction
 
-internal fun Config.withPaused(packageName: String, paused: Boolean): Config =
-    copy(appRules = if (paused) appRules + (packageName to AppRule.Pause) else appRules - packageName)
+/** Pausing replaces the app's own Actions, so ask before calling this for an app that has some. */
+internal fun Config.withPaused(packageName: String, paused: Boolean): Config = when {
+    paused -> copy(appRules = appRules + (packageName to AppRule.Pause))
+    appRules[packageName] == AppRule.Pause -> withoutAppRule(packageName)
+    else -> this
+}
 
-internal fun Config.withoutPausedApps(): Config = copy(appRules = appRules.filterValues { it != AppRule.Pause })
+internal fun Config.withoutAppRule(packageName: String): Config = copy(appRules = appRules - packageName)
 
 /** Changes every Action in the settings. A new place for Actions belongs here and in [allActions]. */
 internal fun Config.mapActions(change: (SnapAction) -> SnapAction): Config {

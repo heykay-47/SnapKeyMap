@@ -30,21 +30,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.heykay.snapkeymap.AccessNeed
 import com.heykay.snapkeymap.AccessPrompts
 import com.heykay.snapkeymap.Config
@@ -53,13 +50,12 @@ import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.SnapAccessibilityService
 import com.heykay.snapkeymap.SnapEngine
 import com.heykay.snapkeymap.shownHoldMs
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 @Composable
 fun SettingsScreen(
     onDone: () -> Unit,
     onLearn: () -> Unit,
+    onAppRules: () -> Unit,
     onLogAccess: () -> Unit,
     onThemes: () -> Unit,
     onAbout: () -> Unit,
@@ -68,7 +64,6 @@ fun SettingsScreen(
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
     var showTiming by rememberSaveable { mutableStateOf(false) }
-    var showPausedApps by rememberSaveable { mutableStateOf(false) }
 
     SnapScaffold(title = stringResource(R.string.settings_title), onBack = onDone) { padding ->
         Column(
@@ -103,10 +98,11 @@ fun SettingsScreen(
                 HorizontalDivider()
                 SettingsRow(
                     Icons.Rounded.Apps,
-                    stringResource(R.string.pause_in_apps),
-                    pausedAppsSummary(config.pausedApps),
+                    stringResource(R.string.app_rules),
+                    appRulesSummary(config.appRules.keys),
                     summaryMaxLines = 1,
-                ) { showPausedApps = true }
+                    onClick = onAppRules,
+                )
             }
 
             AccessGroup(config, onLogAccess)
@@ -139,7 +135,6 @@ fun SettingsScreen(
         }
     }
     if (showTiming) TimingDialog(config = config, onDismiss = { showTiming = false })
-    if (showPausedApps) PausedAppsSheet(onDismiss = { showPausedApps = false })
 }
 
 private data class SettingsChecks(
@@ -217,25 +212,11 @@ private fun AccessGroup(config: Config, onLogAccess: () -> Unit) {
 @StringRes
 private fun allowedText(allowed: Boolean): Int = if (allowed) R.string.access_allowed else R.string.access_not_allowed
 
-/** The names of the paused apps, read again when the user returns, because one may have been uninstalled. */
+/** The names of the apps that have a rule, or how many there are while the names load or if none is installed. */
 @Composable
-private fun pausedAppsSummary(pausedApps: Set<String>): String {
-    val context = LocalContext.current
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val resumes by SnapEngine.uiResumes.collectAsStateWithLifecycle()
-    val none = stringResource(R.string.no_paused_apps)
-    val summary by produceState(none, pausedApps, resumes, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            value = withContext(Dispatchers.Default) {
-                if (pausedApps.isEmpty()) none else {
-                    val pm = context.packageManager
-                    pausedApps.mapNotNull { packageName ->
-                        runCatching { pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString() }.getOrNull()
-                    }.sortedBy { it.lowercase() }.joinToString(", ")
-                        .takeIf { it.isNotEmpty() } ?: context.getString(R.string.paused_apps_count, pausedApps.size)
-                }
-            }
-        }
-    }
-    return summary
+private fun appRulesSummary(packageNames: Set<String>): String {
+    if (packageNames.isEmpty()) return stringResource(R.string.no_app_rules)
+    val names = rememberRuleApps(packageNames)?.mapNotNull { it.name }.orEmpty()
+    return if (names.isNotEmpty()) names.joinToString(", ")
+    else pluralStringResource(R.plurals.app_rules_count, packageNames.size, packageNames.size)
 }

@@ -64,6 +64,21 @@ class PressHistoryTest {
     }
 
     @Test
+    fun saysWhenAnAppRuleDecidedWhatRan() {
+        val config = Config().withActions(mapOf(Gesture.SINGLE to flashlight))
+            .withAction(Gesture.SINGLE, ringer, ActionPlace.App(maps.packageName))
+        val ran = config.resolve(Gesture.SINGLE, inUse).outcome(maps.packageName)
+
+        assertEquals("App rule for Maps: Ring → Vibrate", ran.text().first())
+        assertEquals("App rule for Maps: Ring, then Vibrate", ran.lines(EnglishTexts, spoken = true) { "Maps" }.first())
+        assertEquals("App rule: Ring → Vibrate", ran.text(appName = null).first())
+        assertEquals("Flashlight on / off", config.press(inUse.copy(foregroundApp = "com.example.other")).first())
+
+        history.report(press(ran), ActionResult.Done("Vibrate"))
+        assertEquals(listOf("App rule for Maps: Ring → Vibrate", "Vibrate"), shown().single().outcome.text())
+    }
+
+    @Test
     fun doNothingOnTheLockScreenStopsThePressOnlyWhileThePhoneIsLocked() {
         val config = Config().withActions(mapOf(Gesture.SINGLE to flashlight)).withAction(Gesture.SINGLE, SnapAction.NoAction, ActionPlace.LockScreen)
         assertEquals("Flashlight on / off", config.press(inUse).first())

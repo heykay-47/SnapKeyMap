@@ -117,6 +117,7 @@ internal fun ActionPickerScreen(
     // Null when the place has no action of its own, so the gesture keeps its normal one there.
     val current = config.actionAt(gesture, place)
     val normalPage = place == ActionPlace.Normal
+    val ruleApp = (place as? ActionPlace.App)?.packageName
     var query by rememberSaveable { mutableStateOf("") }
     var showLinkDialog by rememberSaveable { mutableStateOf(false) }
     var showShortcuts by rememberSaveable { mutableStateOf(false) }
@@ -190,7 +191,8 @@ internal fun ActionPickerScreen(
 
     val search = query.trim()
     fun matches(text: String) = search.isEmpty() || text.contains(search, ignoreCase = true)
-    val filteredApps = remember(apps, search) { apps?.filter { matches(it.label) } }
+    // Opening the app that is already in front does nothing. Go to home screen leaves it.
+    val filteredApps = remember(apps, search) { apps?.filter { it.packageName != ruleApp && matches(it.label) } }
     val actionsBySection = remember(search) {
         Section.entries.associateWith { section ->
             DeviceAction.entries.filter { it.section == section && it.isFoundBy(search, texts) }
@@ -200,16 +202,25 @@ internal fun ActionPickerScreen(
     val title = when (place) {
         ActionPlace.Normal -> gesture.title
         ActionPlace.LockScreen -> R.string.on_lock_screen
+        is ActionPlace.App -> R.string.in_this_app
+    }
+    // Empty while the app's name loads. The row is there from the start, or it would appear above what is on screen.
+    val intro = when (place) {
+        ActionPlace.Normal -> null
+        ActionPlace.LockScreen -> stringResource(R.string.lock_screen_intro, stringResource(gesture.title))
+        is ActionPlace.App -> rememberRuleApps(setOf(place.packageName))?.single()?.let {
+            stringResource(R.string.in_this_app_intro, stringResource(gesture.title), it.shownName)
+        }.orEmpty()
     }
     SnapScaffold(title = stringResource(title), onBack = onDone) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().consumeWindowInsets(padding).imePadding(),
             contentPadding = padding,
         ) {
-            if (place == ActionPlace.LockScreen) {
+            if (intro != null) {
                 item(key = "place") {
                     Text(
-                        stringResource(R.string.lock_screen_intro, stringResource(gesture.title)),
+                        intro,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -422,7 +433,8 @@ internal fun ActionPickerScreen(
 
             item { SectionHeader("Open an app", Modifier.padding(horizontal = 16.dp)) }
             val currentApp = current as? SnapAction.OpenApp
-            // On the lock screen no app is in front, so a press there never leaves one.
+            // On the lock screen no app is in front, and in an App rule it is always that app. So a press never leaves
+            // the app picked there.
             val leaveWhenInFront = normalPage && (currentApp?.leaveWhenInFront ?: leaveNextPick)
             if (normalPage) item(key = "open-or-leave") {
                 ListItem(
@@ -569,7 +581,7 @@ private fun VectorIcon(icon: ImageVector) {
 }
 
 @Composable
-private fun Loading() {
+internal fun Loading() {
     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
 }
 
