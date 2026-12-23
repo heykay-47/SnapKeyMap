@@ -69,7 +69,7 @@ To make a gesture do something else, or nothing, on the lock screen, tap it and 
 
 | Category | Actions |
 | --- | --- |
-| Phone | Flashlight, ringer presets you can create and edit (ring, vibrate, silent), a distinct vibration for each ringer mode, Do Not Disturb, stopwatch, a timer of a length you choose in your clock app |
+| Phone | Flashlight, with its own brightness for each gesture on phones with Android 13 or later that can change it, ringer presets you can create and edit (ring, vibrate, silent), a distinct vibration for each ringer mode, Do Not Disturb, stopwatch, a timer of a length you choose in your clock app |
 | Connections & settings | Turn Wi-Fi, Bluetooth, mobile data, auto-rotate, location or airplane mode on or off. These need Shizuku. Without it, a press opens the matching settings |
 | Screen & navigation | Screenshot, Circle to Search, lock screen, notifications, quick settings, recent apps, home, back, power menu |
 | Music & video | Play / pause, next and previous track, media volume up and down, mute / unmute media, volume slider |
