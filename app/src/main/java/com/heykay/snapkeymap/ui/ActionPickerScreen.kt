@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Call
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -97,6 +99,7 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
     var showShortcuts by rememberSaveable { mutableStateOf(false) }
     var showRingerDialog by rememberSaveable { mutableStateOf(false) }
     var showDndDialog by rememberSaveable { mutableStateOf(false) }
+    var showVibrationSheet by rememberSaveable { mutableStateOf(false) }
 
     val apps by produceState<List<AppEntry>?>(null) {
         value = withContext(Dispatchers.IO) {
@@ -178,6 +181,15 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
                         selected = true,
                         role = Role.Button,
                     ) { onDone() }
+                }
+                item(key = "vibration") {
+                    ListItem(
+                        modifier = Modifier.clickable(role = Role.Button) { showVibrationSheet = true },
+                        leadingContent = { VectorIcon(Icons.Rounded.Vibration) },
+                        headlineContent = { Text("Vibration") },
+                        supportingContent = { Text(vibrationSummary(config, gesture), maxLines = 2) },
+                        trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null) },
+                    )
                 }
             }
             item {
@@ -349,6 +361,7 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
         )
     }
     if (showDndDialog) DndAccessDialog(onDone, forSilent = current is SnapAction.Ringer)
+    if (showVibrationSheet && current != SnapAction.NoAction) VibrationSheet(gesture, onDismiss = { showVibrationSheet = false })
 }
 
 @Composable
