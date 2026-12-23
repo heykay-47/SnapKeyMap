@@ -23,14 +23,14 @@ EVIDENCE_ROOT = Path(os.environ.get("SK_EVIDENCE", Path.home() / "snapkeymap-ver
 CURRENT = EVIDENCE_ROOT / ".current"
 # Titles of the app's screens. One of them on screen means the app is usable.
 SCREEN_TITLES = [
-    "SnapKey Map", "About", "Open-source licences", "Help", "Teach your Snap Key",
+    "SnapKey Map", "Settings", "Help & feedback", "Themes", "About", "Open-source licences", "Teach your Snap Key",
     "Press", "Double press", "Press & hold", "Tap, then hold",
 ]
 # uiautomator suspends the accessibility service while it dumps, so the status card shows this
 # warning and a Fix button only in the dump. Afterwards the card shrinks and every row below moves up.
 DUMP_ONLY_WARNING = "Accessibility is off. Turn it on to run your actions."
 LEARN_DUMP_ONLY_WARNING = "Turn on the SnapKey Map service first"
-TOOLBAR_LABELS = ("Back", "Theme", "Help", "About")
+TOOLBAR_LABELS = ("Back", "Settings", "More options")
 IDLE_FOREGROUND = {PACKAGE, "com.android.launcher", "com.android.systemui", "NotificationShade"}
 
 

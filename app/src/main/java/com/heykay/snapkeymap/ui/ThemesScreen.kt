@@ -27,9 +27,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.SnapEngine
 import com.heykay.snapkeymap.ThemeColors
 import com.heykay.snapkeymap.ThemeMode
@@ -39,13 +41,13 @@ fun ThemesScreen(onDone: () -> Unit) {
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
     val dark = resolveDark(config.theme)
     val selectedColors = shownThemeColors(config.themeColors, Build.VERSION.SDK_INT)
-    SnapScaffold(title = "Themes", onBack = onDone) { padding ->
+    SnapScaffold(title = stringResource(R.string.themes_title), onBack = onDone) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)
                 .padding(horizontal = 16.dp).padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            SectionHeader("Mode")
+            SectionHeader(stringResource(R.string.theme_mode_heading))
             SettingsCard(Modifier.selectableGroup()) {
                 ThemeMode.entries.forEachIndexed { index, mode ->
                     if (index > 0) HorizontalDivider()
@@ -56,13 +58,13 @@ fun ThemesScreen(onDone: () -> Unit) {
                             onClick = { SnapEngine.store.update { it.copy(theme = mode) } },
                         ),
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        headlineContent = { Text(mode.label) },
+                        headlineContent = { Text(stringResource(mode.label)) },
                         leadingContent = { Icon(mode.icon, contentDescription = null) },
                         trailingContent = { RadioButton(selected = mode == config.theme, onClick = null) },
                     )
                 }
             }
-            SectionHeader("Colours")
+            SectionHeader(stringResource(R.string.theme_colours_heading))
             SettingsCard(Modifier.selectableGroup()) {
                 availableThemeColors.forEachIndexed { index, colors ->
                     if (index > 0) HorizontalDivider()
@@ -74,9 +76,9 @@ fun ThemesScreen(onDone: () -> Unit) {
                             onClick = { SnapEngine.store.update { it.copy(themeColors = colors) } },
                         ),
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        headlineContent = { Text(colors.label) },
+                        headlineContent = { Text(stringResource(colors.label)) },
                         supportingContent = if (colors == ThemeColors.WALLPAPER) {
-                            { Text("Follows your phone's system colours") }
+                            { Text(stringResource(R.string.theme_wallpaper_summary)) }
                         } else {
                             null
                         },
@@ -94,7 +96,7 @@ fun ThemesScreen(onDone: () -> Unit) {
                     )
                 }
             }
-            SectionHeader("Dark mode")
+            SectionHeader(stringResource(R.string.theme_dark_heading))
             SettingsCard {
                 ListItem(
                     modifier = Modifier.toggleable(
@@ -104,9 +106,9 @@ fun ThemesScreen(onDone: () -> Unit) {
                         onValueChange = { on -> SnapEngine.store.update { it.copy(pureBlack = on) } },
                     ),
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    headlineContent = { Text("Pure black (AMOLED)") },
+                    headlineContent = { Text(stringResource(R.string.pure_black)) },
                     supportingContent = {
-                        Text(if (dark) "Black background in dark mode." else "Only applies in dark mode.")
+                        Text(stringResource(if (dark) R.string.pure_black_summary else R.string.pure_black_unavailable))
                     },
                     trailingContent = { Switch(checked = config.pureBlack, onCheckedChange = null, enabled = dark) },
                 )

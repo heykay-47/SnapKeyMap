@@ -2,6 +2,7 @@ package com.heykay.snapkeymap.ui
 
 import android.app.UiModeManager
 import android.os.Build
+import androidx.annotation.StringRes
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BrightnessAuto
@@ -18,14 +19,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import com.heykay.snapkeymap.Config
+import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.ThemeColors
 import com.heykay.snapkeymap.ThemeMode
 
-val ThemeMode.label: String
+@get:StringRes
+val ThemeMode.label: Int
     get() = when (this) {
-        ThemeMode.SYSTEM -> "System default"
-        ThemeMode.LIGHT -> "Light"
-        ThemeMode.DARK -> "Dark"
+        ThemeMode.SYSTEM -> R.string.theme_system
+        ThemeMode.LIGHT -> R.string.theme_light
+        ThemeMode.DARK -> R.string.theme_dark
     }
 
 val ThemeMode.icon: ImageVector
@@ -35,17 +38,18 @@ val ThemeMode.icon: ImageVector
         ThemeMode.DARK -> Icons.Rounded.DarkMode
     }
 
-val ThemeColors.label: String
+@get:StringRes
+val ThemeColors.label: Int
     get() = when (this) {
-        ThemeColors.WALLPAPER -> "Wallpaper"
-        ThemeColors.BLUE -> "Blue"
-        ThemeColors.GREEN -> "Green"
-        ThemeColors.AMBER -> "Amber"
-        ThemeColors.MONO -> "Monochrome"
-        ThemeColors.PURPLE -> "Purple"
-        ThemeColors.ROSE -> "Rose"
-        ThemeColors.RED -> "Red"
-        ThemeColors.TEAL -> "Teal"
+        ThemeColors.WALLPAPER -> R.string.theme_wallpaper
+        ThemeColors.BLUE -> R.string.theme_blue
+        ThemeColors.GREEN -> R.string.theme_green
+        ThemeColors.AMBER -> R.string.theme_amber
+        ThemeColors.MONO -> R.string.theme_monochrome
+        ThemeColors.PURPLE -> R.string.theme_purple
+        ThemeColors.ROSE -> R.string.theme_rose
+        ThemeColors.RED -> R.string.theme_red
+        ThemeColors.TEAL -> R.string.theme_teal
     }
 
 val availableThemeColors: List<ThemeColors> =

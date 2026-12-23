@@ -7,6 +7,7 @@
     <string name="snap_tile_setup">Set up in app</string>
     <string name="snap_tile_service_off">Service off</string>
     <string name="about_title">About</string>
+    <string name="open_source_licences">Open-source licences</string>
     <string name="back">Back</string>
     <string name="author_credit">By Krithik (heykay-47)</string>
     <string name="author_photo_description">Krithik’s GitHub profile photo</string>
@@ -118,4 +119,200 @@
     <string name="notification_channel_description">Tells you when the Snap Key needs to be turned back on, for example after a restart.</string>
     <string name="notification_paused_title">Snap Key is paused</string>
     <string name="notification_paused_text">Tap to turn it back on.</string>
+
+    <!-- Home -->
+    <string name="settings_title">Settings</string>
+    <string name="more_options">More options</string>
+    <string name="gestures_heading">What the Snap Key does</string>
+    <string name="gesture_delay_hint">With a double press or tap, then hold set, a single press waits a split second to see if a second press follows.</string>
+    <string name="tips_heading">Tips</string>
+    <string name="oppo_action_title">Set Oppo\'s own Snap Key action to None</string>
+    <string name="oppo_action_body">Settings › Snap Key. Otherwise Oppo\'s action runs as well as yours.</string>
+    <string name="open_phone_settings">Open phone settings</string>
+    <string name="allow_notifications_title">Allow notifications</string>
+    <string name="allow_notifications_body">Only to tell you when detection pauses. Your actions work without them.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="background_title">Let it run in the background</string>
+    <string name="background_body">Reduces the chance of ColorOS closing the app. If it still stops working, open App info › Battery and allow background activity.</string>
+    <string name="allow">Allow</string>
+    <string name="app_info">App info</string>
+
+    <!-- Gesture rows -->
+    <string name="app_not_installed">App not installed</string>
+    <string name="hold_not_reported">Your phone doesn\'t report holding the key, so this can\'t be detected.</string>
+    <string name="try_gesture">Try %1$s</string>
+    <string name="only_when_unlocked">Only when unlocked</string>
+    <string name="only_when_unlocked_body">With the lock on, this action won\'t run while your phone is locked, so presses in a pocket or bag do nothing. Tap the lock again to turn it off.</string>
+
+    <!-- Status card -->
+    <string name="status_ready">Ready</string>
+    <string name="status_needs_attention">Needs attention</string>
+    <string name="status_turned_off">Turned off</string>
+    <string name="status_paused">Paused</string>
+    <string name="warning_service_off">Accessibility is off. Turn it on to run your actions.</string>
+    <string name="warning_log_access">Log access is missing. Grant it again to detect the key.</string>
+    <string name="warning_not_taught">Teach the Snap Key again so it can be detected.</string>
+    <string name="status_off_body">The Snap Key does what Oppo set it to.</string>
+    <string name="status_try_key">Press the Snap Key to try it.</string>
+    <string name="status_access_declined">Log access was declined. Wait a minute, then tap Connect and choose Allow.</string>
+    <string name="status_tap_connect">Tap Connect to start listening for the Snap Key again.</string>
+    <string name="waiting_for_shizuku_logs">Connecting through Shizuku…</string>
+    <string name="waiting_for_log_consent">Tap \"Allow\" on the pop-up.</string>
+    <string name="last_gesture_ago">Last: %1$s · %2$s</string>
+    <string name="last_gesture_at">Last: %1$s at %2$s</string>
+    <string name="age_just_now">just now</string>
+    <string name="age_seconds">%1$ds ago</string>
+    <string name="age_minutes">%1$d min ago</string>
+    <string name="age_hours">%1$d h ago</string>
+    <string name="age_one_day">1 day ago</string>
+    <string name="age_days">%1$d days ago</string>
+    <string name="use_app">Use SnapKey Map</string>
+    <string name="details">Details</string>
+    <string name="hide_details">Hide details</string>
+    <string name="listening_since">Listening since %1$s</string>
+    <string name="source_precise_input">Precise input via Shizuku</string>
+    <string name="source_shizuku_logs">Logs via Shizuku</string>
+    <string name="source_system_logs">System logs</string>
+    <string name="last_key_press">Last key press %1$s</string>
+    <string name="no_key_press">No key press yet</string>
+    <string name="teach_for_precise">Teach the Snap Key again in Settings for more precise detection.</string>
+    <string name="fix">Fix</string>
+    <string name="connect">Connect</string>
+    <string name="use_shizuku">Use Shizuku</string>
+    <string name="shizuku_offer">Shizuku is running. Allow SnapKey Map in Shizuku and you won\'t be asked for log access after restarts.</string>
+    <string name="shizuku_denied">Shizuku permission denied. Tap Use Shizuku again to allow SnapKey Map.</string>
+    <string name="shizuku_wont_ask">Shizuku won\'t ask again. Allow SnapKey Map in Shizuku\'s authorized apps.</string>
+    <string name="shizuku_unavailable">Shizuku isn\'t available. Start Shizuku again and retry.</string>
+
+    <!-- Bug report -->
+    <string name="copy_report">Copy report</string>
+    <string name="report_copied">Report copied</string>
+    <string name="report_clip_label">SnapKey Map bug report</string>
+    <string name="report_bug">Report a bug</string>
+    <string name="no_browser_for_bug_form">No browser available to open the bug form</string>
+
+    <!-- One-time dialogs on Home -->
+    <string name="whats_new_title">What\'s new in %1$s</string>
+    <string name="play_fee_title">Help bring SnapKey Map to the Play Store</string>
+    <string name="play_fee_body">Google charges a one-time $25 fee to publish an app on the Play Store. If SnapKey Map is useful to you, any amount helps cover it. The app stays free and open source either way.</string>
+    <string name="not_now">Not now</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="done">Done</string>
+
+    <!-- Settings -->
+    <string name="settings_snap_key">Snap Key</string>
+    <string name="settings_behaviour">Behaviour</string>
+    <string name="settings_access">Access</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_backup">Backup &amp; restore</string>
+    <string name="teach_again">Teach the Snap Key again</string>
+    <string name="timing">Timing</string>
+    <string name="timing_summary">Double %1$d ms · Hold %2$d ms</string>
+    <string name="show_confirmations">Show confirmations</string>
+    <string name="show_confirmations_summary">Pop-ups such as Vibrate or Do Not Disturb on. Errors always show.</string>
+    <string name="pause_in_apps">Pause in apps</string>
+    <string name="no_paused_apps">None</string>
+    <string name="paused_apps_count">%1$d apps</string>
+    <string name="access_service">SnapKey Map service</string>
+    <string name="access_logs">Log access</string>
+    <string name="access_dnd">Do Not Disturb access</string>
+    <string name="access_dnd_summary">For Do Not Disturb and Silent actions</string>
+    <string name="access_notifications">Notifications</string>
+    <string name="access_background">Background operation</string>
+    <string name="access_on">On</string>
+    <string name="access_off">Off</string>
+    <string name="access_allowed">Allowed</string>
+    <string name="access_not_allowed">Not allowed</string>
+    <string name="access_not_needed">Not needed for your key</string>
+    <string name="theme">Theme</string>
+    <string name="theme_summary">%1$s · %2$s</string>
+    <string name="about_app">About SnapKey Map</string>
+
+    <!-- Timing -->
+    <string name="reset">Reset</string>
+    <string name="double_press_window">Double-press window</string>
+    <string name="double_press_window_spoken">Double-press window in milliseconds</string>
+    <string name="double_press_window_help">How long a single press waits after release for another press.</string>
+    <string name="hold_time">Press and hold</string>
+    <string name="hold_time_spoken">Hold time in milliseconds</string>
+    <string name="hold_time_help">How long to keep the key down for a hold.</string>
+    <string name="timing_value">%1$s: %2$d ms</string>
+    <string name="timing_value_spoken">%1$d milliseconds</string>
+
+    <!-- Backup and restore -->
+    <string name="back_up_settings">Back up settings</string>
+    <string name="back_up_title">Back up settings?</string>
+    <string name="back_up_body">The file can contain contact numbers, links and app names. It is saved only where you choose.</string>
+    <string name="back_up">Back up</string>
+    <string name="backed_up">Settings backed up</string>
+    <string name="back_up_failed">Couldn\'t write the backup file</string>
+    <string name="restore_settings">Restore settings</string>
+    <string name="restore_title">Restore settings?</string>
+    <string name="restore_body">This replaces your gesture actions, ringer presets, paused apps, timing, theme, confirmations and the learned key. Check what each gesture will do:</string>
+    <string name="restore">Restore</string>
+    <string name="restored">Settings restored</string>
+    <string name="choose_backup_again_title">Choose the backup file again</string>
+    <string name="choose_backup_again_body">SnapKey Map can\'t open the file you chose. Android may have ended its access, or the file may have moved.</string>
+    <string name="choose_file">Choose file</string>
+    <string name="no_file_picker">No file picker available</string>
+
+    <!-- Themes -->
+    <string name="themes_title">Themes</string>
+    <string name="theme_mode_heading">Mode</string>
+    <string name="theme_colours_heading">Colours</string>
+    <string name="theme_dark_heading">Dark mode</string>
+    <string name="theme_system">System default</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_wallpaper">Wallpaper</string>
+    <string name="theme_wallpaper_summary">Follows your phone\'s system colours</string>
+    <string name="theme_blue">Blue</string>
+    <string name="theme_green">Green</string>
+    <string name="theme_amber">Amber</string>
+    <string name="theme_monochrome">Monochrome</string>
+    <string name="theme_purple">Purple</string>
+    <string name="theme_rose">Rose</string>
+    <string name="theme_red">Red</string>
+    <string name="theme_teal">Teal</string>
+    <string name="pure_black">Pure black (AMOLED)</string>
+    <string name="pure_black_summary">Black background in dark mode.</string>
+    <string name="pure_black_unavailable">Only applies in dark mode.</string>
+
+    <!-- Help & feedback -->
+    <string name="help_title">Help &amp; feedback</string>
+    <string name="help_expanded">Expanded</string>
+    <string name="help_collapsed">Collapsed</string>
+    <string name="help_getting_started">Getting started</string>
+    <string name="run_setup_title">Run setup again</string>
+    <string name="run_setup_body">Go through the setup wizard again, for example after reinstalling Shizuku or teaching a new key. Your mappings stay.</string>
+    <string name="run_setup">Run setup</string>
+    <string name="help_setup_title">Setup steps</string>
+    <string name="help_setup_summary">Grant access, teach the key and choose your actions.</string>
+    <string name="help_setup_body">The setup wizard saves your progress and resumes at the first unfinished step.\n\n1. Choose Shizuku or Computer (ADB).\n\n2. Grant log access. Shizuku must be running and allowed for prompt-free reading; otherwise allow device logs when Android asks.\n\n3. Enable accessibility to run actions and open apps from the background. It cannot read screen content.\n\n4. Optionally allow background operation to reduce ColorOS interruptions.\n\n5. Optionally allow notifications for detection paused alerts.\n\n6. Set Oppo\'s Snap Key action to None. Teach the key: press three times, hold once, then check a different key and save.\n\n7. Choose Press, Double press, Press &amp; hold and Tap, then hold actions, then tap Finish. Test them and check Last:.\n\nTap the lock next to a gesture to run it only when your phone is unlocked.</string>
+    <string name="help_troubleshooting">Troubleshooting</string>
+    <string name="help_paused_title">Paused after a restart?</string>
+    <string name="help_paused_body">Reopen the app, tap Connect if needed and allow device logs. The one-time grant does not need repeating. While Shizuku runs and SnapKey Map is allowed in it, no device-logs prompt is needed. Otherwise Android asks for one-time access after each app or phone restart and may ask again on reconnect.</string>
+    <string name="help_not_detected_title">Key not detected?</string>
+    <string name="help_not_detected_body">Teach the Snap Key again in Settings and set Oppo\'s own action to None.</string>
+    <string name="help_two_singles_title">Double press read as two singles?</string>
+    <string name="help_two_singles_body">Update the app, teach the key again and check Last:. If it says double press, check the assigned action.</string>
+    <string name="help_closing_title">ColorOS closing the app?</string>
+    <string name="help_closing_body">Allow background activity in App info &gt; Battery and turn off battery optimisation. Reliability still depends on ColorOS.</string>
+    <string name="help_grant_title">Grant refused with GRANT_RUNTIME_PERMISSIONS?</string>
+    <string name="help_grant_body">In Developer options, turn on Disable permission monitoring, read the warning and RESTART the phone. Then retry the grant.</string>
+    <string name="help_questions">Questions</string>
+    <string name="help_silent_title">Why does Silent turn on Do Not Disturb?</string>
+    <string name="help_silent_summary">Without Shizuku, Silent also turns on Do Not Disturb.</string>
+    <string name="silent_dnd_explanation">Android lets ordinary apps reach Silent only by turning on Do Not Disturb. Shizuku lets SnapKey Map switch the ringer the way the system does, so Silent stays plain Silent and Do Not Disturb stays off. This needs Shizuku running and Android 15 or later. The one-time ADB grant only lets the app read logs, so it can\'t do this.</string>
+    <string name="help_safe_title">Is it safe?</string>
+    <string name="help_safe_summary">Logs stay on your phone; learn what each permission does.</string>
+    <string name="help_safe_body">The app has no INTERNET permission. It does not send your logs or settings off the phone. Apps and websites you open handle their own data.\n\nLog access can see the whole live system log. Lines are checked in memory, not saved as a log. While teaching, observations stay in memory with message digits replaced by #. One learned signature is saved: tag, shortened message and source UID, plus hold timing. Key lines must match that source UID, so other apps cannot fake presses by copying a line.\n\nAccessibility cannot read window content. Settings are private to the app; Android backup is off.\n\nIf you allow SnapKey Map in Shizuku, the app also uses Shizuku to run logcat as the shell user. Shizuku must be running for this. Lines are still checked in memory and discarded, not saved as a log, with the teaching exception above. Through Shizuku the app also reads key input events to detect the Snap Key precisely, and switches the ringer mode so Silent doesn\'t turn on Do Not Disturb. Circle to Search uses Shizuku when it\'s available. Other mapped actions don\'t use Shizuku.\n\nPermissions: read device logs; vibrate; show notifications; access Do Not Disturb controls; ask to ignore battery optimisation; ask Shizuku for the one-time log grant and shell log reading.\n\nThe code is open source. Provided as is, without warranty. READ_LOGS granted over adb is powerful. Give it only to apps you trust.</string>
+    <string name="help_website">Full help on the website</string>
+    <string name="help_contact">Contact</string>
+    <string name="telegram_body">Ask questions, share setups and hear about new releases. Bugs still go to GitHub so they can be tracked.</string>
+    <string name="telegram_join">Join the group</string>
+    <string name="report_bug_body">Opens the bug form on GitHub with your versions and setup filled in. You can check it before you send it.</string>
+    <string name="open_bug_form">Open the bug form</string>
+    <string name="website_help_url" translatable="false">https://heykay-47.github.io/SnapKeyMap/help.html</string>
 </resources>

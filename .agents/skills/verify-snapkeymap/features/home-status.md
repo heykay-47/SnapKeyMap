@@ -15,7 +15,7 @@ The status card at the top of Home tells the user whether the Snap Key is being 
 ## How to get to it (user POV)
 
 - Open the app. Home is the first screen once setup is done.
-- `Fix` opens accessibility settings, the log-access screen, or the teach wizard, depending on the warning.
+- `Fix` opens accessibility settings, the log-access screen, or the teach wizard, depending on the warning. Back from the last two returns to Home.
 
 ## Driving it with sk
 

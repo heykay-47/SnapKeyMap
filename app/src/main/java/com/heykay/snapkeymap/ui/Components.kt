@@ -1,5 +1,6 @@
 package com.heykay.snapkeymap.ui
 
+import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -8,6 +9,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +44,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
@@ -78,6 +81,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -119,14 +124,14 @@ fun SnapScaffold(
             TopAppBar(
                 title = {
                     if (titleLeadingContent == null) {
-                        Text(title)
+                        Text(title, modifier = Modifier.semantics { heading() })
                     } else {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             titleLeadingContent()
-                            Text(title, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(title, modifier = Modifier.weight(1f).semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 },
@@ -205,6 +210,27 @@ fun SettingsCard(modifier: Modifier = Modifier, content: @Composable ColumnScope
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         content = content,
+    )
+}
+
+/** A row in a [SettingsCard] that opens a page, a dialog or a system screen. [summary] shows its current value. */
+@Composable
+fun SettingsRow(
+    icon: ImageVector,
+    title: String,
+    summary: String? = null,
+    summaryMaxLines: Int = Int.MAX_VALUE,
+    onClick: () -> Unit,
+) {
+    ListItem(
+        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = { Text(title) },
+        leadingContent = { Icon(icon, contentDescription = null) },
+        supportingContent = if (summary == null) null else {
+            { Text(summary, maxLines = summaryMaxLines, overflow = TextOverflow.Ellipsis) }
+        },
+        trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null) },
     )
 }
 
@@ -392,6 +418,10 @@ fun Context.openAccessibilitySettings() = openSafely(Intent(Settings.ACTION_ACCE
 
 fun Context.openAppInfo() =
     openSafely(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+
+@SuppressLint("BatteryLife")
+fun Context.requestBackgroundOperation() =
+    openSafely(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
 
 fun Context.copyText(text: String) {
     getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("SnapKey Map", text))

@@ -227,7 +227,7 @@ class HelperTests(unittest.TestCase):
 
     def test_tap_rejects_target_scrolled_behind_app_bar(self):
         self.responses["wm size"] = "Physical size: 1256x2760"
-        toolbar = (node("SnapKey Map", bounds="[196,203][738,301]"), node("About", bounds="[1116,210][1200,294]"))
+        toolbar = (node("SnapKey Map", bounds="[196,203][738,301]"), node("More options", bounds="[1116,210][1200,294]"))
         self.xml = hierarchy(*toolbar, node("Copy report", bounds="[126,0][393,39]"))
         _, err = self.run_cli("tap", "Copy report", rejected=True)
         self.assertIn("behind the app bar", err)
@@ -235,7 +235,7 @@ class HelperTests(unittest.TestCase):
         self.allowed_inputs = ["input tap 259 650", "input tap 1158 252"]
         self.xml = hierarchy(*toolbar, node("Copy report", bounds="[126,615][393,685]"))
         self.run_cli("tap", "Copy report")
-        self.run_cli("tap", "About")
+        self.run_cli("tap", "More options")
         self.assertEqual(self.inputs, self.allowed_inputs)
 
     def test_scroll_reports_missing_screen_size_without_swiping(self):

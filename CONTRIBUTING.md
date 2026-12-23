@@ -22,7 +22,7 @@ The app uses Kotlin, Jetpack Compose, and Material 3. The package name is `com.h
 
 Paths below are relative to [`app/src/main/java/com/heykay/snapkeymap`](app/src/main/java/com/heykay/snapkeymap).
 
-- `ui/` contains the screens and shared UI components.
+- `ui/` contains the screens and shared UI components. `MainActivity.kt` shows the last of the open pages, and `AppPages.kt` opens and closes them. Home holds only the status, the gestures and setup tips. Every setting goes in a group in `SettingsScreen.kt`, and help or contact goes in `HelpScreen.kt`.
 - `SnapEngine.kt` connects key detection to the configured actions.
 - `LogReader.kt` reads logcat and reports log-access status.
 - `InputReader.kt` reads shell input through Shizuku; `InputKey.kt` parses explicit `getevent -lt` edges.
