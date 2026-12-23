@@ -58,6 +58,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
@@ -67,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import com.heykay.snapkeymap.RingerMode
 import com.heykay.snapkeymap.SnapAction
 import com.heykay.snapkeymap.canUseNativeSilent
+import com.heykay.snapkeymap.texts
 
 internal const val SILENT_DND_EXPLANATION =
     "Android lets ordinary apps reach Silent only by turning on Do Not Disturb. " +
@@ -155,7 +158,7 @@ private fun PresetCard(modes: List<RingerMode>, selected: Boolean, onClick: () -
             Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = colors.primary)
         }
         IconButton(onClick = onEdit) {
-            Icon(Icons.Rounded.Edit, contentDescription = "Edit ${SnapAction.Ringer(modes).spokenLabel}")
+            Icon(Icons.Rounded.Edit, contentDescription = "Edit ${SnapAction.Ringer(modes).spokenLabel(LocalContext.current.texts)}")
         }
     }
 }
@@ -303,7 +306,7 @@ private fun ModeSequence(
             Column(Modifier.widthIn(min = 52.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 ModeBadge(mode)
                 Spacer(Modifier.height(4.dp))
-                Text(mode.label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 1)
+                Text(stringResource(mode.label), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 1)
             }
         }
     }
@@ -342,7 +345,7 @@ private fun ModeTile(mode: RingerMode, position: Int?, modifier: Modifier = Modi
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(mode.icon, contentDescription = null)
-                Text(mode.label, style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(mode.label), style = MaterialTheme.typography.labelLarge)
             }
             if (position != null) {
                 Box(

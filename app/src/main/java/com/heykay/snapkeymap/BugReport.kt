@@ -63,23 +63,29 @@ private fun actionKind(action: SnapAction): String = when (action) {
     is SnapAction.OpenShortcut -> "Open a shortcut"
     is SnapAction.OpenLink -> "Open a link"
     is SnapAction.CallContact -> "Call a contact"
-    is SnapAction.Device -> action.action.label
-    is SnapAction.Ringer -> "Ringer: ${action.modes.joinToString(" → ") { it.label }}"
+    is SnapAction.Device -> action.action.englishName
+    is SnapAction.Ringer -> "Ringer: ${action.modes.joinToString(" → ") { it.englishName }}"
+}
+
+private fun vibrationName(vibration: VibrationChoice): String = when (vibration) {
+    VibrationChoice.Off -> "Off"
+    is VibrationChoice.Preset -> vibration.pattern.englishName
 }
 
 private fun vibrationSummary(config: Config, gesture: Gesture): String = when (val action = config.action(gesture)) {
-    is SnapAction.Ringer -> action.modes.joinToString(", ") { "${it.label} ${config.vibration(it).label}" }
-    else -> config.vibration(gesture).label
+    is SnapAction.Ringer -> action.modes.joinToString(", ") { "${it.englishName} ${vibrationName(config.vibration(it))}" }
+    else -> vibrationName(config.vibration(gesture))
 }
 
 private fun actionsSummary(config: Config): String = config.listedGestures().joinToString("\n") { gesture ->
-    "${gesture.title}: ${actionKind(config.action(gesture))}; vibration: ${vibrationSummary(config, gesture)}; " +
+    "${gesture.englishName}: ${actionKind(config.action(gesture))}; vibration: ${vibrationSummary(config, gesture)}; " +
         "unlocked-only: ${if (gesture in config.unlockedOnly) "on" else "off"}"
 }
 
 private fun detectionText(detected: SnapEngine.Detected, timeFormat: (Long) -> String): String =
-    "${detected.gesture.title} at ${timeFormat(detected.atMs)} [${detected.source}]"
+    "${detected.gesture.englishName} at ${timeFormat(detected.atMs)} [${detected.source}]"
 
+/** The maintainer reads reports, so their text is fixed English and never comes from string resources. */
 fun buildReport(
     info: ReportInfo,
     config: Config,

@@ -117,6 +117,7 @@ import com.heykay.snapkeymap.gatherReportInfo
 import com.heykay.snapkeymap.minShownHoldMs
 import com.heykay.snapkeymap.shownHoldMs
 import com.heykay.snapkeymap.actionSummary
+import com.heykay.snapkeymap.texts
 import com.heykay.snapkeymap.withUnlockedOnly
 import java.time.LocalDate
 import java.util.Date
@@ -480,7 +481,7 @@ fun HomeScreen(
             body = "This replaces your gesture actions, ringer presets, paused apps, timing, theme, confirmations and the learned key. " +
                 "Check what each gesture will do:",
             content = {
-                backup.actionSummary().forEach { (title, action) ->
+                backup.actionSummary(context.texts).forEach { (title, action) ->
                     Column {
                         Text(title, style = MaterialTheme.typography.labelLarge)
                         Text(action, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -673,6 +674,7 @@ private fun StatusCard(
             }
         }
     }
+    val lastGesture = last?.let { stringResource(it.gesture.title).lowercase() }
     val (title, body) = when {
         warning != null ->
             (if (waitingForShizuku) stringResource(R.string.shizuku_waiting_title) else "Needs attention") to warning
@@ -683,7 +685,7 @@ private fun StatusCard(
             else -> "Tap Connect to start listening for the Snap Key again."
         }
         else -> "Ready" to (last?.let { detected ->
-            "Last: ${detected.gesture.title.lowercase()} · ${lastGestureAge(now - detected.atMs)}"
+            "Last: $lastGesture · ${lastGestureAge(now - detected.atMs)}"
         } ?: "Press the Snap Key to try it.")
     }
 
@@ -711,7 +713,7 @@ private fun StatusCard(
                                 stateDescription = if (ready && last != null) {
                                     // atMs counts from boot, so shift it to the wall clock before formatting it as a time.
                                     val wallOffset = System.currentTimeMillis() - SnapEngine.now()
-                                    "Last: ${last.gesture.title.lowercase()} at " +
+                                    "Last: $lastGesture at " +
                                         java.text.DateFormat.getTimeInstance(java.text.DateFormat.MEDIUM)
                                             .format(Date(wallOffset + last.atMs))
                                 } else if (ready) "Press the Snap Key to try it." else body
@@ -848,17 +850,17 @@ internal fun GestureRow(
         modifier = Modifier.clickable(enabled = available, onClick = onClick),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = { Icon(gestureIcon(gesture), contentDescription = null) },
-        headlineContent = { Text(gesture.title) },
+        headlineContent = { Text(stringResource(gesture.title)) },
         supportingContent = {
             if (available) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Icon(actionIcon(action), contentDescription = null, modifier = Modifier.size(16.dp))
                     Text(
-                        if (missingApp) "App not installed" else action.label,
+                        if (missingApp) "App not installed" else action.label(context.texts),
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.semantics {
-                            contentDescription = if (missingApp) "App not installed" else action.spokenLabel
+                            contentDescription = if (missingApp) "App not installed" else action.spokenLabel(context.texts)
                         },
                     )
                 }
@@ -875,7 +877,7 @@ internal fun GestureRow(
                     if (action != SnapAction.NoAction) {
                         if (onTry != null) {
                             IconButton(onClick = onTry) {
-                                Icon(Icons.Rounded.PlayArrow, contentDescription = "Try ${gesture.title}")
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = "Try ${stringResource(gesture.title)}")
                             }
                         }
                         IconToggleButton(checked = unlockedOnly, onCheckedChange = onUnlockedOnlyChange) {

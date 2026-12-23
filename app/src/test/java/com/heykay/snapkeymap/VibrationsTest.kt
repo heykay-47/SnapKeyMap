@@ -45,11 +45,11 @@ class VibrationsTest {
     @Test
     fun choicesOfferOffAndTheCommonPatternsPlusTheDefaultAndCurrentChoice() {
         val common = listOf("Off", "Tick", "Click", "Heavy click", "Double click", "Long buzz")
-        assertEquals(common, vibrationChoices(DEFAULT_GESTURE_VIBRATION, VibrationChoice.Off).map { it.label })
+        assertEquals(common, vibrationChoices(DEFAULT_GESTURE_VIBRATION, VibrationChoice.Off).map { EnglishTexts.get(it.label) })
         assertFalse(VibrationChoice.Preset(VibrationPattern.TRIPLE_CLICK) in vibrationChoices(DEFAULT_GESTURE_VIBRATION, DEFAULT_GESTURE_VIBRATION))
 
         val vibrate = RingerMode.VIBRATE.defaultVibrationChoice
-        assertEquals(common + "Triple click", vibrationChoices(vibrate, VibrationChoice.Off).map { it.label })
+        assertEquals(common + "Triple click", vibrationChoices(vibrate, VibrationChoice.Off).map { EnglishTexts.get(it.label) })
         RingerMode.entries.forEach { mode ->
             assertTrue(mode.defaultVibrationChoice in vibrationChoices(mode.defaultVibrationChoice, VibrationChoice.Off))
         }
