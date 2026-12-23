@@ -27,7 +27,7 @@ What runs when a **Gesture** happens, such as opening an app, taking a screensho
 _Avoid_: Shortcut, command, mapping
 
 **Try**:
-Running a **Gesture**'s **Action** from Home without pressing the **Snap Key**. A **Lock-screen action** has no Try, because Try runs with the phone unlocked.
+Running a **Gesture**'s **Action** from Home without pressing the **Snap Key**. A **Lock-screen action** or **Screen-off action** has no Try, because Try runs with the phone in use.
 _Avoid_: Test, preview
 
 **Confirmation**:
@@ -63,7 +63,7 @@ What a **Gesture** does while the phone is locked: the same **Action**, nothing,
 _Avoid_: Locked action, only when unlocked
 
 **Screen-off action**:
-What a **Gesture** does while the screen is off, if it should differ from what it does otherwise.
+What a **Gesture** does while the screen is off, if it should differ from what it does otherwise. The screen counts as it was at the first press.
 _Avoid_: Sleep action, always-on action
 
 **App rule**:

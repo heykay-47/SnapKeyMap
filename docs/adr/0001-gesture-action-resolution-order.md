@@ -12,6 +12,8 @@ A setting that has nothing for the gesture is skipped. Do nothing is a choice, s
 
 The screen being off comes before the lock screen because the phone is usually locked by then, and a Lock-screen action would otherwise hide every Screen-off action. The lock screen comes before App rules because the app "in front" is unreliable while the phone is locked, and because what someone wants on the lock screen, such as the flashlight, doesn't depend on the app they last used. A gesture with no Lock-screen action still follows the App rule of the last-used app there, as Paused apps did in version 1.3. An App rule comes before Profiles because it is about one app, while a Profile is about all of them.
 
+Whether the screen was off is decided when the key first goes down, because lifting the phone can wake the screen before a Double press or a hold ends. Everything else is read when the gesture is complete.
+
 A press waits for another press or a hold only when a setting that applies at that moment has an action for it. A Double press set for one app doesn't slow down Press in other apps. A gesture that is paused or set to Do nothing in one place, but has an action in a setting below it, is still recognised there. Otherwise a Double press that should do nothing on the lock screen would run Press twice.
 
 A scheduled Profile has an entry for every gesture, so it never falls through to the active Profile. The app fills in Do nothing when it saves the schedule. Otherwise a gesture that the Profile's page shows as Do nothing would run the active Profile's action at night.

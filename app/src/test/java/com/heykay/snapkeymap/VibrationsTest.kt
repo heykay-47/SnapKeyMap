@@ -75,6 +75,15 @@ class VibrationsTest {
     }
 
     @Test
+    fun theSummaryCoversTheScreenOffAction() {
+        val ringer = SnapAction.Ringer(listOf(RingerMode.RING, RingerMode.VIBRATE))
+        assertEquals("Ring: Long buzz · Vibrate: Triple click", vibrationSummary(
+            Config().withActions(emptyMap()).withAction(Gesture.SINGLE, ringer, ActionPlace.ScreenOff),
+            Gesture.SINGLE, EnglishTexts,
+        ))
+    }
+
+    @Test
     fun theSummaryCoversEveryProfile() {
         val config = Config().withNewProfile("night", "Night")
             .withAction(Gesture.SINGLE, SnapAction.Ringer(listOf(RingerMode.RING, RingerMode.VIBRATE)), ActionPlace.InProfile("night"))

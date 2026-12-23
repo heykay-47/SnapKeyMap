@@ -67,6 +67,17 @@ class PressHistoryTest {
     }
 
     @Test
+    fun saysWhenAScreenOffActionRan() {
+        val config = Config().withActions(mapOf(Gesture.SINGLE to maps))
+            .withAction(Gesture.SINGLE, ringer, ActionPlace.ScreenOff)
+        val screenOff = config.outcome(inUse.copy(screenOn = false, locked = true))
+
+        assertEquals("Screen off: Ring → Vibrate", screenOff.text().first())
+        assertEquals("Screen off: Ring, then Vibrate", screenOff.lines(EnglishTexts, spoken = true) { null }.first())
+        assertEquals("Open Maps", config.press(inUse).first())
+    }
+
+    @Test
     fun saysWhenAnAppRuleDecidedWhatRan() {
         val config = Config().withActions(mapOf(Gesture.SINGLE to flashlight))
             .withAction(Gesture.SINGLE, ringer, ActionPlace.App(maps.packageName))

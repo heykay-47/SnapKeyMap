@@ -227,7 +227,8 @@ object ActionRunner {
         val texts = context.texts
         val locked = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
         val message = texts.get(why.message).let { if (locked) texts.get(R.string.switch_unlock, it) else it }
-        val firstTime = toldProblems.add(why)
+        // With the screen off nobody reads it, so the next press says it again.
+        val firstTime = context.isScreenOn && toldProblems.add(why)
         if (firstTime || locked || alwaysConfirm) toast(context, message, long = true)
         return ActionResult.NotRun(message)
     }

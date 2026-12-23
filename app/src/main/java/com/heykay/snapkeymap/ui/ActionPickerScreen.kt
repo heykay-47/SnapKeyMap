@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.MobileOff
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.CircularProgressIndicator
@@ -118,14 +119,14 @@ internal fun inEveryProfile(text: String, config: Config): String =
 internal fun ActionPickerScreen(
     gesture: Gesture,
     place: ActionPlace,
-    onPickLockScreen: () -> Unit,
+    onPickIn: (ActionPlace) -> Unit,
     onDone: () -> Unit,
 ) {
     val context = LocalContext.current
     val texts = context.texts
     val pm = context.packageManager
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
-    // Null when the place has no action of its own, so the gesture keeps its normal one there.
+    // Null when the place has no action of its own, so the gesture does there what it does otherwise.
     val current = config.actionAt(gesture, place)
     val normalPage = place is ActionPlace.InProfile
     val ruleApp = (place as? ActionPlace.App)?.packageName
@@ -219,6 +220,7 @@ internal fun ActionPickerScreen(
     val title = when (place) {
         is ActionPlace.InProfile -> gesture.title
         ActionPlace.LockScreen -> R.string.on_lock_screen
+        ActionPlace.ScreenOff -> R.string.with_screen_off
         is ActionPlace.App -> R.string.in_this_app
     }
     // Empty while the app's name loads. The row is there from the start, or it would appear above what is on screen.
@@ -228,6 +230,8 @@ internal fun ActionPickerScreen(
         }
         ActionPlace.LockScreen ->
             inEveryProfile(stringResource(R.string.lock_screen_intro, stringResource(gesture.title)), config)
+        ActionPlace.ScreenOff ->
+            inEveryProfile(stringResource(R.string.screen_off_intro, stringResource(gesture.title)), config)
         is ActionPlace.App -> rememberRuleApps(setOf(place.packageName))?.single()?.let {
             inEveryProfile(stringResource(R.string.in_this_app_intro, stringResource(gesture.title), it.shownName), config)
         }.orEmpty()
@@ -278,7 +282,17 @@ internal fun ActionPickerScreen(
                         title = stringResource(R.string.on_lock_screen),
                         summary = locked?.label(texts) ?: stringResource(R.string.same_action),
                         spokenSummary = locked?.spokenLabel(texts),
-                        onClick = onPickLockScreen,
+                        onClick = { onPickIn(ActionPlace.LockScreen) },
+                    )
+                }
+                item(key = "screen-off") {
+                    val screenOff = config.actionAt(gesture, ActionPlace.ScreenOff)
+                    LinkRow(
+                        icon = Icons.Rounded.MobileOff,
+                        title = stringResource(R.string.with_screen_off),
+                        summary = screenOff?.label(texts) ?: stringResource(R.string.same_as_screen_on),
+                        spokenSummary = screenOff?.spokenLabel(texts),
+                        onClick = { onPickIn(ActionPlace.ScreenOff) },
                     )
                 }
             }
@@ -301,14 +315,25 @@ internal fun ActionPickerScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
-            if (!normalPage && matches(texts.get(R.string.same_action))) {
+            val same = if (place == ActionPlace.ScreenOff) R.string.same_as_screen_on else R.string.same_action
+            if (!normalPage && matches(texts.get(same))) {
                 item(key = "same") {
                     val normal = config.sameInEveryProfile(gesture)
+                    // With the screen on, a locked phone runs the Lock-screen action.
+                    val locked = config.actionAt(gesture, ActionPlace.LockScreen)
+                        ?.takeIf { place == ActionPlace.ScreenOff && it != normal }
                     PickRow(
                         icon = { VectorIcon(if (normal == null) Icons.Rounded.Layers else actionIcon(normal)) },
-                        title = stringResource(R.string.same_action),
-                        subtitle = normal?.label(texts) ?: stringResource(R.string.depends_on_profile),
-                        subtitleDescription = normal?.spokenLabel(texts),
+                        title = stringResource(same),
+                        subtitle = listOfNotNull(
+                            normal?.label(texts) ?: stringResource(R.string.depends_on_profile),
+                            locked?.let { stringResource(R.string.lock_screen_line, it.label(texts)) },
+                        ).joinToString("\n"),
+                        subtitleDescription = listOfNotNull(
+                            normal?.spokenLabel(texts) ?: stringResource(R.string.depends_on_profile),
+                            locked?.let { stringResource(R.string.lock_screen_line, it.spokenLabel(texts)) },
+                        ).joinToString(". "),
+                        subtitleLines = 4,
                         selected = current == null,
                     ) { choose(null) }
                 }
@@ -607,6 +632,7 @@ private fun PickRow(
     selected: Boolean,
     subtitle: String? = null,
     subtitleDescription: String? = null,
+    subtitleLines: Int = 2,
     role: Role = Role.RadioButton,
     expanded: Boolean? = null,
     indent: Boolean = false,
@@ -632,7 +658,7 @@ private fun PickRow(
             {
                 Text(
                     subtitle,
-                    maxLines = 2,
+                    maxLines = subtitleLines,
                     overflow = TextOverflow.Ellipsis,
                     modifier = if (subtitleDescription == null) Modifier
                     else Modifier.semantics { contentDescription = subtitleDescription },

@@ -7,7 +7,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
-import android.os.PowerManager
 import android.os.SystemClock
 import android.view.KeyEvent
 import com.heykay.snapkeymap.ui.ConsentActivity
@@ -75,7 +74,11 @@ object SnapEngine {
     private val oplusEdges = OplusKeyEdges(
         onDown = { markKeySeen(); logGestures.down() },
         onUp = { markKeySeen(); logGestures.up() },
-        onReleaseLost = { logGestures.drop(DetectionSource.SYSTEM_LOG, NoGesture.RELEASE_LOST) },
+        onReleaseLost = {
+            logGestures.drop(DetectionSource.SYSTEM_LOG, NoGesture.RELEASE_LOST)
+            // The key is down again, so a new Gesture starts.
+            listenToLog(explicitEdges = true)
+        },
     )
     private val teachingLogEdges = TeachingLogEdges()
 
@@ -490,13 +493,18 @@ object SnapEngine {
         }
     }
 
-    /** Known Oppo logs report edges; other learned logs retain the silence-based fallback. */
-    private fun onLogKeyLine(timestamp: String, explicitEdges: Boolean, down: Boolean?) {
+    private fun listenToLog(explicitEdges: Boolean) {
         val config = store.config.value
         logGestures.listenFor(
             config, pressContext(),
             canDetectHold = explicitEdges || config.holdRepeats, canDetectTriple = explicitEdges,
         )
+    }
+
+    /** Known Oppo logs report edges; other learned logs retain the silence-based fallback. */
+    private fun onLogKeyLine(timestamp: String, explicitEdges: Boolean, down: Boolean?) {
+        val config = store.config.value
+        listenToLog(explicitEdges)
         if (explicitEdges) {
             inputPressed = false
             oplusEdges.accept(timestamp, down)
@@ -532,8 +540,7 @@ object SnapEngine {
             }
             return false
         }
-        val context = pressContext()
-        keyGestures.listenFor(config, context)
+        val context = keyGestures.listenFor(config, pressContext())
         when (event.action) {
             KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0) {
                 markKeySeen()
@@ -562,7 +569,12 @@ object SnapEngine {
         if (teachingSession != null) return
         markKeySeen()
         val config = store.config.value
-        val context = pressContext()
+        val detector = when (source) {
+            DetectionSource.KEY_EVENT -> keyGestures
+            DetectionSource.PRECISE_INPUT -> inputGestures
+            DetectionSource.SYSTEM_LOG -> logGestures
+        }
+        val context = detector.sinceStart(pressContext())
         val resolution = config.resolve(gesture, context)
         val outcome = resolution.outcome(context.foregroundApp, config.scheduledProfile(context.minuteOfDay)?.name)
         val press = history.add(gesture, now(), source, outcome)
@@ -585,7 +597,7 @@ object SnapEngine {
 
     private fun pressContext(): PressContext {
         return PressContext(
-            screenOn = app.getSystemService(PowerManager::class.java).isInteractive,
+            screenOn = app.isScreenOn,
             locked = app.getSystemService(KeyguardManager::class.java).isKeyguardLocked,
             foregroundApp = foregroundApp,
             minuteOfDay = LocalTime.now().minuteOfDay,

@@ -114,7 +114,8 @@ private fun appRulesSummary(config: Config): String {
 
 private fun actionsSummary(config: Config, scheduleApplies: Boolean): String = Gesture.entries.joinToString("\n") { gesture ->
     "${gesture.englishName}: ${actionKind(config.action(gesture))}; vibration: ${vibrationSummary(config, gesture)}; " +
-        "lock screen: ${config.differentLockScreenAction(gesture)?.let(::actionKind) ?: "same"}"
+        "lock screen: ${config.differentLockScreenAction(gesture)?.let(::actionKind) ?: "same"}" +
+        config.differentScreenOffAction(gesture)?.let { "; screen off: ${actionKind(it)}" }.orEmpty()
 } + "\n" + listOfNotNull(profilesSummary(config, scheduleApplies), appRulesSummary(config)).joinToString("\n")
 
 private fun detectionText(detected: SnapEngine.Detected, timeFormat: (Long) -> String): String =
