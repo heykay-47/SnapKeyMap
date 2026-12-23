@@ -4,16 +4,18 @@ import android.content.Context
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
+import androidx.annotation.StringRes
 import org.json.JSONObject
 
-enum class VibrationPattern(val label: String) {
-    TICK("Tick"),
-    CLICK("Click"),
-    HEAVY_CLICK("Heavy click"),
-    DOUBLE_CLICK("Double click"),
-    LONG_BUZZ("Long buzz"),
+/** [englishName] is the fixed English name for bug reports. Screens show [label]. */
+enum class VibrationPattern(val englishName: String, @StringRes val label: Int) {
+    TICK("Tick", R.string.vibration_tick),
+    CLICK("Click", R.string.vibration_click),
+    HEAVY_CLICK("Heavy click", R.string.vibration_heavy_click),
+    DOUBLE_CLICK("Double click", R.string.vibration_double_click),
+    LONG_BUZZ("Long buzz", R.string.vibration_long_buzz),
     /** Only offered where it is the default, for Vibrate: it is hard to tell apart from a double click. */
-    TRIPLE_CLICK("Triple click"),
+    TRIPLE_CLICK("Triple click", R.string.vibration_triple_click),
 }
 
 /** The vibration played before a gesture's action or after a ringer mode change. */
@@ -21,9 +23,10 @@ sealed interface VibrationChoice {
     data object Off : VibrationChoice
     data class Preset(val pattern: VibrationPattern) : VibrationChoice
 
-    val label: String
+    @get:StringRes
+    val label: Int
         get() = when (this) {
-            Off -> "Off"
+            Off -> R.string.vibration_off
             is Preset -> pattern.label
         }
 

@@ -69,18 +69,27 @@ class SnapActionTest {
 
     @Test
     fun labelsUseTheChosenModes() {
-        assertEquals("Ring → Vibrate", SnapAction.Ringer(listOf(RingerMode.RING, RingerMode.VIBRATE)).label)
+        assertEquals("Ring → Vibrate", SnapAction.Ringer(listOf(RingerMode.RING, RingerMode.VIBRATE)).label(EnglishTexts))
         assertEquals("Ring → Silent → Vibrate", SnapAction.Ringer(
             listOf(RingerMode.RING, RingerMode.SILENT, RingerMode.VIBRATE),
-        ).label)
+        ).label(EnglishTexts))
+    }
+
+    @Test
+    fun labelsNameWhatTheActionOpens() {
+        assertEquals("Do nothing", SnapAction.NoAction.label(EnglishTexts))
+        assertEquals("Open 100% Maps", SnapAction.OpenApp("com.example.maps", "100% Maps").label(EnglishTexts))
+        assertEquals("Open https://example.com/a%20b", SnapAction.OpenLink("https://example.com/a%20b").label(EnglishTexts))
+        assertEquals("Call Mum", SnapAction.CallContact("+15551234567", "Mum").label(EnglishTexts))
+        assertEquals("Route home", SnapAction.OpenShortcut("intent:#Intent;end", "Route home").label(EnglishTexts))
     }
 
     @Test
     fun spokenLabelsReadRingerArrowsAsThen() {
         assertEquals("Ring, then Silent, then Vibrate", SnapAction.Ringer(
             listOf(RingerMode.RING, RingerMode.SILENT, RingerMode.VIBRATE),
-        ).spokenLabel)
-        assertEquals("Open Maps", SnapAction.OpenApp("com.example.maps", "Maps").spokenLabel)
+        ).spokenLabel(EnglishTexts))
+        assertEquals("Open Maps", SnapAction.OpenApp("com.example.maps", "Maps").spokenLabel(EnglishTexts))
     }
 
     @Test

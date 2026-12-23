@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -71,6 +72,7 @@ import com.heykay.snapkeymap.SnapAction
 import com.heykay.snapkeymap.SnapEngine
 import com.heykay.snapkeymap.canUseNativeSilent
 import com.heykay.snapkeymap.editRingerPreset
+import com.heykay.snapkeymap.texts
 import com.heykay.snapkeymap.usedRingerPresets
 import com.heykay.snapkeymap.withAction
 import kotlinx.coroutines.Dispatchers
@@ -93,6 +95,7 @@ internal fun loadLauncherApps(pm: PackageManager, exclude: String): List<AppEntr
 @Composable
 fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
     val context = LocalContext.current
+    val texts = context.texts
     val pm = context.packageManager
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
     val current = config.action(gesture)
@@ -164,11 +167,11 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
     val filteredApps = remember(apps, search) { apps?.filter { matches(it.label) } }
     val actionsBySection = remember(search) {
         Section.entries.associateWith { section ->
-            DeviceAction.entries.filter { it.section == section && matches(it.label) }
+            DeviceAction.entries.filter { it.section == section && matches(texts.get(it.label)) }
         }
     }
 
-    SnapScaffold(title = gesture.title, onBack = onDone) { padding ->
+    SnapScaffold(title = stringResource(gesture.title), onBack = onDone) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().consumeWindowInsets(padding).imePadding(),
             contentPadding = padding,
@@ -178,8 +181,8 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
                     PickRow(
                         icon = { VectorIcon(actionIcon(current)) },
                         title = "Current",
-                        subtitle = current.label,
-                        subtitleDescription = current.spokenLabel,
+                        subtitle = current.label(texts),
+                        subtitleDescription = current.spokenLabel(texts),
                         selected = true,
                         role = Role.Button,
                     ) { onDone() }
@@ -189,7 +192,7 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
                         modifier = Modifier.clickable(role = Role.Button) { showVibrationSheet = true },
                         leadingContent = { VectorIcon(Icons.Rounded.Vibration) },
                         headlineContent = { Text("Vibration") },
-                        supportingContent = { Text(vibrationSummary(config, gesture), maxLines = 2) },
+                        supportingContent = { Text(vibrationSummary(config, gesture, texts), maxLines = 2) },
                         trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null) },
                     )
                 }
@@ -217,13 +220,13 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
                 val actions = actionsBySection.getValue(section)
                 val showRinger = section == Section.PHONE && matches("Ringer mode, Ring, Vibrate, Silent")
                 if (actions.isNotEmpty() || showRinger) {
-                    item { SectionHeader(section.title, Modifier.padding(horizontal = 16.dp)) }
+                    item { SectionHeader(stringResource(section.title), Modifier.padding(horizontal = 16.dp)) }
                     if (showRinger) item {
                         PickRow(
                             icon = { VectorIcon(actionIcon(SnapAction.Ringer(RingerMode.entries.toList()))) },
                             title = "Ringer mode",
-                            subtitle = (current as? SnapAction.Ringer)?.label ?: "Choose which modes to cycle through",
-                            subtitleDescription = (current as? SnapAction.Ringer)?.spokenLabel,
+                            subtitle = (current as? SnapAction.Ringer)?.label(texts) ?: "Choose which modes to cycle through",
+                            subtitleDescription = (current as? SnapAction.Ringer)?.spokenLabel(texts),
                             selected = current is SnapAction.Ringer,
                             role = Role.Button,
                         ) { showRingerDialog = true }
@@ -232,7 +235,7 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
                         val action = SnapAction.Device(device)
                         PickRow(
                             icon = { VectorIcon(actionIcon(action)) },
-                            title = device.label,
+                            title = stringResource(device.label),
                             selected = current == action,
                         ) { choose(action) }
                     }
@@ -248,7 +251,7 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
                     PickRow(
                         icon = { VectorIcon(Icons.Rounded.Call) },
                         title = "Call a contact…",
-                        subtitle = (current as? SnapAction.CallContact)?.label ?: "Open the dialer with their number filled in",
+                        subtitle = (current as? SnapAction.CallContact)?.label(texts) ?: "Open the dialer with their number filled in",
                         selected = current is SnapAction.CallContact,
                         role = Role.Button,
                     ) {

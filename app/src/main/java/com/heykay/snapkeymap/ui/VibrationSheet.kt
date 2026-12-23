@@ -24,12 +24,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.heykay.snapkeymap.Config
 import com.heykay.snapkeymap.DEFAULT_GESTURE_VIBRATION
 import com.heykay.snapkeymap.Gesture
+import com.heykay.snapkeymap.Texts
 import com.heykay.snapkeymap.VibrationChoice
 import com.heykay.snapkeymap.SnapAction
 import com.heykay.snapkeymap.SnapEngine
@@ -38,9 +40,9 @@ import com.heykay.snapkeymap.vibrationChoices
 import com.heykay.snapkeymap.vibrate
 
 /** A Ringer action vibrates for the mode it switches to, so it shows the shared ringer mode choices instead. */
-internal fun vibrationSummary(config: Config, gesture: Gesture): String = when (val action = config.action(gesture)) {
-    is SnapAction.Ringer -> action.modes.joinToString(" · ") { "${it.label}: ${config.vibration(it).label}" }
-    else -> config.vibration(gesture).label
+internal fun vibrationSummary(config: Config, gesture: Gesture, texts: Texts): String = when (val action = config.action(gesture)) {
+    is SnapAction.Ringer -> action.modes.joinToString(" · ") { "${texts.get(it.label)}: ${texts.get(config.vibration(it).label)}" }
+    else -> texts.get(config.vibration(gesture).label)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -61,7 +63,7 @@ internal fun VibrationSheet(gesture: Gesture, onDismiss: () -> Unit) {
                     SheetTitle("Vibration", "Plays when the ringer switches to each mode. All ringer mode actions share these.")
                 }
                 action.modes.forEach { mode ->
-                    VibrationChoiceChoices(title = mode.label, default = mode.defaultVibrationChoice, current = config.vibration(mode)) { vibration ->
+                    VibrationChoiceChoices(title = stringResource(mode.label), default = mode.defaultVibrationChoice, current = config.vibration(mode)) { vibration ->
                         SnapEngine.store.update { it.copy(ringerVibrations = it.ringerVibrations + (mode to vibration)) }
                     }
                 }
@@ -97,7 +99,7 @@ private fun VibrationChoiceChoices(title: String?, default: VibrationChoice, cur
                 },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 leadingContent = { RadioButton(selected = vibration == current, onClick = null) },
-                headlineContent = { Text(vibration.label) },
+                headlineContent = { Text(stringResource(vibration.label)) },
                 supportingContent = if (vibration == default) {
                     { Text("Default") }
                 } else {
@@ -106,7 +108,7 @@ private fun VibrationChoiceChoices(title: String?, default: VibrationChoice, cur
                 trailingContent = if (vibration != VibrationChoice.Off) {
                     {
                         IconButton(onClick = { vibrate(context, vibration) }) {
-                            Icon(Icons.Rounded.PlayArrow, contentDescription = "Preview ${vibration.label}")
+                            Icon(Icons.Rounded.PlayArrow, contentDescription = "Preview ${stringResource(vibration.label)}")
                         }
                     }
                 } else {
