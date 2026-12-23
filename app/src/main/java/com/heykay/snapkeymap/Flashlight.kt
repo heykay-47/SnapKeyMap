@@ -78,6 +78,40 @@ internal fun turnTorchOn(level: Int?, atLevel: (Int) -> Unit, atDefault: () -> U
     if (level == null || runCatching { atLevel(level) }.isFailure) atDefault()
 }
 
+/** How long after turning on, and how often, the phone may change the brightness before the change is left alone. */
+private const val HOLD_LEVEL_MS = 1_000L
+private const val MAX_LEVEL_REPAIRS = 3
+
+/**
+ * Keeps the chosen brightness while the light comes on. ColorOS sets its own last level a few milliseconds after any app
+ * turns the light on, and leaves later changes alone, so setting the level again makes it stay. It ends soon and after
+ * a few repairs, because the user can change the brightness in quick settings.
+ */
+internal class TorchLevelHold {
+    private var level: Int? = null
+    private var until = 0L
+    private var repairs = 0
+
+    fun start(level: Int, nowMs: Long) {
+        this.level = level
+        until = nowMs + HOLD_LEVEL_MS
+        repairs = 0
+    }
+
+    /** Call it before the light goes off, or a repair would turn it on again. */
+    fun stop() {
+        level = null
+    }
+
+    /** The level to set again after the phone reports that it is now [reported], or null to leave it. */
+    fun repair(reported: Int, nowMs: Long): Int? {
+        val wanted = level ?: return null
+        if (reported == wanted || nowMs > until || repairs == MAX_LEVEL_REPAIRS) return null
+        repairs++
+        return wanted
+    }
+}
+
 /** The settings with each flashlight brightness changed to one this phone has, so every screen names the real one. */
 internal fun Config.withBrightnessFor(levels: TorchLevels?): Config = mapActions { action ->
     when {
