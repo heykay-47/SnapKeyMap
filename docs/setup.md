@@ -33,7 +33,7 @@ Open SnapKey Map. The wizard has seven steps. It saves your progress and resumes
 
 The home screen lists anything unfinished under **Left to set up**. SnapKey Map can't check Oppo's own action, so tap **Mark as done** after you set it to None.
 
-Test each gesture and check **Last:** in the Ready card. You can change actions on the home screen at any time. To repeat setup without clearing your mappings, choose **Run setup again** in Help & feedback.
+Test each gesture and check **Last:** in the Ready card. You can change actions on the home screen at any time. To repeat setup without clearing your mappings, choose **Run setup again** in Help & feedback. To teach the key again later, long-press the app's icon and choose **Teach the Snap Key again**, or use SnapKey Map's Settings.
 
 ## Log access (Shizuku & ADB)
 

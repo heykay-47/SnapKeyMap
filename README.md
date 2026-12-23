@@ -78,7 +78,7 @@ Tap the lock next to a gesture to run it only when your phone is unlocked.
 
 In **Settings** you can pause the key in chosen apps, such as the camera, and hide confirmation pop-ups. Errors still show.
 
-Tap ▶ next to a gesture to try its action without pressing the key. Turn SnapKey Map on or off with **Use SnapKey Map** at the top of the home screen or with the **Snap Key** Quick Settings tile. The **SnapKey service** tile turns the accessibility service itself off and on. Back up your settings, including the learned key, to a file and restore them after a reinstall. **Details** on the status card can copy a bug report or open a prefilled bug form.
+Tap ▶ next to a gesture to try its action without pressing the key. Turn SnapKey Map on or off with **Use SnapKey Map** at the top of the home screen or with the **Snap Key** Quick Settings tile. You can also long-press the app's icon to turn it on or off or to teach the key again, and drag either shortcut to your home screen. The **SnapKey service** tile turns the accessibility service itself off and on. Back up your settings, including the learned key, to a file and restore them after a reinstall. **Details** on the status card can copy a bug report or open a prefilled bug form.
 
 The app follows Material 3. Under **Settings › Theme**, pick System, Light or Dark, wallpaper colours or one of eight palettes, and pure black for dark mode. It declares no internet permission.
 

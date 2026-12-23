@@ -46,6 +46,10 @@ When you report a detection problem, include your app version, ColorOS version, 
 
 Your phone's log doesn't show when you let go of the key. Teach the key again while Shizuku runs, so the app can use precise input.
 
+## No shortcuts when you long-press the app's icon
+
+Open SnapKey Map once, then try again. If **On / off** opens the app instead, the message says what is missing.
+
 ## The timer doesn't start
 
 SnapKey Map asks your clock app to run it. Check that a clock app is installed and turned on. On the lock screen, it depends on the clock app.
