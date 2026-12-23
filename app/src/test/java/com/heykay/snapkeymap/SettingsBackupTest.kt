@@ -495,10 +495,9 @@ class SettingsBackupTest {
         assertEquals(DEFAULT_RINGER_VIBRATIONS, restored.ringerVibrations)
         assertEquals(500L, restored.doublePressWindowMs)
         assertEquals(LearnedKey(317, 759), restored.keyEvent)
-        assertEquals(
-            listOf("Press", "Double press", "Press & hold", "Tap, then hold"),
-            parsed(FORMAT_1).actionSummary(EnglishTexts).map { it.first },
-        )
+        val summary = parsed(FORMAT_1).actionSummary(EnglishTexts)
+        assertEquals(Gesture.entries.map { it.englishName }, summary.map { it.first })
+        assertTrue(("Triple press" to "Do nothing") in summary)
     }
 
     @Test
