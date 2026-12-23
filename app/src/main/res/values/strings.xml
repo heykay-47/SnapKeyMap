@@ -8,6 +8,17 @@
     <string name="snap_tile_service_off">Service off</string>
     <string name="snap_tile_on_service_off">On, service off</string>
 
+    <!-- Shortcuts on the app's icon. Launchers cut off short labels after about 10 characters and long ones after 25. -->
+    <string name="shortcut_on_off">On / off</string>
+    <string name="shortcut_on_off_long">Use SnapKey Map: on / off</string>
+    <string name="shortcut_teach">Teach key</string>
+    <string name="shortcut_turned_on">SnapKey Map is on</string>
+    <string name="shortcut_turned_on_service_off">SnapKey Map is on, but its service is off</string>
+    <string name="shortcut_turned_off">SnapKey Map is off</string>
+    <string name="shortcut_set_up">Set up SnapKey Map first</string>
+    <string name="shortcut_waiting_for_shizuku">SnapKey Map is waiting for Shizuku</string>
+    <string name="own_shortcut_unsupported">That shortcut opens SnapKey Map itself, so the Snap Key can\'t use it.</string>
+
     <!-- SnapKey Map service: its tile and Home's warning -->
     <string name="service_tile_label">SnapKey service</string>
     <string name="service_tile_on">On</string>

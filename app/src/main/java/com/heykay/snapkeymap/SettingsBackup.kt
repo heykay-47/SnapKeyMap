@@ -283,9 +283,14 @@ private fun shortcutTarget(intentUri: String): String? {
     return field("component") ?: field("package")
 }
 
-/** A shortcut into SnapKey Map could reach its own screens with a label that hides it, so a backup can't assign one. */
-private fun opensOwnPackage(intentUri: String): Boolean = intentFields(intentUri).any { (key, value) ->
-    (key == "component" || key == "package") && value.substringBefore('/') == OWN_PACKAGE
+/**
+ * A shortcut into SnapKey Map could reach its own screens with a label that hides it. It could also turn SnapKey Map
+ * off, and then no press can turn it on again. So neither the picker nor a backup can assign one. The class name
+ * gives it away in a build with another application ID.
+ */
+internal fun opensOwnPackage(intentUri: String): Boolean = intentFields(intentUri).any { (key, value) ->
+    (key == "component" || key == "package") && value.substringBefore('/') == OWN_PACKAGE ||
+        key == "component" && value.substringAfter('/').startsWith("$OWN_PACKAGE.")
 }
 
 /** Schemes that run a script, open a local file or carry another intent, instead of opening a page or an app. */

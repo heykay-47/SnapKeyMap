@@ -65,6 +65,14 @@
             android:exported="false"
             android:taskAffinity="" />
 
+        <!-- Runs the launcher's shortcuts. Keep it unexported, so other apps can't turn SnapKey Map on or off. -->
+        <activity
+            android:name=".ui.ShortcutActivity"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity="" />
+
         <!-- MainActivity sets the app's night mode itself; Compose redraws for it without a restart. -->
         <activity
             android:name=".ui.MainActivity"
