@@ -27,6 +27,20 @@ internal fun tileState(config: Config, logNeed: LogAccessNeed, serviceRunning: B
     else -> TileState.ON_SERVICE_OFF
 }
 
+internal fun currentTileState(): TileState = tileState(
+    SnapEngine.store.config.value,
+    SnapEngine.logAccessNeed(),
+    SnapAccessibilityService.running.value,
+)
+
+/** Turns SnapKey Map on or off, unless it isn't ready. Returns the state after that. */
+internal fun toggleMapping(): TileState {
+    val before = currentTileState()
+    if (before.opensApp) return before
+    SnapEngine.store.update { it.copy(enabled = !it.enabled) }
+    return currentTileState()
+}
+
 class SnapTileService : LiveTileService() {
     override fun changes(): Flow<Unit> =
         combine(
@@ -34,22 +48,11 @@ class SnapTileService : LiveTileService() {
         ) { _, _, _ -> }
 
     override fun onUnlockedClick() {
-        if (currentState().opensApp) {
-            openAndCollapse(Intent(this, MainActivity::class.java))
-        } else {
-            SnapEngine.store.update { it.copy(enabled = !it.enabled) }
-            render()
-        }
+        if (toggleMapping().opensApp) openAndCollapse(Intent(this, MainActivity::class.java)) else render()
     }
 
-    private fun currentState() = tileState(
-        SnapEngine.store.config.value,
-        SnapEngine.logAccessNeed(),
-        SnapAccessibilityService.running.value,
-    )
-
     override fun render() {
-        val state = currentState()
+        val state = currentTileState()
         show(state.state, R.string.snap_tile_label, state.subtitle)
     }
 }

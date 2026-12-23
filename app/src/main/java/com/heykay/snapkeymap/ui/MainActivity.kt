@@ -68,7 +68,17 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun SnapKeyMapApp() {
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
-    var pages by rememberSaveable { mutableStateOf(listOf(initialAppRoute(config.introSeen))) }
+    val teachRequested by ShortcutActivity.teachRequested.collectAsStateWithLifecycle()
+    var pages by rememberSaveable {
+        val first = listOf(initialAppRoute(config.introSeen))
+        mutableStateOf(if (teachRequested) first.teaching() else first)
+    }
+    LaunchedEffect(teachRequested) {
+        if (teachRequested) {
+            pages = pages.teaching()
+            ShortcutActivity.teachRequested.value = false
+        }
+    }
     val route = pages.last()
     val picked = pickedIn(route)
     var setupPage by rememberSaveable { mutableStateOf<String?>(null) }

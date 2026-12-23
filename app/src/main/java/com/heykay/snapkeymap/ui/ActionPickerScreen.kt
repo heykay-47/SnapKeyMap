@@ -80,6 +80,7 @@ import com.heykay.snapkeymap.actionAt
 import com.heykay.snapkeymap.actionsOf
 import com.heykay.snapkeymap.canUseNativeSilent
 import com.heykay.snapkeymap.editRingerPreset
+import com.heykay.snapkeymap.opensOwnPackage
 import com.heykay.snapkeymap.texts
 import com.heykay.snapkeymap.usedRingerPresets
 import com.heykay.snapkeymap.withAction
@@ -153,6 +154,8 @@ internal fun ActionPickerScreen(
             Toast.makeText(context, "That app's shortcuts can't be used here", Toast.LENGTH_LONG).show()
         } else if (isDirectDial(shortcut.action)) {
             Toast.makeText(context, "Direct-dial shortcuts aren't supported. Use Call a contact… instead.", Toast.LENGTH_LONG).show()
+        } else if (opensOwnPackage(shortcut.toUri(Intent.URI_INTENT_SCHEME))) {
+            Toast.makeText(context, R.string.own_shortcut_unsupported, Toast.LENGTH_LONG).show()
         } else {
             @Suppress("DEPRECATION")
             val name = data.getStringExtra(Intent.EXTRA_SHORTCUT_NAME) ?: "Shortcut"

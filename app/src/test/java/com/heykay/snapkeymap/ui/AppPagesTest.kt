@@ -43,6 +43,22 @@ class AppPagesTest {
         for (route in listOf("home", "settings", "log-access")) assertNull(pickedIn(route))
     }
 
+    @Test fun teachingOpensOverThePageOnScreenAndBackReturnsToIt() {
+        // Setup shows in place of Home, so it is the first of these too.
+        val open = listOf(
+            listOf("home"), listOf("intro"), listOf("home", "settings", "themes"), listOf("home", "pick:SINGLE"),
+        )
+        for (pages in open) {
+            assertEquals("learn", pages.teaching().last())
+            assertEquals(pages, pages.teaching().closed("learn"))
+        }
+    }
+
+    @Test fun teachingThatIsAlreadyOpenStays() {
+        val pages = listOf("home", "settings", "learn")
+        assertEquals(pages, pages.teaching())
+    }
+
     @Test fun homeNeverCloses() {
         assertEquals(listOf("home"), listOf("home").closed("home"))
     }
