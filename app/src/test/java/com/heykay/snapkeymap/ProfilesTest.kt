@@ -113,6 +113,34 @@ class ProfilesTest {
     }
 
     @Test
+    fun flashlightBrightnessAndBroadcastsWorkInEveryProfile() {
+        val bright = SnapAction.Flashlight(50)
+        val broadcast = SnapAction.SendBroadcast(
+            "com.example.LIGHTS_ON", SnapAction.SendBroadcast.App("com.example.automation", "Automation"),
+        )
+        val everywhere = config.profiles.fold(config) { all, profile ->
+            val place = ActionPlace.InProfile(profile.id)
+            all.withAction(Gesture.SINGLE, bright, place).withAction(Gesture.DOUBLE, broadcast, place)
+        }
+        val saved = stored { everywhere }
+        val restored = (parseBackup(backupToJson(saved)) as BackupResult.Ok).backup.applyTo(Config())
+        for (settings in listOf(saved, restored)) for (profile in settings.profiles) {
+            val active = settings.withActiveProfile(profile.id)
+            // Noon is outside the schedule. At midnight, Night is in use whichever Profile is active.
+            listOf(12 * 60 to ActionSource.ACTIVE_PROFILE, 0 to ActionSource.SCHEDULED_PROFILE).forEach { (minute, source) ->
+                val context = PressContext(screenOn = true, locked = false, foregroundApp = null, minuteOfDay = minute)
+                assertEquals(profile.id, Resolution.Run(bright, source), active.resolve(Gesture.SINGLE, context))
+                assertEquals(profile.id, Resolution.Run(broadcast, source), active.resolve(Gesture.DOUBLE, context))
+            }
+        }
+        assertEquals(bright, saved.sameInEveryProfile(Gesture.SINGLE))
+        val dimmer = saved.withAction(Gesture.SINGLE, SnapAction.Flashlight(20), ActionPlace.InProfile("home"))
+        assertNull("Another brightness is another Action", dimmer.sameInEveryProfile(Gesture.SINGLE))
+        val copy = saved.withNewProfile("copy", "Copy").profiles.last()
+        assertEquals(listOf(bright, broadcast), listOf(copy.actions[Gesture.SINGLE], copy.actions[Gesture.DOUBLE]))
+    }
+
+    @Test
     fun turningTheScheduleOffKeepsItsProfileAndTimes() {
         val early = config.copy(schedule = nights.copy(profileId = "home", startMinute = 60))
         val off = stored { early.withScheduleOn(false) }
