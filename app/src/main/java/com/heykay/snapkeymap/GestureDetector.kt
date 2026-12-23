@@ -24,6 +24,8 @@ class GestureDetector(
     private var handled = false
     private var phase = Phase.FIRST
     val hasHandledPress: Boolean get() = pressed && handled
+    /** True from the first key down until the press is reported as a Gesture. [reset] drops such a press. */
+    val hasUndecidedPress: Boolean get() = if (pressed) !handled else phase != Phase.FIRST
 
     private val longPress = Runnable {
         handled = true

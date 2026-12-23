@@ -14,6 +14,7 @@ import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.SnapEngine
 import com.heykay.snapkeymap.bugReportUrl
 import com.heykay.snapkeymap.buildReport
+import com.heykay.snapkeymap.detections
 import com.heykay.snapkeymap.gatherReportInfo
 import java.util.Date
 
@@ -21,7 +22,7 @@ internal fun Context.copyBugReport(config: Config, precise: Boolean) {
     val info = gatherReportInfo(this, config, precise)
     val wallOffset = System.currentTimeMillis() - SnapEngine.now()
     val secondsFormat = java.text.DateFormat.getTimeInstance(java.text.DateFormat.MEDIUM)
-    val report = buildReport(info, config, SnapEngine.detections.value) {
+    val report = buildReport(info, config, SnapEngine.presses.value.detections()) {
         secondsFormat.format(Date(wallOffset + it))
     }
     getSystemService(ClipboardManager::class.java)
@@ -33,7 +34,7 @@ internal fun Context.openBugForm(config: Config, precise: Boolean) {
     val info = gatherReportInfo(this, config, precise)
     val wallOffset = System.currentTimeMillis() - SnapEngine.now()
     val timeFormat = DateFormat.getTimeFormat(this)
-    val url = bugReportUrl(info, config, SnapEngine.lastGesture.value) {
+    val url = bugReportUrl(info, config, SnapEngine.presses.value.detections().lastOrNull()) {
         timeFormat.format(Date(wallOffset + it))
     }
     try {

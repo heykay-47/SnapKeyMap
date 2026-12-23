@@ -14,6 +14,7 @@ import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -41,7 +42,7 @@ import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.SnapEngine
 
 @Composable
-fun HelpScreen(onDone: () -> Unit, onRunSetup: () -> Unit) {
+fun HelpScreen(onDone: () -> Unit, onRunSetup: () -> Unit, onPressHistory: () -> Unit) {
     val context = LocalContext.current
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
     val precise by SnapEngine.preciseDetection.collectAsStateWithLifecycle()
@@ -74,6 +75,14 @@ fun HelpScreen(onDone: () -> Unit, onRunSetup: () -> Unit) {
             }
 
             SectionHeader(stringResource(R.string.help_troubleshooting))
+            SettingsCard {
+                SettingsRow(
+                    Icons.Rounded.History,
+                    stringResource(R.string.press_history),
+                    stringResource(R.string.press_history_summary),
+                    onClick = onPressHistory,
+                )
+            }
             SettingsCard {
                 HelpItem(stringResource(R.string.help_paused_title), stringResource(R.string.help_paused_body))
                 HorizontalDivider()

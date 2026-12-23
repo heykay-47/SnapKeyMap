@@ -170,6 +170,9 @@
     <string name="service_needed">Turn on the SnapKey Map service first</string>
     <string name="service_needed_to_leave">Turn on the SnapKey Map service to leave apps with the Snap Key</string>
     <string name="flashlight_in_use">Flashlight isn\'t available while the camera is in use</string>
+    <string name="flashlight_cancelled">Another press cancelled this before the flashlight was ready</string>
+    <string name="app_still_moving">%1$s was still opening or closing</string>
+    <string name="android_refused">Android refused this action</string>
     <string name="flashlight_missing">This phone has no flashlight</string>
     <string name="flashlight_off">Flashlight off</string>
     <string name="flashlight_on">Flashlight on</string>
@@ -409,4 +412,33 @@
     <string name="report_bug_body">Opens the bug form on GitHub with your versions and setup filled in. You can check it before you send it.</string>
     <string name="open_bug_form">Open the bug form</string>
     <string name="website_help_url" translatable="false">https://heykay-47.github.io/SnapKeyMap/help.html</string>
+
+    <!-- Press history -->
+    <string name="press_history">Press history</string>
+    <string name="press_history_summary">What each press did, or why it did nothing</string>
+    <plurals name="press_history_about">
+        <item quantity="one">The last %1$d press, newest first. SnapKey Map didn\'t notice a press that is missing here. This list is kept only in memory, so it\'s gone when the app closes completely or the phone restarts.</item>
+        <item quantity="other">The last %1$d presses, newest first. SnapKey Map didn\'t notice a press that is missing here. This list is kept only in memory, so it\'s gone when the app closes completely or the phone restarts.</item>
+    </plurals>
+    <string name="press_history_left_out">Try and the presses you make while teaching the key aren\'t listed.</string>
+    <string name="press_history_not_listening">Not listening now</string>
+    <string name="press_history_not_listening_body">SnapKey Map can\'t detect the Snap Key at the moment. The status on Home says why.</string>
+    <string name="press_history_clear">Clear</string>
+    <string name="press_history_empty">No presses yet</string>
+    <string name="press_history_empty_body">Press the Snap Key and it shows up here. If it doesn\'t, check the status on Home, then teach the key again in Settings.</string>
+    <string name="press_not_a_gesture">Snap Key press</string>
+    <string name="press_started">Started. SnapKey Map can\'t tell if it worked.</string>
+    <string name="press_not_run">Didn\'t run</string>
+    <string name="press_nothing_ran">Nothing ran</string>
+    <string name="press_turned_off">SnapKey Map was turned off</string>
+    <string name="press_release_lost">The phone didn\'t report that the key was released</string>
+    <string name="press_interrupted">Key detection stopped or restarted before the press was finished</string>
+    <string name="press_paused">SnapKey Map was paused in the app you were using</string>
+    <string name="press_paused_in">SnapKey Map was paused in %1$s</string>
+    <string name="press_no_action">This gesture had no action</string>
+    <string name="press_nothing_locked">This gesture was set to do nothing while the phone is locked</string>
+    <string name="press_nothing_screen_off">This gesture was set to do nothing while the screen is off</string>
+    <string name="press_nothing_in">This gesture was set to do nothing in %1$s</string>
+    <string name="press_nothing_in_app">This gesture was set to do nothing in the app you were using</string>
+    <string name="press_nothing_scheduled">This gesture was set to do nothing in the scheduled Profile</string>
 </resources>
