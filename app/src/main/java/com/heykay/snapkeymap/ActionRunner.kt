@@ -25,9 +25,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Runs a [SnapAction]. Called on the main thread. */
 object ActionRunner {
@@ -77,6 +79,7 @@ object ActionRunner {
                     Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(action.number))),
                 )
                 is SnapAction.Timer -> startTimer(context, action, alwaysConfirm)
+                is SnapAction.TaskerTask -> runTaskerTask(context, action, alwaysConfirm)
                 is SnapAction.Device -> runDevice(context, action.action, alwaysConfirm)
                 is SnapAction.Ringer -> cycleRinger(context, action, alwaysConfirm)
             }
@@ -168,6 +171,30 @@ object ActionRunner {
         if (alwaysConfirm || SnapAccessibilityService.instance != null) {
             val texts = context.texts
             confirm(context, texts.get(R.string.timer_sent, durationText(texts, action.seconds)), alwaysConfirm)
+        }
+    }
+
+    private fun runTaskerTask(context: Context, action: SnapAction.TaskerTask, alwaysConfirm: Boolean) {
+        val app = context.applicationContext
+        val texts = app.texts
+        scope.launch {
+            try {
+                val tasker = InstalledTasker(app)
+                // A question to a stuck Tasker can't be interrupted, so it runs apart from the wait for its answer.
+                val check = scope.async(Dispatchers.IO) { taskerStatus(tasker, action.task) }
+                val status = withTimeoutOrNull(TASKER_ANSWER_MS) { check.await() } ?: TaskerStatus.NO_ANSWER
+                val message = status.message(texts, action.task)
+                if (status == TaskerStatus.READY) {
+                    tasker.send(action.task)
+                    confirm(app, message, alwaysConfirm)
+                } else if (status != TaskerStatus.NOT_ALLOWED || !AccessPrompts.ask(app, AccessNeed.TASKER)) {
+                    toast(app, message, long = true)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                toast(app, failureMessage(texts, texts.get(R.string.run_action_failed, action.label(texts)), e))
+            }
         }
     }
 

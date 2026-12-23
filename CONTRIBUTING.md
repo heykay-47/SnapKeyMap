@@ -33,6 +33,7 @@ Paths below are relative to [`app/src/main/java/com/heykay/snapkeymap`](app/src/
 - `GestureDetector.kt` tells the gestures apart. It waits for another press or a hold only when a gesture that needs the wait has an action, and `GestureTimingTest.kt` fixes the time of each gesture for every combination.
 - `SnapAction.kt` defines the actions. `ActionRunner.kt` executes them.
 - `Stopwatch.kt` keeps the start time of the one stopwatch that every Stopwatch action shares. It is not a setting, so backups leave it out. `Notifications.kt` shows it.
+- `Tasker.kt` checks whether Tasker would run a task, in the order [Tasker documents](https://tasker.joaoapps.com/invoketasks.html), and sends the request. Tasker doesn't report whether the task ran, so no message may say it did. `ui/TaskerPicker.kt` opens Tasker's task picker and asks for its permission.
 - `OpenOrLeave.kt` decides whether a press opens an app or leaves it, from the window events the SnapKey Map service receives.
 - `Texts.kt` looks up [`strings.xml`](app/src/main/res/values/strings.xml) outside Compose. Labels, messages and notification text go in that file. `englishName` is for bug reports and backup errors, which stay in English.
 - `AccessNeed.kt` decides whether a missing permission gets a toast or the `ui/AccessActivity.kt` dialog.

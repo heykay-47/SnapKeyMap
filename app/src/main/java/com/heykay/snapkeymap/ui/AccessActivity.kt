@@ -27,12 +27,14 @@ class AccessActivity : ComponentActivity() {
                 // Saved when it's ticked, so it holds however the user leaves the dialog.
                 val dontAskAgain = need in config.dontAskAccess
                 val onDontAskAgainChange = { on: Boolean -> AccessPrompts.setDontAskAgain(need, on) }
-                if (need == AccessNeed.DO_NOT_DISTURB) DndAccessDialog(
-                    onDone = ::finish,
-                    dontAskAgain = dontAskAgain,
-                    onDontAskAgainChange = onDontAskAgainChange,
-                ) else {
-                    SnapDialog(
+                when (need) {
+                    AccessNeed.DO_NOT_DISTURB -> DndAccessDialog(
+                        onDone = ::finish,
+                        dontAskAgain = dontAskAgain,
+                        onDontAskAgainChange = onDontAskAgainChange,
+                    )
+                    AccessNeed.TASKER -> TaskerAccessDialog(::finish, dontAskAgain, onDontAskAgainChange)
+                    AccessNeed.SERVICE -> SnapDialog(
                         onDismissRequest = ::finish,
                         title = "Turn on the SnapKey Map service?",
                         body = "This action runs through the SnapKey Map service. Turn it on in Accessibility settings.",

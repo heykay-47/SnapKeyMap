@@ -61,6 +61,17 @@ class BugReportTest {
     }
 
     @Test
+    fun aTaskerTaskIsReportedWithoutItsName() {
+        val config = Config().withActions(mapOf(Gesture.SINGLE to SnapAction.TaskerTask("Private task")))
+        val report = buildReport(info, config, emptyList(), timeFormat)
+        val url = URLDecoder.decode(bugReportUrl(info, config, null, timeFormat), "UTF-8")
+        listOf(report, url).forEach {
+            assertTrue(it.contains("Press: Run a Tasker task; vibration:"))
+            assertFalse(it.contains("Private task"))
+        }
+    }
+
+    @Test
     fun historyKeepsExactlyTheLastTwentyDetectionsInOrder() {
         val detections = (0L until 25L).map {
             SnapEngine.Detected(Gesture.SINGLE, it, DetectionSource.KEY_EVENT)

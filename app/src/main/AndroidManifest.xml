@@ -12,8 +12,13 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Clock apps accept a new timer only from apps that hold this. Granted at install, without a prompt. -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <!-- Tasker runs a task only for apps that hold this. Tasker defines it, and the user allows it in a prompt. -->
+    <uses-permission android:name="net.dinglisch.android.tasker.PERMISSION_RUN_TASKS" />
 
     <queries>
+        <!-- Tasker: the Play Store edition and trial, then the older direct-purchase edition. -->
+        <package android:name="net.dinglisch.android.taskerm" />
+        <package android:name="net.dinglisch.android.tasker" />
         <!-- Apps the user can pick to open. -->
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -24,7 +29,7 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
         </intent>
-        <!-- Apps that offer shortcuts (direct dial, Tasker tasks, ...). -->
+        <!-- Apps that offer shortcuts (direct dial, Tasker, ...). -->
         <intent>
             <action android:name="android.intent.action.CREATE_SHORTCUT" />
         </intent>

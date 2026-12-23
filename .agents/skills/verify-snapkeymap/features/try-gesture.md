@@ -8,6 +8,7 @@ The play button beside an assigned gesture runs its action without a Snap Key pr
 - `try-confirmation`: Flashlight, Ringer and Do Not Disturb show their result even with Show confirmations off.
 - `try-vibration`: Try plays the gesture's chosen vibration before the action, as a real press does. A Ringer action plays its new mode's vibration instead.
 - `try-real`: Try starts and stops the real stopwatch, and starts a real timer in the clock app. Run Try again to stop the stopwatch, and cancel the timer in the clock app.
+- `try-tasker`: Try sends the real task to Tasker and shows `Sent to Tasker: <task>` even with Show confirmations off, or says what to change.
 - `try-hidden`: Do nothing rows have no Try button. Unavailable hold gestures have none either.
 
 ## How to get to it (user POV)

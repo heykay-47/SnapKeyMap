@@ -73,6 +73,7 @@ import com.heykay.snapkeymap.RingerMode
 import com.heykay.snapkeymap.Section
 import com.heykay.snapkeymap.SnapAction
 import com.heykay.snapkeymap.SnapEngine
+import com.heykay.snapkeymap.canRunTaskerTasks
 import com.heykay.snapkeymap.canUseNativeSilent
 import com.heykay.snapkeymap.editRingerPreset
 import com.heykay.snapkeymap.texts
@@ -107,6 +108,7 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
     var showShortcuts by rememberSaveable { mutableStateOf(false) }
     var showRingerDialog by rememberSaveable { mutableStateOf(false) }
     var showTimerDialog by rememberSaveable { mutableStateOf(false) }
+    var showTaskerDialog by rememberSaveable { mutableStateOf(false) }
     var showDndDialog by rememberSaveable { mutableStateOf(false) }
     var leaveNextPick by rememberSaveable { mutableStateOf(false) }
     var showVibrationSheet by rememberSaveable { mutableStateOf(false) }
@@ -128,8 +130,11 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
             action == SnapAction.Device(DeviceAction.DO_NOT_DISTURB)
         if (needsDnd && !context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted) {
             showDndDialog = true
+        } else if (action is SnapAction.TaskerTask && !context.canRunTaskerTasks()) {
+            showTaskerDialog = true
         } else onDone()
     }
+    val pickTaskerTask = rememberTaskerPicker(::choose)
 
     val shortcutResult = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val data = result.data
@@ -262,7 +267,8 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
             val showCall = matches("Call a contact, dialer, phone number")
             val showLink = matches("Open a link, website, URL, deep link")
             val showShortcut = matches("App shortcut, Tasker")
-            if (showCall || showLink || showShortcut) {
+            val showTasker = matches(texts.get(R.string.tasker_search))
+            if (showCall || showLink || showShortcut || showTasker) {
                 item { SectionHeader("More", Modifier.padding(horizontal = 16.dp)) }
                 if (showCall) item {
                     PickRow(
@@ -291,12 +297,23 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
                         role = Role.Button,
                     ) { showLinkDialog = true }
                 }
+                if (showTasker) item {
+                    val task = current as? SnapAction.TaskerTask
+                    PickRow(
+                        icon = { VectorIcon(actionIcon(SnapAction.TaskerTask("Tasker"))) },
+                        title = stringResource(R.string.tasker_pick),
+                        subtitle = task?.task ?: stringResource(R.string.tasker_description),
+                        selected = task != null,
+                        role = Role.Button,
+                        onClick = pickTaskerTask,
+                    )
+                }
                 if (showShortcut) item {
                     PickRow(
                         icon = { VectorIcon(Icons.Rounded.Bolt) },
                         title = "App shortcut…",
                         subtitle = (current as? SnapAction.OpenShortcut)?.name
-                            ?: "A Tasker task, directions home, and more",
+                            ?: "Directions home, a Tasker shortcut, and more",
                         selected = current is SnapAction.OpenShortcut,
                         role = Role.Button,
                         expanded = showShortcuts,
@@ -405,6 +422,7 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
             onDismiss = { showRingerDialog = false },
         )
     }
+    if (showTaskerDialog) TaskerAccessDialog(onDone)
     if (showDndDialog) DndAccessDialog(onDone, forSilent = current is SnapAction.Ringer)
     if (showVibrationSheet && current != SnapAction.NoAction) VibrationSheet(gesture, onDismiss = { showVibrationSheet = false })
 }
