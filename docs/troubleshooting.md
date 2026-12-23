@@ -10,11 +10,22 @@ An error containing `Neither user 2000` and `GRANT_RUNTIME_PERMISSIONS` means Co
 4. Read the warning before you accept. This setting relaxes manufacturer restrictions and may increase background power use.
 5. Restart the phone. On ColorOS 16 the setting takes effect only after a restart. Then grant again.
 
-If the setting is still missing, include your ColorOS version when you [report the problem](https://github.com/heykay-47/SnapKeyMap/issues/new?template=bug_report.yml).
+ColorOS 17.0.1 may offer neither setting ([#78](https://github.com/heykay-47/SnapKeyMap/issues/78)). If the grant is still refused, use Shizuku instead of the permission:
+
+1. Start [Shizuku](https://shizuku.rikka.app/guide/setup/).
+2. In SnapKey Map, choose Shizuku as the method in setup.
+3. Tap **Grant with Shizuku** and allow SnapKey Map in Shizuku. The app shows the error and says that it will use Shizuku instead.
+4. Tap **Next** and finish setup.
+
+Gestures then work only while Shizuku runs. On most phones Shizuku stops when the phone restarts.
+
+If this doesn't work either, [report the problem](https://github.com/heykay-47/SnapKeyMap/issues/new?template=bug_report.yml) with your ColorOS version and the error text.
 
 ## The key stops working after a restart
 
-Open SnapKey Map and allow device-log access again. If the app shows **Paused**, tap **Connect**. You do not need to repeat the ADB grant unless you uninstalled the app or revoked the permission.
+If the app shows **Waiting for Shizuku**, start Shizuku again. Your phone didn't grant the log permission, so the app reads the log through Shizuku.
+
+Otherwise, open SnapKey Map and allow device-log access again. If the app shows **Paused**, tap **Connect**. You do not need to repeat the ADB grant unless you uninstalled the app or revoked the permission.
 
 If you declined the log-access prompt, wait a minute before you try again. Check that the accessibility service is still on and that ColorOS allows background activity.
 
@@ -31,9 +42,13 @@ When you report a detection problem, include your app version, ColorOS version, 
 
 Some banking apps lock you out while any accessibility service is on. They react to accessibility services in general, not to SnapKey Map in particular, and SnapKey Map can't change that. The key needs the SnapKey Map service, because key detection runs inside it.
 
-1. Before you open the banking app, open phone Settings and search for **Accessibility**.
-2. Turn off **SnapKey Map** in the list of accessibility apps.
-3. When you finish in the banking app, turn **SnapKey Map** back on. Your mappings stay.
+1. Add the **SnapKey service** tile to Quick Settings. It is separate from the **Snap Key** tile, which turns only the mapping on or off.
+2. Before you open the banking app, tap **SnapKey service** so it shows **Off**.
+3. When you finish in the banking app, tap the tile again. With Shizuku running and SnapKey Map allowed in it, the service turns back on. Otherwise Accessibility settings opens, and you turn on **SnapKey Map** there. Your mappings stay.
+
+On a locked phone, the tile asks you to unlock first. You can also turn **SnapKey Map** off and on in phone Settings, under **Accessibility**.
+
+While the service is off, the app can't receive key events, take screenshots, lock the screen, use Home or Back, or tell which app is in front. If the app detects your key through logs or precise input, detection can continue until Android stops the app. Don't rely on it.
 
 **Pause in apps** doesn't help here, because the service stays on while an app is paused.
 

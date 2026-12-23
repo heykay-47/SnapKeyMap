@@ -81,7 +81,7 @@
         <li>In the wizard, choose Shizuku and continue to log access. Once Shizuku is running, tap <strong>Grant with Shizuku</strong> and allow the Shizuku permission request. The button is enabled only while Shizuku is running.</li>
         <li>Keep Shizuku running. While SnapKey Map is allowed in it, the app reads logs through Shizuku without Android's device-logs prompt.</li>
       </ol>
-      <p>If ColorOS blocks the grant, follow the <a href="#grant-refused">permission monitoring fix</a>, restart the phone, start Shizuku again, and retry.</p>
+      <p>If ColorOS blocks the grant, SnapKey Map shows the error and uses Shizuku instead, so you can continue. Gestures then work only while Shizuku runs. To get the permission itself, follow the <a href="#grant-refused">permission monitoring fix</a>, restart the phone, start Shizuku again, and retry.</p>
       <p>Shizuku must be running for prompt-free reading. Otherwise Android asks for one-time device-log access after each app or phone restart and may ask again when the reader reconnects. The accessibility service tries to show the prompt automatically. If ColorOS blocks it, reopen SnapKey Map and allow device logs.</p>
       <h3>Manual fallback with aShell</h3>
       <p>If needed, open <a href="https://github.com/DP-Hridayan/aShell">aShell</a> while Shizuku is running and allow aShell to use Shizuku. Run the same permission grant directly in its shell, without the <code>adb shell</code> prefix:</p>
@@ -117,7 +117,7 @@
       <h2 id="troubleshooting-heading">Troubleshooting</h2>
       <details>
         <summary>Paused after a restart</summary>
-        <p>Reopen SnapKey Map and allow device logs again. If it shows <strong>Paused</strong>, tap <strong>Connect</strong>. You do not need to repeat the ADB grant unless you uninstalled the app or revoked the permission.</p>
+        <p>If the app shows <strong>Waiting for Shizuku</strong>, start Shizuku again. Otherwise, reopen SnapKey Map and allow device logs again. If it shows <strong>Paused</strong>, tap <strong>Connect</strong>. You do not need to repeat the ADB grant unless you uninstalled the app or revoked the permission.</p>
         <p>If you declined the prompt, wait a minute before retrying. Check that accessibility remains enabled and ColorOS / OxygenOS allows background activity.</p>
       </details>
       <details>
@@ -133,6 +133,11 @@
         <summary>ColorOS / OxygenOS keeps closing the app</summary>
         <p>Open <strong>App info > Battery</strong> and allow background activity. Turn off battery optimisation for SnapKey Map, or revisit the wizard's background operation step using <strong>Help > Run setup again</strong>. Allow notifications so you can see when detection pauses. These settings reduce interruptions, but do not guarantee background or screen-off detection.</p>
       </details>
+      <details>
+        <summary>A banking app refuses to open while SnapKey Map is on</summary>
+        <p>Some banking apps lock you out while certain accessibility services are on. Add the <strong>SnapKey service</strong> tile to Quick Settings and tap it to turn the service off before you open the banking app. The <strong>Snap Key</strong> tile turns only the mapping off, so it does not help here.</p>
+        <p>Tap <strong>SnapKey service</strong> again when you finish. With Shizuku running and SnapKey Map allowed in it, the service turns back on. Otherwise Accessibility settings opens, and you turn on SnapKey Map there. While the service is off, some actions can't run and the key may stop working.</p>
+      </details>
       <details id="grant-refused">
         <summary>The grant is refused with GRANT_RUNTIME_PERMISSIONS</summary>
         <p>An error containing <code>Neither user 2000</code> and <code>GRANT_RUNTIME_PERMISSIONS</code> means ColorOS is blocking shell permission grants. This affects both ADB and Shizuku.</p>
@@ -143,7 +148,7 @@
           <li><strong>RESTART the phone.</strong> On ColorOS 16 the change only takes effect after a restart. Reconnecting the cable is not enough.</li>
           <li>Retry the grant command. For Shizuku, start it again first.</li>
         </ol>
-        <p>Names and locations vary by firmware. These device notes were checked on a Find X9 running ColorOS 16, <code>CPH2797_16.0.10.600</code>. If the setting is missing, include your ColorOS version in a report.</p>
+        <p>Names and locations vary by firmware. These device notes were checked on a Find X9 running ColorOS 16, <code>CPH2797_16.0.10.600</code>. If the setting is missing or the grant is still refused, choose Shizuku in the setup wizard and keep it running. SnapKey Map can then read the log without the permission.</p>
       </details>
       <p>For questions, join the <a href="https://t.me/snapkeymap">Telegram support group</a>. Still stuck? <a href="https://github.com/heykay-47/SnapKeyMap/issues">Open an issue</a> with your phone model, app version, ColorOS / OxygenOS version, assignments, and <strong>Last:</strong> text. Do not share an unfiltered system log. It can contain sensitive information.</p>
     </section>
@@ -154,7 +159,7 @@
       <h3>What stays on the phone</h3>
       <p>The app declares no <code>INTERNET</code> permission. It does not send logs or settings off the phone. Apps and websites you open through an action handle their own data and have their own privacy policies.</p>
       <p>The reader checks incoming log lines in memory. It does not save a log file. Outside teaching, matching lines drive key detection and other lines are discarded.</p>
-      <p>While Shizuku is running and SnapKey Map is allowed in it, the app can read logs with <code>logcat</code> and precise key input with <code>getevent</code> as the shell user. Log lines are still checked in memory and discarded, with the teaching exception below. The app also uses Shizuku for the log-access grant, the optional Do Not Disturb access grant, ringer changes on Android 15 or later, and Circle to Search when available.</p>
+      <p>While Shizuku is running and SnapKey Map is allowed in it, the app can read logs with <code>logcat</code> and precise key input with <code>getevent</code> as the shell user. Log lines are still checked in memory and discarded, with the teaching exception below. The app also uses Shizuku for the log-access grant, the optional Do Not Disturb access grant, ringer changes on Android 15 or later, and Circle to Search when available. The <strong>SnapKey service</strong> tile uses it to turn the accessibility service on. To do that, it reads the list of enabled accessibility services and adds SnapKey Map to it, without changing the other entries or saving the list.</p>
       <p>During teaching, it temporarily keeps observations in memory: an arrival time, log tag, normalized message, and writer UID. Runs of message digits are replaced with <code>#</code>, and the message is trimmed and limited to 160 characters. This does not remove all sensitive text. Tags and UIDs are retained. Accessibility key-code observations can also be kept during teaching.</p>
       <p>After learning, the app saves one selected log signature, not the collected log: the tag, normalized message, and writer UID, plus hold detection and release timing settings. If Android supplies a usable key event instead, it saves the key and scan codes rather than a log signature. The observation list is not written to storage and is released after learning finishes or is cancelled.</p>
       <h3>How key lines are checked</h3>
@@ -170,7 +175,7 @@
         <li><strong>Show notifications</strong> (<code>POST_NOTIFICATIONS</code>): tell you when detection pauses.</li>
         <li><strong>Access notification policy</strong> (<code>ACCESS_NOTIFICATION_POLICY</code>): use Do Not Disturb and silent-mode controls.</li>
         <li><strong>Ask to ignore battery optimisation</strong> (<code>REQUEST_IGNORE_BATTERY_OPTIMIZATIONS</code>): request background operation.</li>
-        <li><strong>Shizuku API access</strong> (<code>moe.shizuku.manager.permission.API_V23</code>): lets the app request log access, read logs and key input as the shell user, grant Do Not Disturb access, change the ringer on Android 15 or later, and start Circle to Search when available. Shizuku must be running and SnapKey Map allowed in it. Reading logs through Shizuku avoids the device-logs prompt. Without that route, Android asks for one-time access after each app or phone restart and may ask again on reconnect.</li>
+        <li><strong>Shizuku API access</strong> (<code>moe.shizuku.manager.permission.API_V23</code>): lets the app request log access, read logs and key input as the shell user, grant Do Not Disturb access, change the ringer on Android 15 or later, turn on its own accessibility service from the tile, and start Circle to Search when available. Shizuku must be running and SnapKey Map allowed in it. Reading logs through Shizuku avoids the device-logs prompt. Without that route, Android asks for one-time access after each app or phone restart and may ask again on reconnect.</li>
         <li><strong>Internal receiver permission</strong> (<code>com.heykay.snapkeymap.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code>): added by the AndroidX library. Only this app holds it, and it keeps other apps from sending broadcasts to the app's private receivers.</li>
       </ul>
       <p>The code is <a href="https://github.com/heykay-47/SnapKeyMap">open source</a>. You can inspect the implementation and build it yourself.</p>
