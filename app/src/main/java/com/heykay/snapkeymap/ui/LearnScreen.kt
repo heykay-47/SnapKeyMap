@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
@@ -219,6 +220,7 @@ private fun Running(state: LearnPrompt, progress: () -> Float, onCancel: () -> U
     }
 }
 
+/** Each result is a pane of its own, so TalkBack says its title when it replaces the last prompt. */
 @Composable
 private fun TeachingResult(
     state: TeachingState,
@@ -228,9 +230,11 @@ private fun TeachingResult(
     onBack: () -> Unit,
 ) {
     if (state is TeachingState.SaveFailed) {
+        val title = "Couldn't save your key"
         NoteCard(
             icon = Icons.Rounded.Warning,
-            title = "Couldn't save your key",
+            title = title,
+            modifier = Modifier.semantics { paneTitle = title },
             body = "The save was not confirmed. Your previous key is unchanged. Try saving again or cancel.",
             container = MaterialTheme.colorScheme.errorContainer,
         )
@@ -255,6 +259,7 @@ private fun TeachingResult(
         NoteCard(
             icon = Icons.Rounded.Warning,
             title = title,
+            modifier = Modifier.semantics { paneTitle = title },
             body = "Nothing was saved. Your previous key is unchanged.\n\n$guidance",
             container = MaterialTheme.colorScheme.errorContainer,
         )
@@ -284,13 +289,15 @@ private fun TeachingResult(
         }
         LearnResult.NothingFound -> ""
     }
+    val title = when {
+        state is TeachingState.Ready -> "Different-key check passed"
+        seenAgain -> "Check a different key again"
+        else -> "Key found. Not saved yet."
+    }
     NoteCard(
         icon = if (seenAgain) Icons.Rounded.Info else Icons.Rounded.CheckCircle,
-        title = when {
-            state is TeachingState.Ready -> "Different-key check passed"
-            seenAgain -> "Check a different key again"
-            else -> "Key found. Not saved yet."
-        },
+        title = title,
+        modifier = Modifier.semantics { paneTitle = title },
         body = if (seenAgain) {
             "The app saw your key again before you saved it, so the check no longer counts.\n\n" +
                 "If you pressed the Snap Key, run the check again and don't press the Snap Key until you've saved. " +

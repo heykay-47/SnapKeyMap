@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -62,6 +63,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -267,7 +269,8 @@ private fun PresetEditor(
     if (problem != null) {
         Text(problem, style = MaterialTheme.typography.bodyMedium, color = colors.error)
     }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    // With large text, Cancel and Save move below Delete.
+    FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically) {
         if (canDelete) {
             TextButton(onClick = onDelete, colors = ButtonDefaults.textButtonColors(contentColor = colors.error)) {
                 Icon(Icons.Rounded.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -275,17 +278,18 @@ private fun PresetEditor(
                 Text("Delete")
             }
         }
-        Spacer(Modifier.weight(1f))
-        TextButton(onClick = onCancel) { Text("Cancel") }
-        Spacer(Modifier.width(8.dp))
-        Button(onClick = { onSave(modes) }, enabled = modes.size in 2..3 && !duplicate) { Text("Save") }
+        Row(Modifier.weight(1f), Arrangement.End, Alignment.CenterVertically) {
+            TextButton(onClick = onCancel) { Text("Cancel") }
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = { onSave(modes) }, enabled = modes.size in 2..3 && !duplicate) { Text("Save") }
+        }
     }
 }
 
 @Composable
 internal fun SheetTitle(title: String, subtitle: String, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, style = MaterialTheme.typography.titleLarge)
+        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
         Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -296,20 +300,23 @@ private fun ModeSequence(
     modifier: Modifier = Modifier,
     arrangement: Arrangement.Horizontal = Arrangement.spacedBy(4.dp),
 ) {
-    Row(modifier, horizontalArrangement = arrangement) {
+    // The modes wrap with large text, and an arrow stays with the mode it points to.
+    FlowRow(modifier, horizontalArrangement = arrangement, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         modes.forEachIndexed { index, mode ->
-            if (index > 0) {
-                Icon(
-                    Icons.AutoMirrored.Rounded.ArrowForward,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 12.dp).size(16.dp),
-                )
-            }
-            Column(Modifier.widthIn(min = 52.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                ModeBadge(mode)
-                Spacer(Modifier.height(4.dp))
-                Text(stringResource(mode.label), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 1)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (index > 0) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 12.dp).size(16.dp),
+                    )
+                }
+                Column(Modifier.widthIn(min = 52.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    ModeBadge(mode)
+                    Spacer(Modifier.height(4.dp))
+                    Text(stringResource(mode.label), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 1)
+                }
             }
         }
     }

@@ -29,7 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.heykay.snapkeymap.R
@@ -81,13 +83,14 @@ private fun ChecklistRow(
     icon: ImageVector,
     item: SetupItem,
     body: String = stringResource(item.body),
+    bodyModifier: Modifier = Modifier,
     buttons: @Composable () -> Unit,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
         Column(Modifier.weight(1f)) {
             Text(stringResource(item.title), style = MaterialTheme.typography.titleMedium)
-            Text(body, style = MaterialTheme.typography.bodyMedium)
+            Text(body, style = MaterialTheme.typography.bodyMedium, modifier = bodyModifier)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { buttons() }
         }
     }
@@ -106,7 +109,12 @@ private fun ShizukuItem() {
         Shizuku.addRequestPermissionResultListener(listener)
         onDispose { Shizuku.removeRequestPermissionResultListener(listener) }
     }
-    ChecklistRow(Icons.Rounded.Bolt, SetupItem.SHIZUKU, body = problem ?: stringResource(SetupItem.SHIZUKU.body)) {
+    ChecklistRow(
+        Icons.Rounded.Bolt,
+        SetupItem.SHIZUKU,
+        body = problem ?: stringResource(SetupItem.SHIZUKU.body),
+        bodyModifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    ) {
         CardTextButton(stringResource(R.string.use_shizuku)) { problem = context.requestShizuku() }
     }
 }

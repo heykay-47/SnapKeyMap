@@ -3,6 +3,7 @@ package com.heykay.snapkeymap.ui
 import android.app.NotificationManager
 import android.content.Intent
 import android.provider.Settings
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -13,6 +14,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import com.heykay.snapkeymap.ShizukuAccess
 import com.heykay.snapkeymap.ShizukuGrantResult
 import com.heykay.snapkeymap.dndGrantError
@@ -83,16 +85,20 @@ internal fun DndAccessDialog(
     SnapDialog(
         onDismissRequest = onDone,
         title = "Allow Do Not Disturb access?",
-        body = if (forSilent) {
-            "Without Shizuku, Silent needs this access and also turns on Do Not Disturb. Settings may call it Modes access."
-        } else {
-            "SnapKey Map needs this access to turn Do Not Disturb on and off. Settings may call it Modes access."
-        },
         confirm = confirm,
         confirmEnabled = !busy,
         dismiss = DialogAction(if (granted) "Done" else "Not now", onDone),
     ) {
-        if (granted) Text("Do Not Disturb access granted.") else shizukuError?.let { Text(it) }
+        Column {
+            Text(
+                if (forSilent) {
+                    "Without Shizuku, Silent needs this access and also turns on Do Not Disturb. Settings may call it Modes access."
+                } else {
+                    "SnapKey Map needs this access to turn Do Not Disturb on and off. Settings may call it Modes access."
+                },
+            )
+            SpokenMessage(if (granted) "Do Not Disturb access granted." else shizukuError, gap = 12.dp) { Text(it) }
+        }
         if (onDontAskAgainChange != null) DontAskAgainCheckbox(dontAskAgain, onDontAskAgainChange)
     }
 }

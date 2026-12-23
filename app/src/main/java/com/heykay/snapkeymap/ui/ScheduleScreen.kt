@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -31,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -132,24 +134,33 @@ private fun TimeDialog(initialMinute: Int, title: String, onDismiss: () -> Unit,
     val state = rememberTimePickerState(initialMinute / 60, initialMinute % 60)
     var typing by rememberSaveable { mutableStateOf(false) }
     val clockFits = LocalConfiguration.current.screenHeightDp.dp >= TimePickerDialogDefaults.MinHeightForTimePicker
-    TimePickerDialog(
+    val confirm = { onConfirm(state.hour * 60 + state.minute) }
+    val modeToggle = @Composable {
+        TimePickerDialogDefaults.DisplayModeToggle(
+            onDisplayModeChange = { typing = !typing },
+            displayMode = if (typing) TimePickerDisplayMode.Input else TimePickerDisplayMode.Picker,
+        )
+    }
+    // TimePickerDialog doesn't scroll, so in landscape the keyboard would cover its buttons.
+    if (typing || !clockFits) SnapInputDialog(
+        onDismissRequest = onDismiss,
+        title = title,
+        confirm = DialogAction(stringResource(R.string.save), confirm),
+        dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
+        confirmEnabled = true,
+    ) {
+        // The fields have a fixed width, which may reach into the dialog's padding on a narrow screen.
+        TimeInput(state, Modifier.align(Alignment.CenterHorizontally).wrapContentWidth(unbounded = true))
+        if (clockFits) modeToggle()
+    } else TimePickerDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(title, Modifier.padding(bottom = 20.dp), style = MaterialTheme.typography.labelMedium)
         },
-        modeToggleButton = if (clockFits) {
-            {
-                TimePickerDialogDefaults.DisplayModeToggle(
-                    onDisplayModeChange = { typing = !typing },
-                    displayMode = if (typing) TimePickerDisplayMode.Input else TimePickerDisplayMode.Picker,
-                )
-            }
-        } else null,
+        modeToggleButton = modeToggle,
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(state.hour * 60 + state.minute) }) { Text(stringResource(R.string.save)) }
-        },
+        confirmButton = { TextButton(onClick = confirm) { Text(stringResource(R.string.save)) } },
     ) {
-        if (typing || !clockFits) TimeInput(state) else TimePicker(state)
+        TimePicker(state)
     }
 }

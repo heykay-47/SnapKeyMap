@@ -178,7 +178,13 @@ jobs:
         working-directory: rebuild
         env:
           GRADLE_USER_HOME: ${{ runner.temp }}/reproducibility-gradle
-        run: ./gradlew --no-daemon --no-build-cache --no-configuration-cache assembleRelease
+        # This job downloads everything again, and Maven Central sometimes answers 429. By default, Gradle gives up after
+        # 3 seconds. Six attempts wait about a minute in total. Both properties are internal to Gradle, so check them after an update.
+        run: >-
+          ./gradlew --no-daemon --no-build-cache --no-configuration-cache
+          -Dorg.gradle.internal.repository.max.tentatives=6
+          -Dorg.gradle.internal.repository.initial.backoff=2000
+          assembleRelease
 
       - name: Verify signatures and exact APK bytes
         shell: bash

@@ -25,10 +25,14 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
@@ -37,9 +41,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -100,9 +106,9 @@ fun SetupScreen(
         },
         needsPoll = { pageName == SetupPage.LOG_ACCESS.name && it.logGrant.needsPoll(config.grantMethod) },
     )
-    var selectedMethod by rememberSaveable(config.grantMethod) {
-        mutableStateOf(config.grantMethod ?: if (checks.logGrant.shizuku.running) GrantMethod.SHIZUKU else GrantMethod.ADB)
-    }
+    // Only what the user tapped is saved, because Shizuku can turn out to run after the first frame.
+    var pickedMethod by rememberSaveable(config.grantMethod) { mutableStateOf<GrantMethod?>(null) }
+    val selectedMethod = setupMethod(pickedMethod, config.grantMethod, checks.logGrant.shizuku.running)
     fun isDone(page: SetupPage): Boolean = when (page) {
         SetupPage.METHOD -> config.grantMethod != null
         SetupPage.LOG_ACCESS -> checks.logGrant.isDone(config.grantMethod) &&
@@ -155,7 +161,9 @@ fun SetupScreen(
         bottomBar = {
             Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
                 Column(
-                    Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
+                    Modifier.fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (page != SetupPage.METHOD && !isDone(page)) {
@@ -233,7 +241,7 @@ fun SetupScreen(
                                 "SnapKey Map is allowed in it. Install Shizuku and start it with Wireless debugging " +
                                 "(Android 11+). Shizuku may need starting again after a phone restart.",
                             selected = selectedMethod == GrantMethod.SHIZUKU,
-                            onSelect = { selectedMethod = GrantMethod.SHIZUKU },
+                            onSelect = { pickedMethod = GrantMethod.SHIZUKU },
                         )
                         TextButton(onClick = {
                             context.openSafely(Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/guide/setup/")))
@@ -243,7 +251,7 @@ fun SetupScreen(
                             body = "One command over USB. The grant stays after restarts, but Android asks for " +
                                 "one-time device-log access after each app or phone restart and may ask on reconnect.",
                             selected = selectedMethod == GrantMethod.ADB,
-                            onSelect = { selectedMethod = GrantMethod.ADB },
+                            onSelect = { pickedMethod = GrantMethod.ADB },
                         )
                         Text("Your progress is saved. You can close the app and continue later.",
                             style = MaterialTheme.typography.bodySmall)
@@ -333,7 +341,12 @@ private fun MethodOption(title: String, body: String, selected: Boolean, onSelec
             else MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            RadioButton(selected = selected, onClick = null)
+            // The default colour is hard to see on the selected card.
+            RadioButton(
+                selected = selected,
+                onClick = null,
+                colors = RadioButtonDefaults.colors(selectedColor = LocalContentColor.current),
+            )
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(body, style = MaterialTheme.typography.bodyMedium)

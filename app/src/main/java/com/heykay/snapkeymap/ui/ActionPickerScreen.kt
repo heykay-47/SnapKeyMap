@@ -143,12 +143,14 @@ internal fun ActionPickerScreen(
     var leaveNextPick by rememberSaveable { mutableStateOf(false) }
     var showVibrationSheet by rememberSaveable { mutableStateOf(false) }
 
-    val apps by produceState<List<AppEntry>?>(null) {
+    // Read again when the user returns, because they may have installed or removed an app. The old list stays until then.
+    val resumes by SnapEngine.uiResumes.collectAsStateWithLifecycle()
+    val apps by produceState<List<AppEntry>?>(null, resumes) {
         value = withContext(Dispatchers.IO) {
             loadLauncherApps(pm, context.packageName)
         }
     }
-    val shortcutApps by produceState<List<AppEntry>?>(null) {
+    val shortcutApps by produceState<List<AppEntry>?>(null, resumes) {
         value = withContext(Dispatchers.IO) {
             loadActivities(pm, Intent(Intent.ACTION_CREATE_SHORTCUT), context.packageName)
         }
@@ -314,7 +316,7 @@ internal fun ActionPickerScreen(
             if (matches("Do nothing")) {
                 item {
                     PickRow(
-                        icon = { Icon(Icons.Rounded.Block, contentDescription = null) },
+                        icon = { VectorIcon(Icons.Rounded.Block) },
                         title = "Do nothing",
                         selected = current == SnapAction.NoAction,
                     ) { choose(SnapAction.NoAction) }
