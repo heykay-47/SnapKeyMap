@@ -21,6 +21,10 @@ Gestures then work only while Shizuku runs. On most phones Shizuku stops when th
 
 If this doesn't work either, [report the problem](https://github.com/heykay-47/SnapKeyMap/issues/new?template=bug_report.yml) with your ColorOS version and the error text.
 
+## The key opens an app again instead of leaving it
+
+With **Open or leave**, check that the SnapKey Map service is on. Then switch to another app and back. In split screen, leaving closes both apps. A few apps open a screen that belongs to another app, and the key can't leave those.
+
 ## The key stops working after a restart
 
 If the app shows **Waiting for Shizuku**, start Shizuku again. Your phone didn't grant the log permission, so the app reads the log through Shizuku.
