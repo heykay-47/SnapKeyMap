@@ -80,10 +80,11 @@ fun LicensesScreen(onDone: () -> Unit) {
     val attributionEntry = remember(notices) {
         NoticeEntry("attributions", "Complete attribution notices", notices.getString("attributions"))
     }
-    var selectedEntryId by rememberSaveable { mutableStateOf<String?>(null) }
-    val selectedEntry = (dependencies + attributionEntry + licenseEntries).firstOrNull { it.id == selectedEntryId }
+    // The entries opened from the index, so Back from the attribution notices returns to the library.
+    var openedIds by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val selectedEntry = (dependencies + attributionEntry + licenseEntries).firstOrNull { it.id == openedIds.lastOrNull() }
     val indexScroll = rememberScrollState()
-    val onBack: () -> Unit = { if (selectedEntry != null) selectedEntryId = null else onDone() }
+    val onBack: () -> Unit = { if (openedIds.isNotEmpty()) openedIds = openedIds.dropLast(1) else onDone() }
 
     BackHandler(onBack = onBack)
     SnapScaffold(title = "Open-source licences", onBack = onBack) { padding ->
@@ -97,18 +98,18 @@ fun LicensesScreen(onDone: () -> Unit) {
                 SettingsCard {
                     dependencies.forEachIndexed { index, entry ->
                         if (index > 0) HorizontalDivider()
-                        NoticeRow(entry) { selectedEntryId = entry.id }
+                        NoticeRow(entry) { openedIds = listOf(entry.id) }
                     }
                 }
                 SettingsCard {
-                    NoticeRow(attributionEntry) { selectedEntryId = attributionEntry.id }
+                    NoticeRow(attributionEntry) { openedIds = listOf(attributionEntry.id) }
                 }
                 Text("Licence texts", style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.semantics { heading() })
                 SettingsCard {
                     licenseEntries.forEachIndexed { index, entry ->
                         if (index > 0) HorizontalDivider()
-                        NoticeRow(entry) { selectedEntryId = entry.id }
+                        NoticeRow(entry) { openedIds = listOf(entry.id) }
                     }
                 }
             }
@@ -130,7 +131,7 @@ fun LicensesScreen(onDone: () -> Unit) {
                             context.openSafely(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                         }
                         CardTextButton("Read complete attribution notices") {
-                            selectedEntryId = attributionEntry.id
+                            openedIds = openedIds + attributionEntry.id
                         }
                     }
                     selectedEntry.license?.let {

@@ -25,11 +25,13 @@ enum class LogSource { LOCAL, SHIZUKU }
  */
 class LogReader(
     private val context: Context,
-    private val onLine: (timestamp: String, uid: String, tid: String, tag: String, message: String) -> Unit,
+    private val onLine: (generation: Int, timestamp: String, uid: String, tid: String, tag: String, message: String) -> Unit,
     private val onAccess: (LogAccess) -> Unit,
     private val onSource: (LogSource) -> Unit,
     private val dispatchAccess: (() -> Unit) -> Unit = { it() },
-    private val shouldParse: () -> Boolean = { true },
+    private val generation: () -> Int = { 0 },
+    /** Asked for each raw line once access is full; false skips the line before it is parsed. */
+    private val shouldParse: (line: String) -> Boolean = { true },
     private val onStart: () -> Unit = {},
 ) {
     @Volatile private var session: Session? = null
@@ -84,7 +86,6 @@ class LogReader(
             // After the source, because what the user is told to do while waiting depends on it.
             report(LogAccess.WAITING)
             val myPid = android.os.Process.myPid()
-            var ownProbes = 0
             var result = LogAccess.OFF
             try {
                 val input = if (source == LogSource.SHIZUKU) {
@@ -101,29 +102,20 @@ class LogReader(
                 }
                 startProbe()
                 input.bufferedReader().use { reader ->
-                    while (active) {
-                        val line = reader.readLine() ?: break
-                        if (full && !shouldParse()) continue
-                        val match = LINE.matchEntire(line) ?: continue
-                        val timestamp = match.groupValues[1]
-                        val uid = match.groupValues[2]
-                        val pid = match.groupValues[3].toIntOrNull() ?: continue
-                        val tid = match.groupValues[4]
-                        val tag = match.groupValues[5]
-                        val message = match.groupValues[6]
-                        if (pid != myPid) {
-                            if (!full) {
-                                full = true
-                                report(LogAccess.FULL)
-                            }
-                            synchronized(this@LogReader) {
-                                if (active) onLine(timestamp, uid, tid, tag, message)
-                            }
-                        } else if (source == LogSource.LOCAL && !full && tag == TAG && message == PROBE && ++ownProbes >= 2) {
-                            // Our own probes arrive but nothing from other apps: access was declined.
-                            result = LogAccess.LIMITED
-                            break
-                        }
+                    result = readLogSession(
+                        nextLine = { if (active) reader.readLine() else null },
+                        ownPid = myPid,
+                        canBeDeclined = source == LogSource.LOCAL,
+                        shouldParse = shouldParse,
+                        onFull = {
+                            full = true
+                            report(LogAccess.FULL)
+                        },
+                    ) { line ->
+                        // Read the generation before checking active. A line from a session stopped after
+                        // this check then carries the old generation, and the receiver drops it.
+                        val current = generation()
+                        if (active) onLine(current, line.timestamp, line.uid, line.tid, line.tag, line.message)
                     }
                 }
             } catch (_: Exception) {
@@ -148,12 +140,55 @@ class LogReader(
             }
         }
     }
+}
 
-    private companion object {
-        const val TAG = "SnapKeyMap"
-        const val PROBE = "log access probe"
+private const val TAG = "SnapKeyMap"
+private const val PROBE = "log access probe"
 
-        // threadtime,uid format: "10-18 04:27:44.123  1000  1234  5678 D Tag     : message"
-        val LINE = Regex("""^(\d\d-\d\d\s+[\d:.]+)\s+(\S+)\s+(\d+)\s+(\d+)\s+[VDIWEFA]\s+(.*?)\s*: (.*)$""")
+/**
+ * Passes on what other processes log until the lines end. Returns the access the session ended with.
+ *
+ * `logcat -T 1` first prints the newest line from before the session. That line can be an old Snap Key press, so it
+ * only proves access. Its place marks it as old, not its timestamp, because the phone's clock can change.
+ */
+internal fun readLogSession(
+    nextLine: () -> String?,
+    ownPid: Int,
+    canBeDeclined: Boolean,
+    shouldParse: (line: String) -> Boolean,
+    onFull: () -> Unit,
+    onLine: (LogLine) -> Unit,
+): LogAccess {
+    var full = false
+    var ownProbes = 0
+    var beforeSession = true
+    while (true) {
+        val line = nextLine() ?: return LogAccess.OFF
+        if (full && !shouldParse(line)) continue
+        val parsed = parseLogLine(line) ?: continue
+        val old = beforeSession
+        beforeSession = false
+        if (parsed.pid != ownPid) {
+            if (!full) {
+                full = true
+                onFull()
+            }
+            if (!old) onLine(parsed)
+        } else if (canBeDeclined && !full && parsed.tag == TAG && parsed.message == PROBE && ++ownProbes >= 2) {
+            // Our own probes arrive but nothing from other apps: access was declined.
+            return LogAccess.LIMITED
+        }
     }
+}
+
+internal class LogLine(
+    val timestamp: String, val uid: String, val pid: Int, val tid: String, val tag: String, val message: String,
+)
+
+// threadtime,uid format: "10-18 04:27:44.123  1000  1234  5678 D Tag     : message"
+private val LINE = Regex("""^(\d\d-\d\d\s+[\d:.]+)\s+(\S+)\s+(\d+)\s+(\d+)\s+[VDIWEFA]\s+(.*?)\s*: (.*)$""")
+
+internal fun parseLogLine(line: String): LogLine? {
+    val (timestamp, uid, pid, tid, tag, message) = LINE.matchEntire(line)?.destructured ?: return null
+    return LogLine(timestamp, uid, pid.toIntOrNull() ?: return null, tid, tag, message)
 }

@@ -78,6 +78,7 @@ object SnapEngine {
     private val oplusEdges = OplusKeyEdges(
         onDown = { markKeySeen(); logGestures.down() },
         onUp = { markKeySeen(); logGestures.up() },
+        onReleaseLost = { logGestures.reset() },
     )
     private val teachingLogEdges = TeachingLogEdges()
 
@@ -166,7 +167,11 @@ object SnapEngine {
                 sourceState.value = it
             },
             dispatchAccess = { task -> main.post { task() }; Unit },
-            shouldParse = { !preciseState.value || delivery.stamp.handle != null },
+            generation = { logGeneration },
+            shouldParse = { line ->
+                delivery.stamp.handle != null ||
+                    (!preciseState.value && mayCarryKeyLog(store.config.value.logSignature, line))
+            },
             onStart = {
                 logGeneration++
                 teachingLogEdges.reset()
@@ -201,7 +206,7 @@ object SnapEngine {
     private fun gestureDetector(source: DetectionSource) = GestureDetector(
         schedule = { task, delay -> main.postDelayed(task, delay); Unit },
         cancel = { task -> main.removeCallbacks(task) },
-        holdMs = { store.config.value.holdMs },
+        holdMs = { store.config.value.let { if (source == DetectionSource.SYSTEM_LOG) it.logHoldMs else it.holdMs } },
         doublePressWindowMs = { store.config.value.doublePressWindowMs },
         onGesture = { onGesture(it, source) },
     )
@@ -439,13 +444,12 @@ object SnapEngine {
         if (paused) Notifications.showPaused(app)
     }
 
-    // Called on the logcat thread for every line from another process.
-    private fun onLogLine(timestamp: String, uid: String, tid: String, tag: String, message: String) {
+    // Called on the logcat thread for every parsed line from another process.
+    private fun onLogLine(generation: Int, timestamp: String, uid: String, tid: String, tag: String, message: String) {
         val stamp = delivery.stamp
         val time = now()
         if (preciseState.value && stamp.handle == null) return
-        val generation = logGeneration
-        val sample = loggedKeys.sample(generation, stamp.epoch, uid, tid, tag, message)
+        val sample = loggedKeys.sample(generation, stamp.epoch, uid, tid, tag, message, timestamp)
         val explicitEdges = isKnownOplusKeyLine(uid, tag, message)
         if (stamp.handle == null && !KeyMatching.matches(store.config.value.keyBinding(), sample)) return
         main.post {
@@ -461,19 +465,19 @@ object SnapEngine {
                 val config = store.config.value
                 if (!config.enabled || preciseState.value || !config.needsLogAccess) return@deliver
                 if (KeyMatching.matches(config.keyBinding(), sample)) {
-                    onLogKeyLine(timestamp, explicitEdges)
+                    onLogKeyLine(timestamp, explicitEdges, sample.down)
                 }
             }
         }
     }
 
     /** Known Oppo logs report edges; other learned logs retain the silence-based fallback. */
-    private fun onLogKeyLine(timestamp: String, explicitEdges: Boolean) {
+    private fun onLogKeyLine(timestamp: String, explicitEdges: Boolean, down: Boolean?) {
         val config = store.config.value
         logGestures.listenFor(config, pressContext(), canDetectHold = explicitEdges || config.holdRepeats)
         if (explicitEdges) {
             inputPressed = false
-            oplusEdges.accept(timestamp)
+            oplusEdges.accept(timestamp, down)
             return
         }
         if (now() < logResumeAfterMs) {

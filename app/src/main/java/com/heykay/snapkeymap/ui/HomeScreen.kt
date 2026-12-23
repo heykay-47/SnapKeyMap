@@ -104,13 +104,17 @@ import com.heykay.snapkeymap.Config
 import com.heykay.snapkeymap.SettingsBackup
 import com.heykay.snapkeymap.LogAccess
 import com.heykay.snapkeymap.LogSource
+import com.heykay.snapkeymap.MAX_HOLD_MS
 import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.SnapAccessibilityService
 import com.heykay.snapkeymap.SnapAction
 import com.heykay.snapkeymap.SnapEngine
+import com.heykay.snapkeymap.TIMING_STEP_MS
 import com.heykay.snapkeymap.buildReport
 import com.heykay.snapkeymap.bugReportUrl
 import com.heykay.snapkeymap.gatherReportInfo
+import com.heykay.snapkeymap.minShownHoldMs
+import com.heykay.snapkeymap.shownHoldMs
 import com.heykay.snapkeymap.actionSummary
 import com.heykay.snapkeymap.withUnlockedOnly
 import java.time.LocalDate
@@ -122,6 +126,7 @@ import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
 
 private const val SHIZUKU_LOG_REQUEST = 2
+private const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
 
 private data class HomeChecks(
     val hasLogPermission: Boolean,
@@ -342,7 +347,7 @@ fun HomeScreen(
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         headlineContent = { Text("Timing") },
                         leadingContent = { Icon(Icons.Rounded.AvTimer, contentDescription = null) },
-                        supportingContent = { Text("Double ${config.doublePressWindowMs} ms · Hold ${config.holdMs} ms", maxLines = 1) },
+                        supportingContent = { Text("Double ${config.doublePressWindowMs} ms · Hold ${config.shownHoldMs} ms", maxLines = 1) },
                         trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null) },
                     )
                     HorizontalDivider()
@@ -589,9 +594,9 @@ private fun TimingDialog(config: Config, onDismiss: () -> Unit) {
         TimingSlider(
             title = "Press and hold",
             description = "Hold time in milliseconds",
-            savedMs = config.holdMs,
-            valueRange = 300f..1200f,
-            steps = 35,
+            savedMs = config.shownHoldMs,
+            valueRange = config.minShownHoldMs.toFloat()..MAX_HOLD_MS.toFloat(),
+            steps = ((MAX_HOLD_MS - config.minShownHoldMs) / TIMING_STEP_MS - 1).toInt(),
             onSave = { ms -> SnapEngine.store.update { it.copy(holdMs = ms) } },
         )
         Text("How long to keep the key down for a hold.", style = MaterialTheme.typography.bodySmall)
@@ -774,13 +779,37 @@ private fun StatusCard(
                 } else if (enabled && !listening && access != LogAccess.WAITING) {
                     Button(onClick = { SnapEngine.connect() }) { Text("Connect") }
                 }
-                if (warning == null && enabled && canAskShizuku) {
+                if (warning == null && enabled && canAskShizuku && config.needsLogAccess) {
+                    var shizukuNote by rememberSaveable { mutableStateOf<String?>(null) }
+                    DisposableEffect(Unit) {
+                        val listener = Shizuku.OnRequestPermissionResultListener { requestCode, result ->
+                            if (requestCode == SHIZUKU_LOG_REQUEST && result != PackageManager.PERMISSION_GRANTED) {
+                                shizukuNote = "Shizuku permission denied. Tap Use Shizuku again to allow SnapKey Map."
+                            }
+                        }
+                        Shizuku.addRequestPermissionResultListener(listener)
+                        onDispose { Shizuku.removeRequestPermissionResultListener(listener) }
+                    }
                     Text(
-                        "Shizuku is running. Allow SnapKey Map in Shizuku and you won't be asked for log access after restarts.",
+                        shizukuNote ?: "Shizuku is running. Allow SnapKey Map in Shizuku and you won't be asked " +
+                            "for log access after restarts.",
                         style = MaterialTheme.typography.bodySmall,
                         color = cardScheme.onSurfaceVariant,
                     )
-                    OutlinedButton(onClick = { runCatching { Shizuku.requestPermission(SHIZUKU_LOG_REQUEST) } }) {
+                    OutlinedButton(onClick = {
+                        shizukuNote = try {
+                            if (Shizuku.shouldShowRequestPermissionRationale()) {
+                                context.packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE)
+                                    ?.let { context.openSafely(it) }
+                                "Shizuku won't ask again. Allow SnapKey Map in Shizuku's authorized apps."
+                            } else {
+                                Shizuku.requestPermission(SHIZUKU_LOG_REQUEST)
+                                null
+                            }
+                        } catch (_: Exception) {
+                            "Shizuku isn't available. Start Shizuku again and retry."
+                        }
+                    }) {
                         Text("Use Shizuku")
                     }
                 }

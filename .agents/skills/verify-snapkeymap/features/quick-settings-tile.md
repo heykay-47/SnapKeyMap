@@ -1,11 +1,12 @@
 # Quick Settings tile
 
-The Snap Key tile flips the same master switch as Home. It displays On, Off or Set up in app. Long-press opens SnapKey Map.
+The Snap Key tile flips the same master switch as Home. It displays On, Off, Set up in app or Service off. Long-press opens SnapKey Map.
 
 ## Sub-features
 
 - `tile-toggle`: On is active and Off is inactive. Home's master switch follows each change.
-- `tile-setup`: Set up in app means the key is not taught or required log permission is missing. Tapping opens the app.
+- `tile-setup`: Set up in app means there is no Learned key or required Log access is missing. The tile is inactive and tapping opens the app.
+- `tile-service-off`: Service off means the Learned key is a key event and the SnapKey Map service is off. The tile is inactive, never On, and tapping opens the app.
 - `tile-open`: long-press opens the app. A locked-phone tap requires the user to unlock first.
 
 ## How to get to it (user POV)
