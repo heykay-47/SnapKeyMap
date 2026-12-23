@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ShownThemeColorsTest {
-    private val presets = listOf(ThemeColors.BLUE, ThemeColors.GREEN, ThemeColors.AMBER, ThemeColors.MONO)
+    private val presets = ThemeColors.entries - ThemeColors.WALLPAPER
 
     @Test
     fun wallpaperFallsBackToBlueBelowAndroid12() {

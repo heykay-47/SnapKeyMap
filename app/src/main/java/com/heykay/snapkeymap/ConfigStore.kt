@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.update
 import org.json.JSONArray
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
-enum class ThemeColors { WALLPAPER, BLUE, GREEN, AMBER, MONO }
+enum class ThemeColors { WALLPAPER, BLUE, GREEN, AMBER, MONO, PURPLE, ROSE, RED, TEAL }
 enum class GrantMethod { SHIZUKU, ADB }
 enum class SetupPage { METHOD, LOG_ACCESS, ACCESSIBILITY, BATTERY, NOTIFICATIONS, TEACH, ACTIONS }
 
