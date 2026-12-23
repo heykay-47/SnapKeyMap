@@ -59,6 +59,7 @@ import androidx.compose.material.icons.rounded.FlashlightOn
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.ImageSearch
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Looks3
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Nfc
@@ -152,7 +153,8 @@ fun SnapScaffold(
 
 fun gestureIcon(gesture: Gesture): ImageVector = when (gesture) {
     Gesture.SINGLE -> Icons.Rounded.TouchApp
-    Gesture.DOUBLE, Gesture.TRIPLE -> Icons.Rounded.Repeat
+    Gesture.DOUBLE -> Icons.Rounded.Repeat
+    Gesture.TRIPLE -> Icons.Rounded.Looks3
     Gesture.LONG -> Icons.Rounded.Timer
     Gesture.TAP_HOLD -> Icons.Rounded.Timer
 }

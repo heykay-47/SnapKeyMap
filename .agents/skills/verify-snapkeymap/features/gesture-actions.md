@@ -1,6 +1,6 @@
 # Gesture actions
 
-For each gesture (`Press`, `Double press`, `Press & hold`, `Tap, then hold`) the user picks an action from a searchable list. When the Snap Key is pressed that way, the action runs.
+For each gesture (`Press`, `Double press`, `Triple press`, `Press & hold`, `Tap, then hold`) the user picks an action from a searchable list. When the Snap Key is pressed that way, the action runs.
 
 ## Sub-features
 
@@ -16,7 +16,7 @@ For each gesture (`Press`, `Double press`, `Press & hold`, `Tap, then hold`) the
 
 ## How to get to it (user POV)
 
-- Home → a gesture row (`Press`, `Double press`, `Press & hold`, `Tap, then hold`). The picker's title is the gesture's name.
+- Home → a gesture row (`Press`, `Double press`, `Triple press`, `Press & hold`, `Tap, then hold`). The picker's title is the gesture's name.
 - During setup, the last page offers the same picker.
 
 ## Driving it with sk
@@ -40,8 +40,10 @@ Preconditions:
 - `Open or leave` ignores a press for up to 1.5 s while the app is still opening or closing. `uiautomator` suspends the service, so after `sk ui` switch to another app and back before you test leaving. Otherwise the press may open the app again.
 - Actions marked as needing the service (`Take a screenshot`, `Lock the screen`, `Go back`, …) do nothing while `accessibility service: off`.
 - With `Double press` or `Tap, then hold` set, a single press waits for the double-press window before it runs. Wait about 1 s before `sk state after-press`.
+- With `Triple press` set, `Double press` waits for the same window after its release, and two presses with no `Double press` action only change `Last:` to `double press`. Three presses run `Triple press` on the third press.
+- `Triple press` shows `Your phone doesn't report when you let go of the key…` and can't be tapped when the taught log line doesn't report releases.
 - `Press & hold` and `Tap, then hold` show `Your phone doesn't report holding the key…` and can't be tapped when the taught key can't detect holds.
 - Choosing `Do Not Disturb on / off`, or `Ringer mode` with Silent and no Shizuku, opens an `Allow Do Not Disturb access?` dialog instead of returning Home. Its buttons are `Not now` (`Done` once access is granted) and one confirm: `Allow with Shizuku` when Shizuku is available and hasn't failed, otherwise `Open settings`. It returns Home by itself once access is granted.
 - Running `Do Not Disturb on / off` (or Silent without Shizuku) while unlocked and without DND access opens one `Allow Do Not Disturb access?` dialog over the current app, with a `Don't ask again` checkbox and two buttons, `Not now` and one confirm: `Allow with Shizuku` when Shizuku is available and hasn't failed, otherwise `Open settings`. The checkbox is saved as soon as it is ticked, so it also holds after `Open settings`. Granting the access clears it. It closes by itself once access is granted. An action that needs the SnapKey Map service while it's off opens `Turn on the SnapKey Map service?` with the same checkbox, `Not now` and `Open settings`. While locked, the action shows a toast instead. Granting access changes phone settings, so ask the user before you tap a grant button.
 - Injected key events (`input keyevent`) skip precise `getevent` detection and arrive about 2 ms apart, inside the 3 ms dedupe window. They are not proof of a real press. Use the real key.
-- Oppo's own Snap Key action must be `None` (Settings › Snap Key), or Oppo's action runs as well and muddies the side-effect proof.
+- Oppo's own Snap Key action must be `None` (the phone's Settings › Snap Key), or Oppo's action runs as well and muddies the side-effect proof.

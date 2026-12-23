@@ -92,7 +92,19 @@ class BugReportTest {
         }
         assertEquals(20, report.lines().count { it.contains("[SYSTEM_LOG]") })
         assertFalse(report.contains("time-4 [SYSTEM_LOG]"))
-        assertFalse(report.contains("Triple press"))
+        assertTrue(report.contains("Triple press: Do nothing"))
+    }
+
+    @Test
+    fun urlKeepsTheLastDetectionWhenEveryGestureHasALongAction() {
+        val config = Config().withActions(
+            Gesture.entries.associateWith { SnapAction.Device(DeviceAction.INTERNET_PANEL) } +
+                (Gesture.SINGLE to SnapAction.Ringer(RingerMode.entries.toList())),
+        )
+        val last = SnapEngine.Detected(Gesture.TAP_HOLD, 123L, DetectionSource.PRECISE_INPUT)
+
+        assertTrue(queryFields(bugReportUrl(info, config, last, timeFormat)).getValue("actions")
+            .endsWith("Last: Tap, then hold at time-123 [PRECISE_INPUT]"))
     }
 
     @Test

@@ -56,6 +56,7 @@ class SettingsBackupTest {
         setupComplete = true,
         introSeen = true,
         playFeeAskSeen = true,
+        oppoActionMarkedDone = true,
         whatsNewSeenVersionCode = 10300,
         grantMethod = GrantMethod.SHIZUKU,
         setupSkipped = setOf(SetupPage.BATTERY, SetupPage.NOTIFICATIONS),
@@ -98,6 +99,7 @@ class SettingsBackupTest {
                     unlockHintShown = destination.unlockHintShown,
                     dontAskAccess = destination.dontAskAccess,
                     playFeeAskSeen = destination.playFeeAskSeen,
+                    oppoActionMarkedDone = destination.oppoActionMarkedDone,
                     whatsNewSeenVersionCode = destination.whatsNewSeenVersionCode,
                 ), backup.applyTo(destination))
             }
@@ -116,6 +118,7 @@ class SettingsBackupTest {
             unlockHintShown = defaults.unlockHintShown,
             dontAskAccess = defaults.dontAskAccess,
             playFeeAskSeen = defaults.playFeeAskSeen,
+            oppoActionMarkedDone = defaults.oppoActionMarkedDone,
             whatsNewSeenVersionCode = defaults.whatsNewSeenVersionCode,
         ))
     }
@@ -265,7 +268,7 @@ class SettingsBackupTest {
         val json = json()
         assertTrue(json.activeActions().get("SINGLE") is JSONObject)
         assertTrue(json.get("ringerPresets") is JSONArray)
-        listOf("enabled", "setupComplete", "introSeen", "grantMethod", "setupSkipped", "unlockHintShown", "playFeeAskSeen", "whatsNewSeenVersionCode", "dontAskAccess").forEach {
+        listOf("enabled", "setupComplete", "introSeen", "grantMethod", "setupSkipped", "unlockHintShown", "playFeeAskSeen", "oppoActionMarkedDone", "whatsNewSeenVersionCode", "dontAskAccess").forEach {
             assertFalse("Backup must not contain $it", json.has(it))
             assertFalse("Key must not contain $it", json.getJSONObject("key").has(it))
         }
@@ -356,6 +359,7 @@ class SettingsBackupTest {
             listOf(
                 "Press" to "Open Example app (com.example.app)",
                 "Double press" to "Call Example contact (+123456789)",
+                "Triple press" to "Do nothing",
                 "Press & hold" to "Route home (com.example.maps/.RouteActivity)",
                 "Tap, then hold" to "Open sms:+123456789",
             ),
@@ -369,6 +373,7 @@ class SettingsBackupTest {
             listOf(
                 "Press" to "Task (com.example.tasker)",
                 "Double press" to "Example (intent:#Intent;action=example;end)",
+                "Triple press" to "Do nothing",
                 "Press & hold" to "Do nothing",
                 "Tap, then hold" to "Do nothing",
             ),
@@ -385,7 +390,7 @@ class SettingsBackupTest {
                 "Press in com.example.camera" to "Take a screenshot",
                 "Triple press in the Night Profile" to "Do Not Disturb on / off",
             ),
-            parsed(backupToJson(source)).actionSummary(EnglishTexts).drop(Gesture.DETECTED.size),
+            parsed(backupToJson(source)).actionSummary(EnglishTexts).drop(Gesture.entries.size),
         )
         val triple = source.withAction(Gesture.TRIPLE, SnapAction.OpenLink("https://example.com/3"))
         assertTrue(("Triple press" to "Open https://example.com/3") in parsed(backupToJson(triple)).actionSummary(EnglishTexts))
@@ -515,10 +520,9 @@ class SettingsBackupTest {
         assertEquals(DEFAULT_RINGER_VIBRATIONS, restored.ringerVibrations)
         assertEquals(500L, restored.doublePressWindowMs)
         assertEquals(LearnedKey(317, 759), restored.keyEvent)
-        assertEquals(
-            listOf("Press", "Double press", "Press & hold", "Tap, then hold"),
-            parsed(FORMAT_1).actionSummary(EnglishTexts).map { it.first },
-        )
+        val summary = parsed(FORMAT_1).actionSummary(EnglishTexts)
+        assertEquals(Gesture.entries.map { it.englishName }, summary.map { it.first })
+        assertTrue(("Triple press" to "Do nothing") in summary)
     }
 
     @Test

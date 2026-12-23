@@ -93,17 +93,21 @@ class PressResolutionTest {
         listOf(0, 59, 60, 1439).forEach { assertTrue("$it", wholeDay.includes(it)) }
     }
 
-    /** Plays two quick presses, 100 ms apart, and returns each reported Gesture with its time. */
-    private fun doublePress(config: Config, context: PressContext): List<Pair<Gesture, Long>> {
+    private fun doublePress(config: Config, context: PressContext) = quickPresses(2, config, context)
+
+    /** Plays [count] quick presses, 100 ms apart, and returns each reported Gesture with its time. */
+    private fun quickPresses(
+        count: Int, config: Config, context: PressContext, canDetectTriple: Boolean = true,
+    ): List<Pair<Gesture, Long>> {
         val clock = Clock()
         val reported = mutableListOf<Pair<Gesture, Long>>()
         val detector = GestureDetector(clock::schedule, clock::cancel, { 650L }, { reported += it to clock.now })
-        listOf(0L, 100L).forEach { start ->
+        List(count) { it * 100L }.forEach { start ->
             clock.advanceTo(start)
-            detector.listenFor(config, context)
+            detector.listenFor(config, context, canDetectTriple = canDetectTriple)
             detector.down()
             clock.advanceTo(start + 50)
-            detector.listenFor(config, context)
+            detector.listenFor(config, context, canDetectTriple = canDetectTriple)
             detector.up()
         }
         clock.advanceTo(5000)
@@ -170,8 +174,32 @@ class PressResolutionTest {
     }
 
     @Test
-    fun aTriplePressActionDoesNotChangeTiming() {
-        assertEquals(twoPresses, doublePress(Config().withActions(only(Gesture.TRIPLE, "triple")), inUse))
+    fun aTriplePressSetForOnePlaceDelaysTheOthersOnlyThere() {
+        val pressAndDouble = Config().withActions(only(Gesture.SINGLE, "press") + only(Gesture.DOUBLE, "double"))
+        val triple = only(Gesture.TRIPLE, "triple")
+        mapOf(
+            pressAndDouble.withAction(Gesture.TRIPLE, link("triple")) to inUse,
+            pressAndDouble.copy(appRules = mapOf(camera to AppRule.Use(triple))) to inUse.copy(foregroundApp = camera),
+            pressAndDouble.copy(lockScreenActions = triple) to inUse.copy(locked = true),
+            pressAndDouble.copy(screenOffActions = triple) to inUse.copy(screenOn = false),
+        ).forEach { (config, there) ->
+            assertEquals("$there", listOf(Gesture.TRIPLE to 200L), quickPresses(3, config, there))
+            assertEquals("$there", listOf(Gesture.DOUBLE to 500L), doublePress(config, there))
+            if (there != inUse) assertEquals("Not $there", oneDoublePress, doublePress(config, inUse))
+        }
+    }
+
+    @Test
+    fun aTriplePressThatDoesNothingInOnePlaceIsNotADoublePressThere() {
+        val config = Config().withActions(only(Gesture.DOUBLE, "double") + only(Gesture.TRIPLE, "triple"))
+            .withUnlockedOnly(Gesture.TRIPLE, true)
+        assertEquals(listOf(Gesture.TRIPLE to 200L), quickPresses(3, config, inUse.copy(locked = true)))
+    }
+
+    @Test
+    fun aTriplePressIsIgnoredWhenTheLogDoesNotReportReleases() {
+        val config = Config().withActions(only(Gesture.DOUBLE, "double") + only(Gesture.TRIPLE, "triple"))
+        assertEquals(oneDoublePress, quickPresses(2, config, inUse, canDetectTriple = false))
     }
 
     @Test

@@ -19,7 +19,7 @@ All commands run from the repo root. The helper is `.agents/skills/verify-snapke
 - **Restore what you change.** Record settings with `sk ui` and `sk shot`, then restore them before `sk finish`. Ask before dismissing a one-time hint or replacing the clipboard; these changes cannot be restored by toggling a setting back.
 - **Take over only with consent.** If another app is in front or focus is unknown, stop. After the user's approval, `sk launch --take-over` permits the launch. Use `--all` for system windows only when that window is part of the agreed journey. Screenshots and logcat can include private data; capture only what the journey needs.
 - **Run harmless actions only.** Prefer Flashlight and restore its starting state. Never Try Lock the screen, Power menu, Call a contact or Open a link during this pass.
-- **The user switches the app off between tests.** Read the switch on the status card ("Turned off" or "Ready") before you conclude anything about detection.
+- **The user switches the app off between tests.** Read the `Use SnapKey Map` bar at the top of Home before you conclude anything about detection.
 - **A person has to press the Snap Key.** `sendevent` is denied, and injected key events skip precise (`getevent`) detection. When a journey needs real presses, ask the user to press, and say exactly which gesture and how many times.
 - **Public replies need approval.** Never post device results to an issue or PR without showing the user the exact wording first.
 
@@ -72,9 +72,11 @@ The UI is Jetpack Compose with no test tags, so the handles are visible text and
 Stable handles in the app (see `features/` for each journey):
 
 - Home toolbar: `Settings` (the gear) and `More options` (⋮), both content descriptions. `More options` opens a menu with `Help & feedback`.
-- Status card: title `Ready`, `Turned off`, `Paused` or `Needs attention`, followed by the body text. The switch next to the title is the master toggle, labelled `Use SnapKey Map`. Also `Details`/`Hide details`, `Fix` and `Connect`.
-- Gesture rows: `Press`, `Double press`, `Press & hold`, `Tap, then hold`, each followed by its current action's label. Each row has a lock toggle labelled `Only when unlocked`, marked `checked` when on.
-- Try buttons: `Try Press`, `Try Double press`, `Try Press & hold`, `Try Tap, then hold`, when the gesture is available and has an action.
+- Main switch bar at the top of Home: `Use SnapKey Map`. `sk ui` lists the bar itself, marked `checked` when on, and its text. `sk tap "Use SnapKey Map"` taps the bar.
+- Status card: title `Ready`, `Turned off`, `Paused`, `Waiting for Shizuku` or `Needs attention`, followed by the body text. Also `Details`/`Hide details`, `Fix`, `Open Shizuku` and `Connect`.
+- Checklist in the status card, under `Left to set up`: `Set Oppo's own Snap Key action to None` (`Open phone settings`, `Mark as done`), `Allow SnapKey Map in Shizuku` (`Use Shizuku`), `Allow notifications` (`Open settings`) and `Let it run in the background` (`Allow`, `App info`). Only unfinished items show. With none left, the heading is gone too.
+- Gesture rows: `Press`, `Double press`, `Triple press`, `Press & hold`, `Tap, then hold`, each followed by its current action's label. Each row has a lock toggle labelled `Only when unlocked`, marked `checked` when on.
+- Try buttons: `Try Press`, `Try Double press`, `Try Triple press`, `Try Press & hold`, `Try Tap, then hold`, when the gesture is available and has an action.
 - Settings rows: `Teach the Snap Key again`, `Timing`, `Show confirmations`, `Pause in apps`, `SnapKey Map service`, `Log access`, `Do Not Disturb access`, `Notifications`, `Background operation`, `Theme`, `Back up settings`, `Restore settings`, `About SnapKey Map`.
 - Bug reports: `Copy report` and `Report a bug` in Home's Details, and `Open the bug form` in Help & feedback. See [Bug report](features/bug-report.md) before using the clipboard or browser.
 - Back arrow on every inner screen: `Back`.
