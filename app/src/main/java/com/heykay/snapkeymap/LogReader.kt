@@ -145,7 +145,12 @@ class LogReader(
 private const val TAG = "SnapKeyMap"
 private const val PROBE = "log access probe"
 
-/** Passes on what other processes log until the lines end. Returns the access the session ended with. */
+/**
+ * Passes on what other processes log until the lines end. Returns the access the session ended with.
+ *
+ * `logcat -T 1` first prints the newest line from before the session. That line can be an old Snap Key press, so it
+ * only proves access. Its place marks it as old, not its timestamp, because the phone's clock can change.
+ */
 internal fun readLogSession(
     nextLine: () -> String?,
     ownPid: Int,
@@ -156,16 +161,19 @@ internal fun readLogSession(
 ): LogAccess {
     var full = false
     var ownProbes = 0
+    var beforeSession = true
     while (true) {
         val line = nextLine() ?: return LogAccess.OFF
         if (full && !shouldParse(line)) continue
         val parsed = parseLogLine(line) ?: continue
+        val old = beforeSession
+        beforeSession = false
         if (parsed.pid != ownPid) {
             if (!full) {
                 full = true
                 onFull()
             }
-            onLine(parsed)
+            if (!old) onLine(parsed)
         } else if (canBeDeclined && !full && parsed.tag == TAG && parsed.message == PROBE && ++ownProbes >= 2) {
             // Our own probes arrive but nothing from other apps: access was declined.
             return LogAccess.LIMITED
