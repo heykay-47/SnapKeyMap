@@ -154,9 +154,13 @@
     <string name="more_options">More options</string>
     <string name="gestures_heading">What the Snap Key does</string>
     <string name="gesture_delay_hint">With a double press or tap, then hold set, a single press waits a split second to see if a second press follows.</string>
-    <string name="tips_heading">Tips</string>
+    <string name="use_app">Use SnapKey Map</string>
+
+    <!-- Checklist in Home's status card -->
+    <string name="checklist_heading">Left to set up</string>
     <string name="oppo_action_title">Set Oppo\'s own Snap Key action to None</string>
-    <string name="oppo_action_body">Your phone\'s Settings › Snap Key. Otherwise Oppo\'s action runs as well as yours.</string>
+    <string name="oppo_action_body">Your phone\'s Settings › Snap Key. Otherwise Oppo\'s action runs as well as yours. SnapKey Map can\'t check this, so mark it as done yourself.</string>
+    <string name="mark_as_done">Mark as done</string>
     <string name="open_phone_settings">Open phone settings</string>
     <string name="allow_notifications_title">Allow notifications</string>
     <string name="allow_notifications_body">Only to tell you when detection pauses. Your actions work without them.</string>
@@ -194,7 +198,6 @@
     <string name="age_hours">%1$d h ago</string>
     <string name="age_one_day">1 day ago</string>
     <string name="age_days">%1$d days ago</string>
-    <string name="use_app">Use SnapKey Map</string>
     <string name="details">Details</string>
     <string name="hide_details">Hide details</string>
     <string name="listening_since">Listening since %1$s</string>
@@ -207,10 +210,15 @@
     <string name="fix">Fix</string>
     <string name="connect">Connect</string>
     <string name="use_shizuku">Use Shizuku</string>
-    <string name="shizuku_offer">Shizuku is running. Allow SnapKey Map in Shizuku and you won\'t be asked for log access after restarts.</string>
+    <string name="shizuku_offer_title">Allow SnapKey Map in Shizuku</string>
+    <string name="shizuku_offer">Shizuku is running. If you allow it, you won\'t be asked for log access after restarts.</string>
     <string name="shizuku_denied">Shizuku permission denied. Tap Use Shizuku again to allow SnapKey Map.</string>
     <string name="shizuku_wont_ask">Shizuku won\'t ask again. Allow SnapKey Map in Shizuku\'s authorized apps.</string>
     <string name="shizuku_unavailable">Shizuku isn\'t available. Start Shizuku again and retry.</string>
+
+    <!-- Oppo's own action, in setup and Teaching -->
+    <string name="teach_oppo_action_body">Open your phone\'s Settings › Snap Key and choose None. Then come back here.</string>
+    <string name="setup_teach_body">First open your phone\'s Settings › Snap Key and set Oppo\'s own action to None, so both actions don\'t run. Then teach SnapKey Map: press three times, hold once, and check a different key before saving. It takes about 30 seconds.</string>
 
     <!-- Bug report -->
     <string name="copy_report">Copy report</string>

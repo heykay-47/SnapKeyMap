@@ -31,6 +31,6 @@ Preconditions:
 ## Gotchas
 
 - Restoring replaces the learned key. Do not test with a hand-edited or older file on the daily phone.
-- The backup excludes the master switch, setup state and the one-time unlocked-only hint. Check those separately.
+- The backup excludes the main switch, setup state, the `Mark as done` mark and the one-time unlocked-only hint. Check those separately.
 - A toast may disappear before a dump finishes. File existence and the round-trip equality prove more than a toast alone.
 - A same-day backup may already exist. Use a unique name rather than accepting an overwrite dialog.

@@ -1,17 +1,19 @@
 # Home status
 
-The status card at the top of Home tells the user whether the Snap Key is being detected. It shows `Ready`, `Turned off`, `Paused` or `Needs attention` with a one-line reason, offers a fix or a reconnect, and holds the master switch that turns SnapKey Map off and hands the key back to Oppo.
+The `Use SnapKey Map` bar at the top of Home turns SnapKey Map on and off. Off hands the key back to Oppo. The status card below it tells the user whether the Snap Key is being detected. It shows `Ready`, `Turned off`, `Paused`, `Waiting for Shizuku` or `Needs attention` with a one-line reason, offers a fix or a reconnect, and lists what is left to set up.
 
 ## Sub-features
 
+- `main-switch`: the `Use SnapKey Map` bar. The whole bar is the touch target. It shows the same value as the [Quick Settings tile](./quick-settings-tile.md).
+- `checklist`: `Left to set up` in the card, with one entry for each unfinished item. Notifications and background operation leave when they are allowed. `Mark as done` removes the Oppo item, because the app can't read that setting. The mark has no undo in the app, and a backup doesn't contain it.
 - `status-ready`: `Ready`, with `Press the Snap Key to try it.` or `Last: <gesture> · just now` / `· Ns ago`.
 - `status-attention`: `Needs attention`, with `The SnapKey Map service is off. …` (the rest depends on how the key is detected), `Log access is missing. Grant it again to detect the key.`, or `Teach the Snap Key again so it can be detected.`, plus a `Fix` button.
 - `status-shizuku-waiting`: `Waiting for Shizuku`, with an `Open Shizuku` button, when the app can read the log only through Shizuku and Shizuku has stopped. `Fix` also covers `Allow SnapKey Map in Shizuku to detect the key.`
 - `status-paused`: `Paused`. WAITING says `Tap "Allow" on the pop-up.`, or `Connecting through Shizuku…` when Shizuku reads the logs; declined access says `Log access was declined. Wait a minute, then tap Connect and choose Allow.` Otherwise it says `Tap Connect to start listening for the Snap Key again.` Connect appears only when the switch is on, no warning shows and the app isn't waiting for consent.
-- `status-off`: without a warning, the master switch off shows `Turned off` / `The Snap Key does what Oppo set it to.` Warnings take priority over this title.
+- `status-off`: with the bar off, the title is always `Turned off` / `The Snap Key does what Oppo set it to.` A warning keeps its text and its button below that. The checklist is hidden.
 - `status-details`: `Details` shows `Listening since <time> · <source>` (`Precise input via Shizuku`, `Logs via Shizuku` or `System logs`) and `Last key press <time>` or `No key press yet`.
 - `status-report`: Details also holds `Copy report` and `Report a bug`; follow [Bug report](./bug-report.md) before using them.
-- `status-shizuku-hint`: `Use Shizuku`, when Shizuku runs but hasn't granted SnapKey Map.
+- `status-shizuku-hint`: the checklist item `Allow SnapKey Map in Shizuku` with `Use Shizuku`, when Shizuku runs but hasn't granted SnapKey Map.
 
 ## How to get to it (user POV)
 
@@ -23,11 +25,12 @@ The status card at the top of Home tells the user whether the Snap Key is being 
 Preconditions:
 
 - Baseline from the README.
-- Record the visible switch state from a screenshot before you touch it. A warning title does not tell you whether the switch is on.
+- Record the bar's state from a screenshot before you touch it. A warning title appears only while the bar is on.
 
 - **Read the status.** Run `sk doctor`, `sk launch` and `sk shot status`. Read the real title and body from the screenshot. A dump can show a false accessibility warning even when doctor reports the service on.
 - **Details.** If `sk tap Details` is blocked by the transient warning, ask the user to expand it. Then `sk ui details` names the log source and the last key press. Collapse it after the check.
-- **Master switch.** The switch is labelled `Use SnapKey Map` and is marked `checked` when on. Flip it twice with `sk tap "Use SnapKey Map"` or the [Quick Settings tile](./quick-settings-tile.md). Capture the actual card with `sk shot` after each flip. With System logs, consent may need renewal; do not finish until the starting switch and listening state are restored.
+- **Main switch.** `sk ui` marks the `Use SnapKey Map` bar `checked` when on. It sits above the card, so the transient warning doesn't block it. Flip it twice with `sk tap "Use SnapKey Map"` or the [Quick Settings tile](./quick-settings-tile.md). Capture the actual card with `sk shot` after each flip. With System logs, consent may need renewal; do not finish until the starting switch and listening state are restored.
+- **Checklist.** Read it from `sk shot checklist`. Its buttons sit below the transient warning, so `sk tap` blocks them; ask the user to tap. After the user allows notifications and comes back, the item is gone without another tap. Ask before anyone taps `Mark as done`: it can't be undone.
 - **Fix.** Only with the user's agreement: `sk tap Fix` leaves the app (accessibility settings or another screen). Check where it went with `sk ui --all`, then `sk back`.
 - **Live detection.** Ask the user for one Snap Key press, then run `sk shot pressed`. A working setup shows `Last: press` and a recent age. Check the assigned action's side effect with `sk state`, then undo that effect.
 

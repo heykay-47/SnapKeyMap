@@ -1,10 +1,10 @@
 # Quick Settings tile
 
-The Snap Key tile flips the same master switch as Home. It displays On, Off, Set up in app or Service off. Long-press opens SnapKey Map.
+The Snap Key tile flips the same value as the `Use SnapKey Map` bar on Home. It displays On, Off, Set up in app or Service off. Long-press opens SnapKey Map.
 
 ## Sub-features
 
-- `tile-toggle`: On is active and Off is inactive. Home's master switch follows each change.
+- `tile-toggle`: On is active and Off is inactive. Home's bar follows each change, also while Home is open under the panel.
 - `tile-setup`: Set up in app means there is no Learned key or required Log access is missing. The tile is inactive and tapping opens the app.
 - `tile-service-off`: Service off means the Learned key is a key event and the SnapKey Map service is off. The tile is inactive, never On, and tapping opens the app.
 - `tile-on-service-off`: On, service off means the Learned key uses Log access and the SnapKey Map service is off. The tile stays active and still toggles the mapping.
@@ -19,7 +19,7 @@ The Snap Key tile flips the same master switch as Home. It displays On, Off, Set
 
 Preconditions:
 
-- Baseline from the README. Record the master switch, real card state and tile layout before changing anything.
+- Baseline from the README. Record the bar, the real card state and tile layout before changing anything.
 - The tile must be present. Ask before adding it, and agree whether it stays after the test.
 - On this phone, approved temporary addition works with `adb shell cmd statusbar add-tile com.heykay.snapkeymap/.SnapTileService`. Removal uses `remove-tile` with the same component. Record `settings get secure sysui_qs_tiles` first; compare the list after removal. Never rewrite the whole list. ColorOS doesn't write the added tile into `sysui_qs_tiles`, so also prove removal with a panel dump that has no `Snap Key` node.
 

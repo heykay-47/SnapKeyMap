@@ -36,12 +36,12 @@ Each feature file starts with an H1 title and one paragraph describing what the 
 ## Features
 
 - [About and licences](./about-licences.md): version, links, and the offline licence texts. Read-only, so a safe first run. Proven end to end on 2026-10-28.
-- [Home status](./home-status.md): the status card, the master switch, Details, Fix and Connect.
+- [Home status](./home-status.md): the main switch bar, the status card, its setup checklist, Details, Fix and Connect.
 - [Gesture actions](./gesture-actions.md): choose what each gesture does, and prove the action runs when the key is pressed.
 - [Timing and settings](./timing-and-settings.md): the timing sliders, Show confirmations, Pause in apps, the Access rows, the per-gesture lock, and the theme.
 - [Teach the Snap Key](./teach-key.md): the teach wizard that learns how the key shows up.
 - [Help and setup](./help-and-setup.md): the Help & feedback screen and "Run setup again". Setup changes the user's configuration, so it needs their consent.
 - [Try a gesture](./try-gesture.md): run a harmless assigned action from Home without a key press.
-- [Quick Settings tile](./quick-settings-tile.md): toggle the master switch and restore the original tile layout.
+- [Quick Settings tile](./quick-settings-tile.md): toggle the main switch and restore the original tile layout.
 - [Back up and restore](./backup-restore.md): restore the current backup and compare all saved fields without exposing them.
 - [Bug report](./bug-report.md): clipboard feedback and the prefilled GitHub form, without submitting it.

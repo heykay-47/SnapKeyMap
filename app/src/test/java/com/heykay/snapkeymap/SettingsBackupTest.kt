@@ -56,6 +56,7 @@ class SettingsBackupTest {
         setupComplete = true,
         introSeen = true,
         playFeeAskSeen = true,
+        oppoActionMarkedDone = true,
         whatsNewSeenVersionCode = 10300,
         grantMethod = GrantMethod.SHIZUKU,
         setupSkipped = setOf(SetupPage.BATTERY, SetupPage.NOTIFICATIONS),
@@ -98,6 +99,7 @@ class SettingsBackupTest {
                     unlockHintShown = destination.unlockHintShown,
                     dontAskAccess = destination.dontAskAccess,
                     playFeeAskSeen = destination.playFeeAskSeen,
+                    oppoActionMarkedDone = destination.oppoActionMarkedDone,
                     whatsNewSeenVersionCode = destination.whatsNewSeenVersionCode,
                 ), backup.applyTo(destination))
             }
@@ -116,6 +118,7 @@ class SettingsBackupTest {
             unlockHintShown = defaults.unlockHintShown,
             dontAskAccess = defaults.dontAskAccess,
             playFeeAskSeen = defaults.playFeeAskSeen,
+            oppoActionMarkedDone = defaults.oppoActionMarkedDone,
             whatsNewSeenVersionCode = defaults.whatsNewSeenVersionCode,
         ))
     }
@@ -265,7 +268,7 @@ class SettingsBackupTest {
         val json = json()
         assertTrue(json.activeActions().get("SINGLE") is JSONObject)
         assertTrue(json.get("ringerPresets") is JSONArray)
-        listOf("enabled", "setupComplete", "introSeen", "grantMethod", "setupSkipped", "unlockHintShown", "playFeeAskSeen", "whatsNewSeenVersionCode", "dontAskAccess").forEach {
+        listOf("enabled", "setupComplete", "introSeen", "grantMethod", "setupSkipped", "unlockHintShown", "playFeeAskSeen", "oppoActionMarkedDone", "whatsNewSeenVersionCode", "dontAskAccess").forEach {
             assertFalse("Backup must not contain $it", json.has(it))
             assertFalse("Key must not contain $it", json.getJSONObject("key").has(it))
         }
