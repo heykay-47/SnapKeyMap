@@ -66,6 +66,12 @@ Start Shizuku and allow SnapKey Map in it. Turning Wi-Fi off can stop Shizuku if
 
 Look in **Settings > App rules**. **Press history**, in Help & feedback, also says when an App rule decided.
 
+## The key doesn't do what the home screen shows
+
+The home screen shows the actions of the active Profile. While a schedule applies, another Profile is used instead, and the home screen says which one and until when. The schedule doesn't change which Profile is active. To change it or turn it off, open **Settings > Profiles > Schedule**.
+
+Lock-screen actions and App rules are the same in every Profile and come before it. **Press history**, in Help & feedback, says when an action came from one of them or from the scheduled Profile.
+
 ## A broadcast does nothing
 
 "Broadcast sent" means that Android accepted it, not that an app received it. Check that the action is the same in both apps, including capital letters, and that you chose the app. Without an app, Android usually delivers it only to apps that are already running.

@@ -79,6 +79,8 @@ To make a gesture do something else, or nothing, on the lock screen, tap it and 
 
 **App rules** let the Snap Key do something else in one app, or nothing. Open **Settings > App rules**, tap **Add an app**, then pause the app or choose an action for a gesture. Gestures you don't change do what they normally do.
 
+**Profiles** let you keep several sets of actions and switch between them on the home screen. Open **Settings > Profiles** and tap **Add a Profile**. It starts as a copy of the active one. With **Schedule**, another Profile takes over at the same time every day, such as at night, without changing which one is active. Lock-screen actions, App rules and vibrations are the same in every Profile.
+
 In **Settings** you can also hide confirmation pop-ups. Errors still show.
 
 Tap ▶ next to a gesture to try its action without pressing the key. Turn SnapKey Map on or off with **Use SnapKey Map** at the top of the home screen or with the **Snap Key** Quick Settings tile. You can also long-press the app's icon to turn it on or off or to teach the key again, and drag either shortcut to your home screen. The **SnapKey service** tile turns the accessibility service itself off and on. Back up your settings, including the learned key, to a file and restore them after a reinstall. **Press history** shows what each press did, or why it did nothing. **Details** on the status card can copy a bug report or open a prefilled bug form.

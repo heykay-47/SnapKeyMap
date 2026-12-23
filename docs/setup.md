@@ -35,6 +35,8 @@ The home screen lists anything unfinished under **Left to set up**. SnapKey Map 
 
 Test each gesture and check **Last:** in the Ready card. You can change actions on the home screen at any time. To repeat setup without clearing your mappings, choose **Run setup again** in Help & feedback. To teach the key again later, long-press the app's icon and choose **Teach the Snap Key again**, or use SnapKey Map's Settings.
 
+To keep several sets of actions, open **Settings > Profiles** and tap **Add a Profile**. It starts as a copy of the active one. To use one at the same time every day, open **Schedule** on that page. The schedule doesn't change which Profile is active. Lock-screen actions, App rules and vibrations are the same in every Profile.
+
 ## Log access (Shizuku & ADB)
 
 ColorOS does not pass the Snap Key to apps. SnapKey Map detects it from the system log, so it needs the `READ_LOGS` permission once. If your phone refuses that permission, the app can read the log through Shizuku instead.
