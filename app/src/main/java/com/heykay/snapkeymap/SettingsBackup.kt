@@ -97,6 +97,9 @@ fun parseBackup(text: String): BackupResult = try {
         require(action !is SnapAction.OpenShortcut || !opensOwnPackage(action.intentUri)) {
             "The ${gesture.title} action is a shortcut into SnapKey Map itself, which a backup can't assign."
         }
+        require(action !is SnapAction.OpenLink || !isUnsafeLink(action.url)) {
+            "The ${gesture.title} action opens an unsafe type of link (${action.label.take(60)}), which a backup can't assign."
+        }
         gesture to action
     }
     val presetsJson = json.getJSONArray("ringerPresets")
@@ -171,6 +174,11 @@ private fun shortcutTarget(intentUri: String): String? {
 private fun opensOwnPackage(intentUri: String): Boolean = intentFields(intentUri).any { (key, value) ->
     (key == "component" || key == "package") && value.substringBefore('/') == OWN_PACKAGE
 }
+
+/** Schemes that run a script, open a local file or carry another intent, instead of opening a page or an app. */
+private val UNSAFE_LINK_SCHEMES = setOf("javascript", "data", "file", "intent", "android-app")
+
+private fun isUnsafeLink(url: String): Boolean = url.substringBefore(':').trim().lowercase() in UNSAFE_LINK_SCHEMES
 
 private inline fun <reified T : Enum<T>> backupEnum(name: String, field: String): T =
     enumValues<T>().firstOrNull { it.name == name }

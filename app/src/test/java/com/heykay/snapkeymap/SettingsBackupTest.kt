@@ -253,6 +253,35 @@ class SettingsBackupTest {
     }
 
     @Test
+    fun refusesUnsafeLinkSchemes() {
+        fun withLink(url: String) = json().apply {
+            getJSONObject("actions").put("SINGLE", JSONObject(SnapAction.OpenLink(url).toJson()))
+        }.toString()
+
+        listOf(
+            "javascript:alert(1)",
+            "JavaScript:alert(1)",
+            " javascript:alert(1)",
+            "data:text/html,example",
+            "file:///sdcard/example.html",
+            "intent:#Intent;component=com.example/.Main;end",
+            "android-app://com.example",
+        ).forEach { url ->
+            val result = parseBackup(withLink(url))
+            assertTrue("Expected $url to be refused, got $result", result is BackupResult.Error)
+            assertTrue((result as BackupResult.Error).message.contains("unsafe type of link"))
+        }
+        listOf(
+            "https://example.com/javascript:page",
+            "sms:+123456789",
+            "spotify:track:example",
+            "homeassistant://navigate/lovelace/0",
+        ).forEach { url ->
+            assertEquals(SnapAction.OpenLink(url), parsed(withLink(url)).actions[Gesture.SINGLE])
+        }
+    }
+
+    @Test
     fun summaryShowsWhatEachGestureOpens() {
         val backup = parsed(backupToJson(source.copy(actions = mapOf(
             Gesture.SINGLE to SnapAction.OpenApp("com.example.app", "Example app"),
