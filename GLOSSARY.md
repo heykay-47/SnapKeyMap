@@ -91,5 +91,5 @@ Reading the **Snap Key**'s press and release events directly, through Shizuku.
 _Avoid_: Getevent mode, input mode
 
 **SnapKey Map service**:
-The app's accessibility service. Key detection and screen **Actions** such as Lock the screen run inside it.
+The app's accessibility service. Key detection and screen **Actions** such as Lock the screen run inside it. Its Quick Settings tile is called SnapKey service, because the full name gets cut off there.
 _Avoid_: Accessibility, background service

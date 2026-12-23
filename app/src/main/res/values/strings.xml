@@ -6,6 +6,20 @@
     <string name="snap_tile_off">Off</string>
     <string name="snap_tile_setup">Set up in app</string>
     <string name="snap_tile_service_off">Service off</string>
+    <string name="snap_tile_on_service_off">On, service off</string>
+
+    <!-- SnapKey Map service: its tile and Home's warning -->
+    <string name="service_tile_label">SnapKey service</string>
+    <string name="service_tile_on">On</string>
+    <string name="service_tile_off">Off</string>
+    <string name="service_tile_turning_on">Turning on…</string>
+    <string name="service_tile_turning_off">Turning off…</string>
+    <string name="service_tile_failed">Couldn’t turn on</string>
+    <string name="service_tile_failed_message">Couldn’t turn on the SnapKey Map service. Turn it on in Accessibility settings.</string>
+    <string name="service_off_key_event">The SnapKey Map service is off. Turn it on so the app can detect the Snap Key.</string>
+    <string name="service_off_logs">The SnapKey Map service is off. Until you turn it on, some actions can’t run and the Snap Key may stop working.</string>
+
+    <!-- Shizuku in place of the log permission -->
     <string name="shizuku_waiting_title">Waiting for Shizuku</string>
     <string name="shizuku_waiting_body">Start Shizuku to use your gestures again. On most phones it stops when the phone restarts.</string>
     <string name="shizuku_open">Open Shizuku</string>
@@ -14,6 +28,7 @@
     <string name="log_only_shizuku">SnapKey Map can read the log through Shizuku. On most phones Shizuku stops when the phone restarts. Gestures then stop until you start it again.</string>
     <string name="log_grant_too">Grant the permission too, and the app can also read the log without Shizuku.</string>
     <string name="help_grant_refused">If the grant is still refused, use Shizuku instead. SnapKey Map can read the log through Shizuku without the permission. Gestures work only while Shizuku runs, so start it again after a phone restart.</string>
+
     <string name="about_title">About</string>
     <string name="back">Back</string>
     <string name="author_credit">By Krithik (heykay-47)</string>

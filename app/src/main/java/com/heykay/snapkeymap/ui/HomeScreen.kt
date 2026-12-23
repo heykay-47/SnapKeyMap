@@ -237,7 +237,9 @@ fun HomeScreen(
     val logNeed = if (config.needsLogAccess) checks.logNeed else LogAccessNeed.NONE
     val waitingForShizuku = serviceOn && config.enabled && logNeed == LogAccessNeed.START_SHIZUKU
     val warning = when {
-        !serviceOn -> "Accessibility is off. Turn it on to run your actions."
+        !serviceOn -> stringResource(
+            if (config.needsLogAccess) R.string.service_off_logs else R.string.service_off_key_event,
+        )
         logNeed == LogAccessNeed.GRANT -> "Log access is missing. Grant it again to detect the key."
         logNeed == LogAccessNeed.ALLOW_SHIZUKU -> stringResource(R.string.shizuku_not_allowed)
         waitingForShizuku -> stringResource(R.string.shizuku_waiting_body)
