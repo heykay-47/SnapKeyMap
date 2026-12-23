@@ -18,6 +18,8 @@ The SnapKey Map service checks package and class names in window events to tell 
 
 Your **Profiles**, with their names and schedule, are stored on the phone and are included in backups you make. Bug reports contain only how many Profiles there are, whether a schedule is on and applies, and what kinds of action they use, never their names.
 
+If you add the Profile widget, anyone who sees your home screen can read the name of the Profile in use. Android and your home screen app receive the text to show and read aloud, which can include the next Profile's name.
+
 Send a broadcast sends only the action you typed. If you don't choose an app, any app on your phone that listens for that action can receive it. Your settings and backups contain the action and the app you chose. Bug reports don't.
 
 The Timer action sends only the length you chose to your phone's clock app. It needs the `com.android.alarm.permission.SET_ALARM` permission, which Android grants at install. The app can't read your alarms or timers. The stopwatch saves its start time and Android's boot count on the phone until you stop it. Backups don't include them.

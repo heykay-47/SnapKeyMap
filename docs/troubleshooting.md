@@ -76,7 +76,7 @@ Lock-screen actions and App rules are the same in every Profile and come before 
 
 While a schedule applies, tapping the widget opens SnapKey Map instead of switching, because the schedule decides which Profile is used.
 
-If Android closed SnapKey Map in the background, the widget can change about 10 minutes after a schedule starts or ends, or later. Only the widget is late: a press uses the right Profile. If you force-stopped the app, open it once to bring the widget back.
+If Android closed SnapKey Map in the background, the widget can change about 10 minutes after a schedule starts or ends, or later. Only the widget is late: a press uses the right Profile. Open the app to update the widget. After a force stop, Android 15 and later disable the widget until you open the app.
 
 ## A broadcast does nothing
 
