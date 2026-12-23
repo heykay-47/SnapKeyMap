@@ -2,40 +2,75 @@ package com.heykay.snapkeymap
 
 import android.service.quicksettings.Tile
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TileStateTest {
+    private val logKey = Config(logSignature = KeySignature("tag", "message", "1000"))
+    private val keyEventKey = Config(keyEvent = LearnedKey(100, 0))
+
     @Test
-    fun untaughtKeyIsUnavailableRegardlessOfPermissionOrEnabled() {
+    fun untaughtKeyIsSetUpRegardlessOfPermissionServiceOrEnabled() {
         for (config in listOf(Config(), Config(logSignature = KeySignature("tag", "message")))) {
             for (permission in listOf(false, true)) {
-                for (enabled in listOf(false, true)) {
-                    assertEquals(
-                        "config=$config permission=$permission enabled=$enabled",
-                        Tile.STATE_UNAVAILABLE,
-                        tileState(config.copy(enabled = enabled), permission),
-                    )
+                for (running in listOf(false, true)) {
+                    for (enabled in listOf(false, true)) {
+                        assertEquals(
+                            "config=$config permission=$permission running=$running enabled=$enabled",
+                            TileState.SET_UP,
+                            tileState(config.copy(enabled = enabled), permission, running),
+                        )
+                    }
                 }
             }
         }
     }
 
     @Test
-    fun taughtLogKeyRequiresPermissionEvenWhenDisabled() {
-        val config = Config(logSignature = KeySignature("tag", "message", "1000"))
-        for (enabled in listOf(false, true)) {
-            assertEquals(Tile.STATE_UNAVAILABLE, tileState(config.copy(enabled = enabled), false))
+    fun notReadyTileIsInactiveAndOpensTheApp() {
+        for (state in listOf(TileState.SET_UP, TileState.SERVICE_OFF)) {
+            assertEquals(Tile.STATE_INACTIVE, state.state)
+            assertTrue(state.opensApp)
         }
-        assertEquals(Tile.STATE_ACTIVE, tileState(config.copy(enabled = true), true))
-        assertEquals(Tile.STATE_INACTIVE, tileState(config.copy(enabled = false), true))
     }
 
     @Test
-    fun taughtKeyEventMirrorsEnabledWithoutLogPermission() {
-        val config = Config(keyEvent = LearnedKey(100, 0))
-        for (permission in listOf(false, true)) {
-            assertEquals(Tile.STATE_ACTIVE, tileState(config.copy(enabled = true), permission))
-            assertEquals(Tile.STATE_INACTIVE, tileState(config.copy(enabled = false), permission))
+    fun taughtLogKeyRequiresLogAccessEvenWhenDisabled() {
+        for (enabled in listOf(false, true)) {
+            assertEquals(TileState.SET_UP, tileState(logKey.copy(enabled = enabled), false, true))
         }
+    }
+
+    @Test
+    fun taughtLogKeyDoesNotNeedTheService() {
+        assertEquals(TileState.ON, tileState(logKey.copy(enabled = true), true, false))
+        assertEquals(TileState.OFF, tileState(logKey.copy(enabled = false), true, false))
+    }
+
+    @Test
+    fun keyEventKeyIsNotOnWhileTheServiceIsOff() {
+        for (permission in listOf(false, true)) {
+            for (enabled in listOf(false, true)) {
+                val state = tileState(keyEventKey.copy(enabled = enabled), permission, false)
+                assertEquals(TileState.SERVICE_OFF, state)
+                assertNotEquals(Tile.STATE_ACTIVE, state.state)
+            }
+        }
+    }
+
+    @Test
+    fun readyTileMirrorsEnabledAndToggles() {
+        for (permission in listOf(false, true)) {
+            assertEquals(TileState.ON, tileState(keyEventKey.copy(enabled = true), permission, true))
+            assertEquals(TileState.OFF, tileState(keyEventKey.copy(enabled = false), permission, true))
+        }
+        assertEquals(TileState.ON, tileState(logKey.copy(enabled = true), true, true))
+        assertEquals(TileState.OFF, tileState(logKey.copy(enabled = false), true, true))
+        assertEquals(Tile.STATE_ACTIVE, TileState.ON.state)
+        assertEquals(Tile.STATE_INACTIVE, TileState.OFF.state)
+        assertFalse(TileState.ON.opensApp)
+        assertFalse(TileState.OFF.opensApp)
     }
 }
