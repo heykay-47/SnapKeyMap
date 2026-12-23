@@ -114,6 +114,9 @@ class ActionSettingsStorageTest {
                 lockScreenActions = mapOf(
                     Gesture.SINGLE to SnapAction.Device(DeviceAction.STOPWATCH), Gesture.DOUBLE to SnapAction.Timer(90),
                     Gesture.TRIPLE to SnapAction.TaskerTask("Lights on"), Gesture.LONG to SnapAction.Flashlight(25),
+                    Gesture.TAP_HOLD to SnapAction.SendBroadcast(
+                        "com.example.LIGHTS_ON", SnapAction.SendBroadcast.App("com.arlosoft.macrodroid", "MacroDroid"),
+                    ),
                 ),
                 screenOffActions = mapOf(Gesture.LONG to SnapAction.OpenApp("com.example.maps", "Maps", leaveWhenInFront = true)),
                 appRules = mapOf(

@@ -80,6 +80,22 @@ class BugReportTest {
     }
 
     @Test
+    fun aBroadcastIsReportedWithoutItsActionOrApp() {
+        val app = SnapAction.SendBroadcast.App("com.private.app", "Private app")
+        val broadcast = SnapAction.SendBroadcast("com.example.SECRET", app)
+        val config = Config(
+            lockScreenActions = mapOf(Gesture.SINGLE to SnapAction.SendBroadcast("com.example.SECRET")),
+            appRules = mapOf("com.example.camera" to AppRule.Use(mapOf(Gesture.SINGLE to broadcast))),
+        ).withActions(mapOf(Gesture.SINGLE to broadcast))
+        val report = buildReport(info, config, emptyList(), timeFormat)
+        val url = URLDecoder.decode(bugReportUrl(info, config, null, timeFormat), "UTF-8")
+        listOf(report, url).forEach { text ->
+            assertTrue(text.contains("Press: Send a broadcast; vibration:"))
+            listOf("SECRET", "com.private.app", "Private app").forEach { assertFalse("Leaked $it", text.contains(it)) }
+        }
+    }
+
+    @Test
     fun reportIncludesEnvironmentTimingLearnedKeysLocksAndBoundedHistory() {
         val config = Config(
             grantMethod = GrantMethod.SHIZUKU,

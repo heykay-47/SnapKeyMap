@@ -100,6 +100,7 @@ object ActionRunner {
                 )
                 is SnapAction.Timer -> startTimer(context, action, alwaysConfirm)
                 is SnapAction.TaskerTask -> runTaskerTask(context, action, alwaysConfirm, onResult)
+                is SnapAction.SendBroadcast -> runBroadcast(context, action, alwaysConfirm)
                 is SnapAction.Device -> runDevice(context, action.action, alwaysConfirm, onResult)
                 is SnapAction.Flashlight -> toggleTorch(context, action.percent, alwaysConfirm, onResult)
                 is SnapAction.Ringer -> cycleRinger(context, action, alwaysConfirm, onResult)
@@ -274,6 +275,14 @@ object ActionRunner {
             }
             onResult(result)
         }
+        return ActionResult.Started()
+    }
+
+    private fun runBroadcast(context: Context, action: SnapAction.SendBroadcast, alwaysConfirm: Boolean): ActionResult {
+        val status = sendBroadcast(action, AndroidBroadcastPhone(context))
+        val message = status.message(context.texts, action)
+        if (status != BroadcastStatus.SENT) return notRun(context, message, long = true)
+        confirm(context, message, alwaysConfirm)
         return ActionResult.Started()
     }
 
