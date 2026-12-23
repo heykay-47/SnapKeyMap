@@ -1,6 +1,6 @@
 # Bug report
 
-Details on the status card contains Copy report and Report a bug. The first writes a plain-text report to the clipboard. The second opens GitHub's bug form with setup fields prefilled.
+Details on the status card contains Copy report and Report a bug. The first writes a plain-text report to the clipboard. The second opens GitHub's bug form with setup fields prefilled. Help & feedback opens the same form.
 
 ## Sub-features
 
@@ -11,6 +11,7 @@ Details on the status card contains Copy report and Report a bug. The first writ
 ## How to get to it (user POV)
 
 - Home, Details on the status card. Both buttons appear below the detection details.
+- Home → `More options` → `Help & feedback` → the `Report a bug` card at the bottom → `Open the bug form`. No status card shifts this button, so `sk tap` works.
 
 ## Driving it with sk
 

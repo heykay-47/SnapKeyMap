@@ -5,6 +5,7 @@ import android.net.Uri
 import android.widget.Toast
 import com.heykay.snapkeymap.BackupResult
 import com.heykay.snapkeymap.Config
+import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.SettingsBackup
 import com.heykay.snapkeymap.backupToJson
 import com.heykay.snapkeymap.parseBackup
@@ -30,7 +31,7 @@ internal fun writeBackup(context: Context, uri: Uri, config: Config) {
                 output.bufferedWriter(Charsets.UTF_8).use { it.write(backupToJson(config)) }
             }
         }
-        Toast.makeText(app, if (result.isSuccess) "Settings backed up" else "Couldn't write the backup file", Toast.LENGTH_SHORT).show()
+        Toast.makeText(app, if (result.isSuccess) R.string.backed_up else R.string.back_up_failed, Toast.LENGTH_SHORT).show()
     }
 }
 

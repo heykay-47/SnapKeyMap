@@ -23,14 +23,14 @@ EVIDENCE_ROOT = Path(os.environ.get("SK_EVIDENCE", Path.home() / "snapkeymap-ver
 CURRENT = EVIDENCE_ROOT / ".current"
 # Titles of the app's screens. One of them on screen means the app is usable.
 SCREEN_TITLES = [
-    "SnapKey Map", "About", "Open-source licences", "Help", "Teach your Snap Key",
+    "SnapKey Map", "Settings", "Help & feedback", "Themes", "About", "Open-source licences", "Teach your Snap Key",
     "Press", "Double press", "Press & hold", "Tap, then hold",
 ]
 # uiautomator suspends the accessibility service while it dumps, so the status card shows this
 # warning and a Fix button only in the dump. Afterwards the card shrinks and every row below moves up.
-DUMP_ONLY_WARNING = "Accessibility is off. Turn it on to run your actions."
+DUMP_ONLY_WARNING = "The SnapKey Map service is off."  # The next sentence depends on how the key is detected.
 LEARN_DUMP_ONLY_WARNING = "Turn on the SnapKey Map service first"
-TOOLBAR_LABELS = ("Back", "Theme", "Help", "About")
+TOOLBAR_LABELS = ("Back", "Settings", "More options")
 IDLE_FOREGROUND = {PACKAGE, "com.android.launcher", "com.android.systemui", "NotificationShade"}
 
 
@@ -277,7 +277,7 @@ def tap_once(args):
                             "no longer lists the card, then tap again."),
         (LEARN_DUMP_ONLY_WARNING, "If a teach run is explicitly approved, ask the user to tap Start manually."),
     ):
-        warning = find(xml, title, app_only=True)
+        warning = find(xml, title, contains=True, app_only=True)
         if warning and y1 >= warning[0][1][1] and accessibility_on():
             sys.exit(f"BLOCKED: {args.label!r} is below a transient accessibility warning, so the dump "
                      f"coordinates may land on another row. {remedy}")

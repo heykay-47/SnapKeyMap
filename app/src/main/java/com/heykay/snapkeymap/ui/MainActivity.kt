@@ -68,16 +68,18 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun SnapKeyMapApp() {
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
-    var route by rememberSaveable { mutableStateOf(initialAppRoute(config.introSeen)) }
+    var pages by rememberSaveable { mutableStateOf(listOf(initialAppRoute(config.introSeen))) }
+    val route = pages.last()
     var setupPage by rememberSaveable { mutableStateOf<String?>(null) }
     // Keeps each screen's saved state, such as Home's scroll and Help's open sections, while another screen shows.
     val screens = rememberSaveableStateHolder()
-    val goHome = {
+    val open = { page: String -> pages = pages.opened(from = route, page = page) }
+    val close = {
         // A picker and Log access open fresh each time, without the last search or message.
         if (route.startsWith("pick:") || route == "log-access") screens.removeState(route)
-        route = "home"
+        pages = pages.closed(route)
     }
-    if (route != "home" && route != "intro") BackHandler(onBack = goHome)
+    if (pages.size > 1) BackHandler(onBack = close)
 
     val screen = if (route == "home" && !config.setupComplete) "setup" else route
     screens.SaveableStateProvider(screen) {
@@ -86,39 +88,45 @@ private fun SnapKeyMapApp() {
                 LaunchedEffect(Unit) {
                     SnapEngine.store.update { it.copy(introSeen = true) }
                 }
-                IntroScreen(onContinue = goHome)
+                IntroScreen(onContinue = { pages = listOf("home") })
             }
-            route == "help" -> HelpScreen(onDone = goHome, onRunSetup = {
+            route == "help" -> HelpScreen(onDone = close, onRunSetup = {
                 setupPage = null
                 screens.removeState("setup")
                 SnapEngine.store.update {
                     it.copy(setupComplete = false, grantMethod = null, setupSkipped = emptySet())
                 }
-                goHome()
+                pages = listOf("home")
             })
-            route == "about" -> AboutScreen(onDone = goHome, onLicenses = { route = "licenses" })
-            route == "licenses" -> LicensesScreen(onDone = { route = "about" })
-            route == "themes" -> ThemesScreen(onDone = goHome)
-            route == "learn" -> LearnScreen(onDone = goHome)
-            route == "log-access" -> LogAccessScreen(onDone = goHome)
+            route == "settings" -> SettingsScreen(
+                onDone = close,
+                onLearn = { open("learn") },
+                onLogAccess = { open("log-access") },
+                onThemes = { open("themes") },
+                onAbout = { open("about") },
+            )
+            route == "about" -> AboutScreen(onDone = close, onLicenses = { open("licenses") })
+            route == "licenses" -> LicensesScreen(onDone = close)
+            route == "themes" -> ThemesScreen(onDone = close)
+            route == "learn" -> LearnScreen(onDone = close)
+            route == "log-access" -> LogAccessScreen(onDone = close)
             route.startsWith("pick:") -> ActionPickerScreen(
                 gesture = Gesture.valueOf(route.removePrefix("pick:")),
-                onDone = goHome,
+                onDone = close,
             )
             !config.setupComplete -> SetupScreen(
                 pageName = setupPage,
                 onPageChange = { setupPage = it },
-                onLearn = { route = "learn" },
-                onPick = { route = "pick:${it.name}" },
-                onFinish = goHome,
+                onLearn = { open("learn") },
+                onPick = { open("pick:${it.name}") },
             )
             else -> HomeScreen(
-                onPick = { route = "pick:${it.name}" },
-                onLearn = { route = "learn" },
-                onLogAccess = { route = "log-access" },
-                onAbout = { route = "about" },
-                onHelp = { route = "help" },
-                onThemes = { route = "themes" },
+                onPick = { open("pick:${it.name}") },
+                onLearn = { open("learn") },
+                onLogAccess = { open("log-access") },
+                onSettings = { open("settings") },
+                onHelp = { open("help") },
+                onAbout = { open("about") },
             )
         }
     }
