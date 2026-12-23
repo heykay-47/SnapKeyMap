@@ -12,6 +12,7 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityManager
 import android.widget.TextView
 import android.widget.Toast
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -96,7 +97,22 @@ class SnapAccessibilityService : AccessibilityService() {
             }
             messageView = view
         }
-        messageHandler.postDelayed(hideMessage, 2000L)
+        val accessibility = getSystemService(AccessibilityManager::class.java)
+        announce(accessibility, text)
+        val timeout = accessibility.getRecommendedTimeoutMillis(2000, AccessibilityManager.FLAG_CONTENT_TEXT)
+        messageHandler.postDelayed(hideMessage, timeout.toLong())
+    }
+
+    /** Speaks [text] the way Android speaks a toast, since the overlay itself is never focused. */
+    private fun announce(accessibility: AccessibilityManager, text: CharSequence) {
+        if (!accessibility.isEnabled) return
+        @Suppress("DEPRECATION") // The public constructor needs API 30.
+        val event = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED).apply {
+            className = Toast::class.java.name
+            packageName = this@SnapAccessibilityService.packageName
+            this.text.add(text)
+        }
+        runCatching { accessibility.sendAccessibilityEvent(event) }
     }
 
     private fun removeMessage() {

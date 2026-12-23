@@ -246,13 +246,14 @@ private fun Running(state: LearnPrompt, progress: () -> Float, onCancel: () -> U
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Icon(Icons.Rounded.TouchApp, contentDescription = null, modifier = Modifier.size(64.dp))
-        Text(
-            state.prompt,
-            style = MaterialTheme.typography.headlineMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
-        Text(state.detail, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        ) {
+            Text(state.prompt, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+            Text(state.detail, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+        }
         LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth())
         OutlinedButton(onClick = onCancel) { Text("Cancel") }
     }
