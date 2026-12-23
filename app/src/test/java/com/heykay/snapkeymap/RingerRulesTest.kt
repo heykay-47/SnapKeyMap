@@ -47,11 +47,11 @@ class RingerRulesTest {
     fun failureMessagesNameTheActionWithoutRawExceptionText() {
         assertEquals(
             "Couldn't run Flashlight on / off. Android didn't allow it.",
-            failureMessage("run Flashlight on / off", SecurityException("uid 10234 lacks android.permission.X")),
+            failureMessage(EnglishTexts, EnglishTexts.get(R.string.run_action_failed, "Flashlight on / off"), SecurityException("uid 10234 lacks android.permission.X")),
         )
         assertEquals(
             "Couldn't change the ringer mode",
-            failureMessage("change the ringer mode", IllegalStateException("java.io.IOException: binder died")),
+            failureMessage(EnglishTexts, EnglishTexts.get(R.string.change_ringer_failed), IllegalStateException("java.io.IOException: binder died")),
         )
     }
 }

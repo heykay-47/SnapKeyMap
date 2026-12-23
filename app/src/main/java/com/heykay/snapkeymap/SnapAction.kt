@@ -1,14 +1,16 @@
 package com.heykay.snapkeymap
 
+import androidx.annotation.StringRes
 import org.json.JSONArray
 import org.json.JSONObject
 
-enum class Gesture(val title: String) {
-    SINGLE("Press"),
-    DOUBLE("Double press"),
-    TRIPLE("Triple press"),
-    LONG("Press & hold"),
-    TAP_HOLD("Tap, then hold");
+/** [englishName] is the fixed English name, for bug reports and backup errors. Screens show [title]. */
+enum class Gesture(val englishName: String, @StringRes val title: Int) {
+    SINGLE("Press", R.string.gesture_single),
+    DOUBLE("Double press", R.string.gesture_double),
+    TRIPLE("Triple press", R.string.gesture_triple),
+    LONG("Press & hold", R.string.gesture_long),
+    TAP_HOLD("Tap, then hold", R.string.gesture_tap_hold);
 
     companion object {
         /** The Gestures [GestureDetector] can report. Screens offer only these. */
@@ -16,43 +18,56 @@ enum class Gesture(val title: String) {
     }
 }
 
-enum class Section(val title: String) {
-    PHONE("Phone"),
-    SCREEN("Screen & navigation"),
-    MEDIA("Music & video"),
-    OPEN("Open"),
+enum class Section(@StringRes val title: Int) {
+    PHONE(R.string.section_phone),
+    SCREEN(R.string.section_screen),
+    MEDIA(R.string.section_media),
+    OPEN(R.string.section_open),
 }
 
-/** Built-in things the key can do. [needsService] actions go through the accessibility service. */
-enum class DeviceAction(val label: String, val section: Section, val needsService: Boolean = false) {
-    FLASHLIGHT("Flashlight on / off", Section.PHONE),
-    DO_NOT_DISTURB("Do Not Disturb on / off", Section.PHONE),
-    SCREENSHOT("Take a screenshot", Section.SCREEN, needsService = true),
-    CIRCLE_TO_SEARCH("Circle to Search", Section.SCREEN),
-    LOCK_SCREEN("Lock the screen", Section.SCREEN, needsService = true),
-    NOTIFICATIONS("Show notifications", Section.SCREEN, needsService = true),
-    QUICK_SETTINGS("Show quick settings", Section.SCREEN, needsService = true),
-    RECENT_APPS("Recent apps", Section.SCREEN, needsService = true),
-    HOME("Go to home screen", Section.SCREEN, needsService = true),
-    BACK("Go back", Section.SCREEN, needsService = true),
-    POWER_MENU("Power menu", Section.SCREEN, needsService = true),
-    PLAY_PAUSE("Play / pause", Section.MEDIA),
-    NEXT_TRACK("Next track", Section.MEDIA),
-    PREVIOUS_TRACK("Previous track", Section.MEDIA),
-    MEDIA_VOLUME_UP("Media volume up", Section.MEDIA),
-    MEDIA_VOLUME_DOWN("Media volume down", Section.MEDIA),
-    MEDIA_MUTE("Mute / unmute media", Section.MEDIA),
-    VOLUME_PANEL("Show volume slider", Section.MEDIA),
-    CAMERA("Camera", Section.OPEN),
-    VIDEO_CAMERA("Video camera", Section.OPEN),
-    ASSISTANT("Voice assistant", Section.OPEN),
-    WIFI_PANEL("Wi-Fi panel", Section.OPEN),
-    BLUETOOTH_SETTINGS("Bluetooth settings", Section.OPEN),
-    NFC_PANEL("NFC panel", Section.OPEN),
-    INTERNET_PANEL("Internet / mobile data panel", Section.OPEN),
+/**
+ * Built-in things the key can do. [needsService] actions go through the accessibility service.
+ * [englishName] is the fixed English name for bug reports. Screens show [label].
+ */
+enum class DeviceAction(
+    val englishName: String,
+    @StringRes val label: Int,
+    val section: Section,
+    val needsService: Boolean = false,
+) {
+    FLASHLIGHT("Flashlight on / off", R.string.action_flashlight, Section.PHONE),
+    DO_NOT_DISTURB("Do Not Disturb on / off", R.string.action_do_not_disturb, Section.PHONE),
+    SCREENSHOT("Take a screenshot", R.string.action_screenshot, Section.SCREEN, needsService = true),
+    CIRCLE_TO_SEARCH("Circle to Search", R.string.action_circle_to_search, Section.SCREEN),
+    LOCK_SCREEN("Lock the screen", R.string.action_lock_screen, Section.SCREEN, needsService = true),
+    NOTIFICATIONS("Show notifications", R.string.action_notifications, Section.SCREEN, needsService = true),
+    QUICK_SETTINGS("Show quick settings", R.string.action_quick_settings, Section.SCREEN, needsService = true),
+    RECENT_APPS("Recent apps", R.string.action_recent_apps, Section.SCREEN, needsService = true),
+    HOME("Go to home screen", R.string.action_home, Section.SCREEN, needsService = true),
+    BACK("Go back", R.string.action_back, Section.SCREEN, needsService = true),
+    POWER_MENU("Power menu", R.string.action_power_menu, Section.SCREEN, needsService = true),
+    PLAY_PAUSE("Play / pause", R.string.action_play_pause, Section.MEDIA),
+    NEXT_TRACK("Next track", R.string.action_next_track, Section.MEDIA),
+    PREVIOUS_TRACK("Previous track", R.string.action_previous_track, Section.MEDIA),
+    MEDIA_VOLUME_UP("Media volume up", R.string.action_media_volume_up, Section.MEDIA),
+    MEDIA_VOLUME_DOWN("Media volume down", R.string.action_media_volume_down, Section.MEDIA),
+    MEDIA_MUTE("Mute / unmute media", R.string.action_media_mute, Section.MEDIA),
+    VOLUME_PANEL("Show volume slider", R.string.action_volume_panel, Section.MEDIA),
+    CAMERA("Camera", R.string.action_camera, Section.OPEN),
+    VIDEO_CAMERA("Video camera", R.string.action_video_camera, Section.OPEN),
+    ASSISTANT("Voice assistant", R.string.action_assistant, Section.OPEN),
+    WIFI_PANEL("Wi-Fi panel", R.string.action_wifi_panel, Section.OPEN),
+    BLUETOOTH_SETTINGS("Bluetooth settings", R.string.action_bluetooth_settings, Section.OPEN),
+    NFC_PANEL("NFC panel", R.string.action_nfc_panel, Section.OPEN),
+    INTERNET_PANEL("Internet / mobile data panel", R.string.action_internet_panel, Section.OPEN),
 }
 
-enum class RingerMode(val label: String) { RING("Ring"), VIBRATE("Vibrate"), SILENT("Silent") }
+/** [englishName] is the fixed English name for bug reports. Screens show [label]. */
+enum class RingerMode(val englishName: String, @StringRes val label: Int) {
+    RING("Ring", R.string.ringer_ring),
+    VIBRATE("Vibrate", R.string.ringer_vibrate),
+    SILENT("Silent", R.string.ringer_silent),
+}
 
 sealed interface SnapAction {
     data object NoAction : SnapAction
@@ -79,22 +94,24 @@ sealed interface SnapAction {
             val next = modes[index]
             return if (next == RingerMode.SILENT && !allowSilent) modes[(index + 1) % modes.size] else next
         }
+
+        internal fun modeSequence(texts: Texts, @StringRes then: Int): String =
+            modes.map { texts.get(it.label) }.reduce { sequence, mode -> texts.get(then, sequence, mode) }
     }
 
-    val label: String
-        get() = when (this) {
-            NoAction -> "Do nothing"
-            is OpenApp -> "Open $appName"
-            is OpenShortcut -> name
-            is OpenLink -> "Open $url"
-            is CallContact -> "Call $name"
-            is Device -> action.label
-            is Ringer -> modes.joinToString(" → ") { it.label }
-        }
+    fun label(texts: Texts): String = when (this) {
+        NoAction -> texts.get(R.string.action_do_nothing)
+        is OpenApp -> texts.get(R.string.action_open, appName)
+        is OpenShortcut -> name
+        is OpenLink -> texts.get(R.string.action_open, url)
+        is CallContact -> texts.get(R.string.action_call, name)
+        is Device -> texts.get(action.label)
+        is Ringer -> modeSequence(texts, R.string.ringer_then)
+    }
 
     /** [label] for TalkBack, which reads "→" aloud as "right arrow". */
-    val spokenLabel: String
-        get() = if (this is Ringer) modes.joinToString(", then ") { it.label } else label
+    fun spokenLabel(texts: Texts): String =
+        if (this is Ringer) modeSequence(texts, R.string.ringer_then_spoken) else label(texts)
 
     fun toJson(): String {
         val json = JSONObject()
