@@ -28,7 +28,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -46,14 +45,12 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.heykay.snapkeymap.LearnResult
 import com.heykay.snapkeymap.LogAccess
 import com.heykay.snapkeymap.SnapAccessibilityService
 import com.heykay.snapkeymap.SnapEngine
 import com.heykay.snapkeymap.TeachingFailure
 import com.heykay.snapkeymap.TeachingState
-import kotlinx.coroutines.delay
 
 @Composable
 fun LearnScreen(onDone: () -> Unit) {
@@ -124,16 +121,11 @@ private fun Intro(stoppedByLeaving: Boolean, onStart: () -> Unit) {
     val access by SnapEngine.logAccess.collectAsStateWithLifecycle()
     val logSource by SnapEngine.logSource.collectAsStateWithLifecycle()
     val serviceOn by SnapAccessibilityService.running.collectAsStateWithLifecycle()
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    // Polled, because an ADB grant from a computer arrives while this screen stays open.
-    val hasLogPermission by produceState(remember { SnapEngine.hasLogPermission() }, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                value = SnapEngine.hasLogPermission()
-                delay(1000)
-            }
-        }
-    }
+    val hasLogPermission by rememberAccessChecks(
+        config.needsLogAccess,
+        read = SnapEngine::hasLogPermission,
+        needsPoll = { config.needsLogAccess && !it },
+    )
     val logReady = !hasLogPermission || access == LogAccess.FULL
 
     if (stoppedByLeaving) {

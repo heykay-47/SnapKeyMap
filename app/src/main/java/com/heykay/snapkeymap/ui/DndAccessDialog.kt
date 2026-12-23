@@ -8,20 +8,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
-import com.heykay.snapkeymap.canUseShizuku
 import com.heykay.snapkeymap.grantDndAccessWithShizuku
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+private data class DndChecks(val granted: Boolean, val shizuku: ShizukuAccess)
 
 /**
  * Closes itself when access is granted while it's open. With [onDontAskAgainChange], this is the access prompt an action
@@ -36,27 +32,15 @@ internal fun DndAccessDialog(
 ) {
     val context = LocalContext.current
     val notifications = context.getSystemService(NotificationManager::class.java)
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var shizukuError by rememberSaveable { mutableStateOf<String?>(null) }
     val grantedAtOpen = rememberSaveable { notifications.isNotificationPolicyAccessGranted }
-    val granted by produceState(remember { notifications.isNotificationPolicyAccessGranted }, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                value = notifications.isNotificationPolicyAccessGranted
-                delay(1000)
-            }
-        }
-    }
-    val shizukuAvailable by produceState(remember { canUseShizuku() }, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                value = canUseShizuku()
-                delay(1000)
-            }
-        }
-    }
+    val checks by rememberAccessChecks(
+        read = { DndChecks(notifications.isNotificationPolicyAccessGranted, readShizukuAccess()) },
+        needsPoll = { !it.granted && it.shizuku.needsPoll },
+    )
+    val granted = checks.granted
 
     LaunchedEffect(granted) {
         if (granted && !grantedAtOpen) {
@@ -66,7 +50,7 @@ internal fun DndAccessDialog(
         }
     }
 
-    val confirm = if (!granted && shizukuAvailable && shizukuError == null) {
+    val confirm = if (!granted && checks.shizuku.allowed && shizukuError == null) {
         DialogAction(if (busy) "Waiting for Shizuku…" else "Allow with Shizuku") {
             busy = true
             scope.launch {
