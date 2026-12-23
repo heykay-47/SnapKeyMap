@@ -66,6 +66,10 @@ Start Shizuku and allow SnapKey Map in it. Turning Wi-Fi off can stop Shizuku if
 
 Look in **Settings > App rules**. **Press history**, in Help & feedback, also says when an App rule decided.
 
+## A broadcast does nothing
+
+"Broadcast sent" means that Android accepted it, not that an app received it. Check that the action is the same in both apps, including capital letters, and that you chose the app. Without an app, Android usually delivers it only to apps that are already running.
+
 ## The timer doesn't start
 
 SnapKey Map asks your clock app to run it. Check that a clock app is installed and turned on. On the lock screen, it depends on the clock app.

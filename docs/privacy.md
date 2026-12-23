@@ -16,6 +16,8 @@ The accessibility service can receive hardware key events from other apps when A
 
 The SnapKey Map service checks package and class names in window events to tell which app is in front, so **App rules** can apply. App rules are stored on the phone and are included in backups you make. Bug reports contain only how many rules there are and what kinds of action they use, never app names.
 
+Send a broadcast sends only the action you typed. If you don't choose an app, any app on your phone that listens for that action can receive it. Your settings and backups contain the action and the app you chose. Bug reports don't.
+
 The Timer action sends only the length you chose to your phone's clock app. It needs the `com.android.alarm.permission.SET_ALARM` permission, which Android grants at install. The app can't read your alarms or timers. The stopwatch saves its start time and Android's boot count on the phone until you stop it. Backups don't include them.
 
 Run a Tasker task sends the task's name only to the Tasker app on your phone. It needs the `net.dinglisch.android.tasker.PERMISSION_RUN_TASKS` permission, which Tasker defines and you allow in Android's prompt. To check that Tasker will accept the task, SnapKey Map reads whether Tasker is on, whether it allows external access, and its list of task names. The list isn't saved. The name you pick is saved in your settings and backups and shows in Press history, but bug reports leave it out.

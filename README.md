@@ -74,7 +74,7 @@ To make a gesture do something else, or nothing, on the lock screen, tap it and 
 | Screen & navigation | Screenshot, Circle to Search, lock screen, notifications, quick settings, recent apps, home, back, power menu |
 | Music & video | Play / pause, next and previous track, media volume up and down, mute / unmute media, volume slider |
 | Open | Camera, video camera, voice assistant, Wi-Fi panel, Bluetooth settings, NFC panel, internet and mobile data panel |
-| More | Call a contact (opens the dialer with their number), open a link (including `sms:` and `wa.me` links with a message filled in), run a supported app shortcut, run a Tasker task |
+| More | Call a contact (opens the dialer with their number), open a link (including `sms:` and `wa.me` links with a message filled in), run a supported app shortcut, run a Tasker task, send a broadcast to an automation app such as MacroDroid, Automate or Tasker |
 | Open an app | Any installed app. Turn on **Open or leave** to go back to the home screen when the app is already in front |
 
 **App rules** let the Snap Key do something else in one app, or nothing. Open **Settings > App rules**, tap **Add an app**, then pause the app or choose an action for a gesture. Gestures you don't change do what they normally do.
