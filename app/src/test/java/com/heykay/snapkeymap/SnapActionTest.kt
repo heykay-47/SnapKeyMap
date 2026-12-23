@@ -114,6 +114,26 @@ class SnapActionTest {
     }
 
     @Test
+    fun taskerTaskKeepsItsExactNameAndShowsIt() {
+        listOf("Lights on", " Lights  on ", "Größe ☀ 100% \"x\"", "%s", "a".repeat(200)).forEach { name ->
+            val task = SnapAction.TaskerTask(name)
+            assertEquals(task, SnapAction.fromJson(task.toJson()))
+            assertEquals(task, SnapAction.TaskerTask.named(name))
+            assertEquals("Tasker: $name", task.label(EnglishTexts))
+            assertEquals("Tasker: $name", task.spokenLabel(EnglishTexts))
+        }
+    }
+
+    @Test
+    fun taskerTaskRefusesANameNoTaskCanHave() {
+        listOf(null, "", "   ", "Lights\non", "a".repeat(201)).forEach { assertNull(SnapAction.TaskerTask.named(it)) }
+        listOf("\"\"", "\"  \"", "\"a\\nb\"", "5", "null", "{}").forEach { name ->
+            assertNull(name, SnapAction.fromJson("""{"type":"tasker","task":$name}"""))
+        }
+        assertNull(SnapAction.fromJson("""{"type":"tasker"}"""))
+    }
+
+    @Test
     fun timerLabelsSpellOutTheLength() {
         mapOf(
             1 to "Timer for 1 second",

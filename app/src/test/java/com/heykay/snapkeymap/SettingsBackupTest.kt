@@ -438,6 +438,33 @@ class SettingsBackupTest {
     }
 
     @Test
+    fun aTaskerTaskIsRestoredAndListedInEveryPlace() {
+        val actions = mapOf<Gesture, SnapAction>(Gesture.SINGLE to SnapAction.TaskerTask("Lights on"))
+        val original = Config(
+            profiles = listOf(Profile("default", "Default", actions), Profile("night", "Night", actions)),
+            lockScreenActions = actions,
+            screenOffActions = actions,
+            appRules = mapOf("com.example.camera" to AppRule.Use(actions)),
+        )
+        val backup = parsed(backupToJson(original))
+        assertEquals(original, backup.applyTo(Config()))
+        assertEquals(
+            listOf("", " on the lock screen", " with the screen off", " in com.example.camera", " in the Night Profile")
+                .map { "Press$it" to "Tasker: Lights on" },
+            backup.actionSummary(EnglishTexts).filter { it.second != "Do nothing" },
+        )
+    }
+
+    @Test
+    fun refusesATaskerTaskWithoutAUsableName() {
+        listOf("", "  ", "a\nb", "a".repeat(201), 5, JSONObject.NULL).forEach { name ->
+            val task = JSONObject().put("type", "tasker").put("task", name)
+            assertRejected(json().apply { activeActions().put("SINGLE", task) }.toString())
+            assertRejected(json().apply { getJSONObject("screenOffActions").put("SINGLE", task) }.toString())
+        }
+    }
+
+    @Test
     fun refusesATimerLengthThatIsOutOfRangeOrNotANumber() {
         listOf(0, -1, 86_401, 5_000_000_000L, 1.5, "300", JSONObject.NULL).forEach { seconds ->
             val timer = JSONObject().put("type", "timer").put("seconds", seconds)

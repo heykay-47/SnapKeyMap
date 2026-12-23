@@ -42,6 +42,10 @@ _Avoid_: Timer, chronometer
 The **Action** that starts a countdown of a chosen length in the phone's clock app. SnapKey Map doesn't run the countdown itself.
 _Avoid_: Alarm, stopwatch
 
+**Tasker task**:
+The **Action** that asks the Tasker app to run one of the user's tasks. SnapKey Map sends the request and doesn't know whether the task ran.
+_Avoid_: Tasker action, Tasker shortcut, macro
+
 **Lock-screen action**:
 What a **Gesture** does while the phone is locked: the same **Action**, nothing, or a different **Action**.
 _Avoid_: Locked action, only when unlocked
