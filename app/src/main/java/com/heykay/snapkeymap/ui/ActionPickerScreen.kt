@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -39,6 +40,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -66,6 +68,7 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.heykay.snapkeymap.DeviceAction
 import com.heykay.snapkeymap.Gesture
+import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.RingerMode
 import com.heykay.snapkeymap.Section
 import com.heykay.snapkeymap.SnapAction
@@ -104,6 +107,7 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
     var showShortcuts by rememberSaveable { mutableStateOf(false) }
     var showRingerDialog by rememberSaveable { mutableStateOf(false) }
     var showDndDialog by rememberSaveable { mutableStateOf(false) }
+    var leaveNextPick by rememberSaveable { mutableStateOf(false) }
     var showVibrationSheet by rememberSaveable { mutableStateOf(false) }
 
     val apps by produceState<List<AppEntry>?>(null) {
@@ -320,6 +324,19 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
             }
 
             item { SectionHeader("Open an app", Modifier.padding(horizontal = 16.dp)) }
+            val currentApp = current as? SnapAction.OpenApp
+            val leaveWhenInFront = currentApp?.leaveWhenInFront ?: leaveNextPick
+            item(key = "open-or-leave") {
+                ListItem(
+                    modifier = Modifier.toggleable(value = leaveWhenInFront, role = Role.Switch) { on ->
+                        if (currentApp == null) leaveNextPick = on
+                        else SnapEngine.store.update { it.withAction(gesture, currentApp.copy(leaveWhenInFront = on)) }
+                    },
+                    headlineContent = { Text(stringResource(R.string.open_or_leave_title)) },
+                    supportingContent = { Text(stringResource(R.string.open_or_leave_description)) },
+                    trailingContent = { Switch(checked = leaveWhenInFront, onCheckedChange = null) },
+                )
+            }
             val appList = filteredApps
             if (appList == null) {
                 item { Loading() }
@@ -329,7 +346,7 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
                         icon = { AppIcon(entry.component) },
                         title = entry.label,
                         selected = current is SnapAction.OpenApp && current.packageName == entry.packageName,
-                    ) { choose(SnapAction.OpenApp(entry.packageName, entry.label)) }
+                    ) { choose(SnapAction.OpenApp(entry.packageName, entry.label, leaveWhenInFront)) }
                 }
             }
         }

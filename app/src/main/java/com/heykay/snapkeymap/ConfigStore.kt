@@ -51,6 +51,11 @@ data class Config(
     val introSeen: Boolean = false,
     /** Local to this phone, so backups leave it out. */
     val playFeeAskSeen: Boolean = false,
+    /**
+     * The user says that Oppo's own Snap Key action is None. The app can't check it. It is about this phone's
+     * settings, so backups leave it out.
+     */
+    val oppoActionMarkedDone: Boolean = false,
     /** Local to this phone, so backups leave it out. */
     val whatsNewSeenVersionCode: Int = 0,
     /** Null until the user confirms a method, so an interrupted first run starts with the choice. */
@@ -226,6 +231,7 @@ class ConfigStore internal constructor(
                 keyCode >= 0 || prefs.getString("input_code", null) != null || tag != null || message != null ||
                 prefs.getString("log_key_code", null) != null),
             playFeeAskSeen = prefs.getBoolean("play_fee_ask_seen", false),
+            oppoActionMarkedDone = prefs.getBoolean("oppo_action_marked_done", false),
             // A fresh install has nothing new to show. Older versions always persist setup_complete.
             whatsNewSeenVersionCode = prefs.getInt(
                 "whats_new_seen_version_code",
@@ -264,6 +270,7 @@ class ConfigStore internal constructor(
             putBoolean("setup_complete", config.setupComplete)
             putBoolean("intro_seen", config.introSeen)
             putBoolean("play_fee_ask_seen", config.playFeeAskSeen)
+            putBoolean("oppo_action_marked_done", config.oppoActionMarkedDone)
             putInt("whats_new_seen_version_code", config.whatsNewSeenVersionCode)
             putString("grant_method", config.grantMethod?.name)
             putStringSet("setup_skipped", config.setupSkipped.map { it.name }.toSet())

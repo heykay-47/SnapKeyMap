@@ -45,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +63,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.heykay.snapkeymap.GrantMethod
 import com.heykay.snapkeymap.Gesture
 import com.heykay.snapkeymap.LogAccess
+import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.SetupPage
 import com.heykay.snapkeymap.SnapAccessibilityService
 import com.heykay.snapkeymap.SnapEngine
@@ -290,8 +292,7 @@ fun SetupScreen(
                         }
                     }
                     SetupPage.TEACH -> {
-                        Text("First set Settings › Snap Key › Oppo's own action to None, so both actions don't run. " +
-                            "Then teach SnapKey Map: press three times, hold once, and check a different key before saving. It takes about 30 seconds.")
+                        Text(stringResource(R.string.setup_teach_body))
                         OutlinedButton(onClick = { context.openPhoneSettings() }) { Text("Open phone settings") }
                         Button(onClick = onLearn) { Text(if (config.isTaught) "Teach again" else "Teach the Snap Key") }
                     }

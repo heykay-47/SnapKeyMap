@@ -22,7 +22,7 @@ The app uses Kotlin, Jetpack Compose, and Material 3. The package name is `com.h
 
 Paths below are relative to [`app/src/main/java/com/heykay/snapkeymap`](app/src/main/java/com/heykay/snapkeymap).
 
-- `ui/` contains the screens and shared UI components. `MainActivity.kt` shows the last of the open pages, and `AppPages.kt` opens and closes them. Home holds only the status, the gestures and setup tips. Every setting goes in a group in `SettingsScreen.kt`, and help or contact goes in `HelpScreen.kt`.
+- `ui/` contains the screens and shared UI components. `MainActivity.kt` shows the last of the open pages, and `AppPages.kt` opens and closes them. Home holds only the main switch, the status, what is left to set up and the gestures. `HomeStatus.kt` decides which warning and which checklist items show. Every setting goes in a group in `SettingsScreen.kt`, and help or contact goes in `HelpScreen.kt`.
 - `SnapEngine.kt` connects key detection to the configured actions.
 - `LogReader.kt` reads logcat and reports log-access status.
 - `LogAccessNeed.kt` decides whether the app has log access through `READ_LOGS` or Shizuku, and what is missing if not.
@@ -32,6 +32,7 @@ Paths below are relative to [`app/src/main/java/com/heykay/snapkeymap`](app/src/
 - `HoldTiming.kt` keeps the hold time long enough for log lines that don't report the release.
 - `GestureDetector.kt` tells the gestures apart. It waits for another press or a hold only when a gesture that needs the wait has an action, and `GestureTimingTest.kt` fixes the time of each gesture for every combination.
 - `SnapAction.kt` defines the actions. `ActionRunner.kt` executes them.
+- `OpenOrLeave.kt` decides whether a press opens an app or leaves it, from the window events the SnapKey Map service receives.
 - `Texts.kt` looks up [`strings.xml`](app/src/main/res/values/strings.xml) outside Compose. Labels, messages and notification text go in that file. `englishName` is for bug reports and backup errors, which stay in English.
 - `AccessNeed.kt` decides whether a missing permission gets a toast or the `ui/AccessActivity.kt` dialog.
 - `ActionSettings.kt` defines Profiles, App rules and the other places an action can live. Use `mapActions` and `allActions` to reach all of them.

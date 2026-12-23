@@ -92,6 +92,18 @@ class ConfigStoreTest {
     }
 
     @Test
+    fun oppoActionStartsUnmarkedAlsoAfterAnUpdateAndTheMarkSurvivesAReload() {
+        assertFalse(ConfigStore(FakePreferences(emptyMap())) { false }.config.value.oppoActionMarkedDone)
+        val prefs = FakePreferences()
+        val store = ConfigStore(prefs) { false }
+        assertFalse(store.config.value.oppoActionMarkedDone)
+
+        store.update { it.copy(oppoActionMarkedDone = true) }
+
+        assertTrue(ConfigStore(prefs) { false }.config.value.oppoActionMarkedDone)
+    }
+
+    @Test
     fun vibrationsSurviveAReload() {
         val prefs = FakePreferences()
         val store = ConfigStore(prefs) { false }

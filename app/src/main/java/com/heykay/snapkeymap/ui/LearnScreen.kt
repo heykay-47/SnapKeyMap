@@ -146,7 +146,7 @@ private fun Intro(stoppedByLeaving: Boolean, onStart: () -> Unit) {
     NoteCard(
         icon = Icons.Rounded.Settings,
         title = "First: set Oppo's Snap Key action to None",
-        body = "Open Settings › Snap Key and choose None. Then come back here.",
+        body = stringResource(R.string.teach_oppo_action_body),
     ) {
         CardTextButton("Open phone settings") { context.openPhoneSettings() }
     }

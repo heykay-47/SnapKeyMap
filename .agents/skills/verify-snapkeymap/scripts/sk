@@ -201,6 +201,9 @@ def describe(xml, app_only=True):
         if app_only and node.get("package") != PACKAGE:
             continue
         label = node.get("text") or node.get("content-desc")
+        if not label and node.get("checkable") == "true":
+            # A row that is one switch keeps its label on a child, so name the row after it.
+            label = next((n.get("text") for n in node.iter("node") if n.get("text")), None)
         if not label and node.get("checkable") != "true":
             continue
         flags = [f for f in ("clickable", "checked", "selected") if node.get(f) == "true"]

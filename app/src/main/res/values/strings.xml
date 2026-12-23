@@ -54,7 +54,7 @@
     <string name="telegram_group_url" translatable="false">https://t.me/snapkeymap</string>
     <string name="fdroid_url" translatable="false">https://f-droid.org/en/packages/com.heykay.snapkeymap/</string>
     <string name="obtainium_url" translatable="false" formatted="false">https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.heykay.snapkeymap%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fheykay-47%2FSnapKeyMap%22%2C%22author%22%3A%22heykay-47%22%2C%22name%22%3A%22SnapKey%20Map%22%7D</string>
-    <string name="service_description">Lets SnapKey Map notice when you press the Snap Key and run the action you picked: open an app, take a screenshot, go home, and so on. It can receive hardware key events from other apps when Android delivers them. It acts only on the key you taught it and lets other keys through unchanged. It checks package and class names in window events to identify app activities and pause in apps you choose. It does not read what is on your screen.</string>
+    <string name="service_description">Lets SnapKey Map notice when you press the Snap Key and run the action you picked: open an app, take a screenshot, go home, and so on. It can receive hardware key events from other apps when Android delivers them. It acts only on the key you taught it and lets other keys through unchanged. It checks package and class names in window events to tell which app is in front, so it can pause in apps you choose or leave the one you chose to open. It does not read what is on your screen.</string>
 
     <!-- Gestures -->
     <string name="gesture_single">Press</string>
@@ -72,6 +72,7 @@
     <!-- Actions -->
     <string name="action_do_nothing">Do nothing</string>
     <string name="action_open">Open %1$s</string>
+    <string name="action_open_or_leave">Open or leave %1$s</string>
     <string name="action_call">Call %1$s</string>
     <string name="action_flashlight">Flashlight on / off</string>
     <string name="action_do_not_disturb">Do Not Disturb on / off</string>
@@ -99,6 +100,10 @@
     <string name="action_nfc_panel">NFC panel</string>
     <string name="action_internet_panel">Internet / mobile data panel</string>
 
+    <!-- Action picker -->
+    <string name="open_or_leave_title">Open or leave</string>
+    <string name="open_or_leave_description">If the app you pick is already in front, go to the home screen instead.</string>
+
     <!-- Ringer modes -->
     <string name="ringer_ring">Ring</string>
     <string name="ringer_vibrate">Vibrate</string>
@@ -121,6 +126,7 @@
     <string name="no_app_can_do">No app can do that: %1$s</string>
     <string name="circle_to_search_unavailable">Circle to Search isn\'t available. Set Google as your digital assistant app.</string>
     <string name="service_needed">Turn on the SnapKey Map service first</string>
+    <string name="service_needed_to_leave">Turn on the SnapKey Map service to leave apps with the Snap Key</string>
     <string name="flashlight_in_use">Flashlight isn\'t available while the camera is in use</string>
     <string name="flashlight_missing">This phone has no flashlight</string>
     <string name="flashlight_off">Flashlight off</string>
@@ -150,9 +156,13 @@
     <string name="gesture_delay_hint">With a double press or tap, then hold set, a single press waits a split second to see if a second press follows.</string>
     <string name="triple_delay_hint">With a triple press set, a single or double press waits a split second to see if another press follows.</string>
     <string name="triple_without_double_delay_hint">With a triple press set, a single press waits a split second to see if another press follows. Two quick presses count as a double press, which has no action.</string>
-    <string name="tips_heading">Tips</string>
+    <string name="use_app">Use SnapKey Map</string>
+
+    <!-- Checklist in Home's status card -->
+    <string name="checklist_heading">Left to set up</string>
     <string name="oppo_action_title">Set Oppo\'s own Snap Key action to None</string>
-    <string name="oppo_action_body">Your phone\'s Settings › Snap Key. Otherwise Oppo\'s action runs as well as yours.</string>
+    <string name="oppo_action_body">Your phone\'s Settings › Snap Key. Otherwise Oppo\'s action runs as well as yours. SnapKey Map can\'t check this, so mark it as done yourself.</string>
+    <string name="mark_as_done">Mark as done</string>
     <string name="open_phone_settings">Open phone settings</string>
     <string name="allow_notifications_title">Allow notifications</string>
     <string name="allow_notifications_body">Only to tell you when detection pauses. Your actions work without them.</string>
@@ -191,7 +201,6 @@
     <string name="age_hours">%1$d h ago</string>
     <string name="age_one_day">1 day ago</string>
     <string name="age_days">%1$d days ago</string>
-    <string name="use_app">Use SnapKey Map</string>
     <string name="details">Details</string>
     <string name="hide_details">Hide details</string>
     <string name="listening_since">Listening since %1$s</string>
@@ -204,10 +213,15 @@
     <string name="fix">Fix</string>
     <string name="connect">Connect</string>
     <string name="use_shizuku">Use Shizuku</string>
-    <string name="shizuku_offer">Shizuku is running. Allow SnapKey Map in Shizuku and you won\'t be asked for log access after restarts.</string>
+    <string name="shizuku_offer_title">Allow SnapKey Map in Shizuku</string>
+    <string name="shizuku_offer">Shizuku is running. If you allow it, you won\'t be asked for log access after restarts.</string>
     <string name="shizuku_denied">Shizuku permission denied. Tap Use Shizuku again to allow SnapKey Map.</string>
     <string name="shizuku_wont_ask">Shizuku won\'t ask again. Allow SnapKey Map in Shizuku\'s authorized apps.</string>
     <string name="shizuku_unavailable">Shizuku isn\'t available. Start Shizuku again and retry.</string>
+
+    <!-- Oppo's own action, in setup and Teaching -->
+    <string name="teach_oppo_action_body">Open your phone\'s Settings › Snap Key and choose None. Then come back here.</string>
+    <string name="setup_teach_body">First open your phone\'s Settings › Snap Key and set Oppo\'s own action to None, so both actions don\'t run. Then teach SnapKey Map: press three times, hold once, and check a different key before saving. It takes about 30 seconds.</string>
 
     <!-- Bug report -->
     <string name="copy_report">Copy report</string>

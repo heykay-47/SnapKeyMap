@@ -14,9 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -43,19 +41,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.heykay.snapkeymap.ActionRunner
 import com.heykay.snapkeymap.Gesture
 import com.heykay.snapkeymap.LogAccess
-import com.heykay.snapkeymap.LogAccessNeed
 import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.SnapAccessibilityService
 import com.heykay.snapkeymap.SnapEngine
 import com.heykay.snapkeymap.withUnlockedOnly
 import rikka.shizuku.Shizuku
-
-private data class HomeChecks(
-    val logNeed: LogAccessNeed,
-    val notificationsAllowed: Boolean,
-    val backgroundAllowed: Boolean,
-    val canAskShizuku: Boolean,
-)
 
 private fun readHomeChecks(context: Context) = HomeChecks(
     logNeed = SnapEngine.logAccessNeed(),
@@ -90,25 +80,11 @@ fun HomeScreen(
     val layoutDirection = LocalLayoutDirection.current
     var showUnlockHint by rememberSaveable { mutableStateOf(false) }
     val checks by rememberAccessChecks(
-        serviceOn, config.needsLogAccess, config.enabled,
+        serviceOn, config.needsLogAccess, config.enabled, config.isTaught,
         read = { readHomeChecks(context) },
-        // Only while the status card asks for one of these grants. Without the service, it asks for that first.
-        needsPoll = {
-            serviceOn && ((config.needsLogAccess && it.logNeed != LogAccessNeed.NONE) || (config.enabled && it.canAskShizuku))
-        },
+        needsPoll = { homeStatus(config, serviceOn, it).waitsForGrant },
     )
-    val logNeed = if (config.needsLogAccess) checks.logNeed else LogAccessNeed.NONE
-    val waitingForShizuku = serviceOn && config.enabled && logNeed == LogAccessNeed.START_SHIZUKU
-    val warning = when {
-        !serviceOn -> stringResource(
-            if (config.needsLogAccess) R.string.service_off_logs else R.string.service_off_key_event,
-        )
-        logNeed == LogAccessNeed.GRANT -> stringResource(R.string.warning_log_access)
-        logNeed == LogAccessNeed.ALLOW_SHIZUKU -> stringResource(R.string.shizuku_not_allowed)
-        waitingForShizuku -> stringResource(R.string.shizuku_waiting_body)
-        !config.isTaught -> stringResource(R.string.warning_not_taught)
-        else -> null
-    }
+    val status = homeStatus(config, serviceOn, checks)
 
     SnapScaffold(
         title = stringResource(R.string.app_name),
@@ -138,19 +114,19 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
+                MainSwitchBar(status.on, onChange = { on -> SnapEngine.store.update { it.copy(enabled = on) } })
+            }
+            item {
                 StatusCard(
-                    warning = warning,
-                    waitingForShizuku = waitingForShizuku,
-                    onFix = {
-                        when {
-                            !serviceOn -> context.openAccessibilitySettings()
-                            waitingForShizuku -> context.openShizuku()
-                            logNeed == LogAccessNeed.GRANT || logNeed == LogAccessNeed.ALLOW_SHIZUKU -> onLogAccess()
-                            else -> onLearn()
+                    status = status,
+                    onFix = { warning ->
+                        when (warning) {
+                            HomeWarning.SERVICE_OFF, HomeWarning.SERVICE_OFF_LOGS -> context.openAccessibilitySettings()
+                            HomeWarning.LOG_ACCESS, HomeWarning.SHIZUKU_NOT_ALLOWED -> onLogAccess()
+                            HomeWarning.WAITING_FOR_SHIZUKU -> context.openShizuku()
+                            HomeWarning.NOT_TAUGHT -> onLearn()
                         }
                     },
-                    enabled = config.enabled,
-                    onEnabledChange = { on -> SnapEngine.store.update { it.copy(enabled = on) } },
                     listening = !config.needsLogAccess || precise || access == LogAccess.FULL,
                     access = access,
                     config = config,
@@ -160,7 +136,6 @@ fun HomeScreen(
                     logSource = logSource,
                     precise = precise,
                     inputLive = inputLive,
-                    canAskShizuku = checks.canAskShizuku,
                 )
             }
 
@@ -199,40 +174,6 @@ fun HomeScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                }
-            }
-
-            item { SectionHeader(stringResource(R.string.tips_heading)) }
-            item {
-                NoteCard(
-                    icon = Icons.Rounded.Settings,
-                    title = stringResource(R.string.oppo_action_title),
-                    body = stringResource(R.string.oppo_action_body),
-                ) {
-                    CardTextButton(stringResource(R.string.open_phone_settings)) { context.openPhoneSettings() }
-                }
-            }
-            if (!checks.notificationsAllowed) {
-                item {
-                    NoteCard(
-                        icon = Icons.Rounded.Notifications,
-                        title = stringResource(R.string.allow_notifications_title),
-                        body = stringResource(R.string.allow_notifications_body),
-                    ) {
-                        CardTextButton(stringResource(R.string.open_settings)) { context.openNotificationSettings() }
-                    }
-                }
-            }
-            if (!checks.backgroundAllowed) {
-                item {
-                    NoteCard(
-                        icon = Icons.Rounded.BatteryChargingFull,
-                        title = stringResource(R.string.background_title),
-                        body = stringResource(R.string.background_body),
-                    ) {
-                        CardTextButton(stringResource(R.string.allow)) { context.requestBackgroundOperation() }
-                        CardTextButton(stringResource(R.string.app_info)) { context.openAppInfo() }
-                    }
                 }
             }
         }
