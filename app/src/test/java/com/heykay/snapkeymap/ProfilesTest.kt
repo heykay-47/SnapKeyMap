@@ -56,6 +56,7 @@ class ProfilesTest {
         assertNull(config.profileNameError(" " + "a".repeat(40) + " "))
         assertEquals(R.string.profile_name_too_long, config.profileNameError("a".repeat(41)))
         assertEquals(R.string.profile_name_taken, config.profileNameError(" night "))
+        assertEquals("Only invisible characters count as empty", "", withoutControls(" \u0001\n"))
         assertNull("Its own name", config.profileNameError("NIGHT", "night"))
         assertEquals(R.string.profile_name_taken, config.profileNameError("Work", "night"))
     }

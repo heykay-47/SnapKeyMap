@@ -16,6 +16,8 @@ A press waits for another press or a hold only when a setting that applies at th
 
 A scheduled Profile has an entry for every gesture, so it never falls through to the active Profile. The app fills in Do nothing when it saves the schedule. Otherwise a gesture that the Profile's page shows as Do nothing would run the active Profile's action at night.
 
+The active Profile isn't a setting below the scheduled one, because one replaces the other. A press then waits only for what the scheduled Profile needs, just as if it were the active one. If it has nothing on Double press, two quick presses run its Press action twice, even if the active Profile has a Double press.
+
 The active Profile's actions are the normal actions. They are stored only in the Profile.
 
 Existing settings move to the new model without changing behaviour. The normal actions become one Profile. A gesture marked Only when unlocked gets the Lock-screen action Do nothing. Each Paused app becomes an App rule that pauses. This changes the saved data, so the backup format moves from 1 to 2. Version 1.4.0 restores both formats. Version 1.3 refuses a format-2 backup and asks to update the app first.

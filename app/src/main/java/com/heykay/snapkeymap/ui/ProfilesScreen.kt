@@ -74,6 +74,7 @@ import com.heykay.snapkeymap.texts
 import com.heykay.snapkeymap.withActiveProfile
 import com.heykay.snapkeymap.withNewProfile
 import com.heykay.snapkeymap.withProfileName
+import com.heykay.snapkeymap.withoutControls
 import com.heykay.snapkeymap.withoutProfile
 import java.time.ZonedDateTime
 import java.util.UUID
@@ -350,7 +351,7 @@ private fun ProfileNameDialog(
         onDismissRequest = onDismiss,
         title = stringResource(title),
         confirm = DialogAction(stringResource(confirm)) { onConfirm(name) },
-        confirmEnabled = problem == null && name.isNotBlank(),
+        confirmEnabled = problem == null && withoutControls(name).isNotEmpty(),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
     ) {
         if (help != null) Text(help, Modifier.padding(bottom = 12.dp))

@@ -26,7 +26,7 @@ Preconditions:
 
 - **Add and edit.** Run `sk tap Settings --expect Timing`, `sk tap Profiles --expect "Add a Profile"`, then `sk tap "Add a Profile" --expect Name`. Tap the field, type with `adb shell input text Test`, and `sk tap Add --expect Rename`. Tap `Double press` and choose `Do nothing`, if that differs from the active Profile. On Home, `Double press` still shows the old action.
 - **Switch.** On Home, tap the active Profile's name, then `Test`. The heading and the rows change. Ask the user for one press and compare `sk state`.
-- **Schedule.** Open `Schedule`, turn on `Use a schedule`, and choose `Test` with a start two minutes ahead and an end two minutes later. Stay on Home. `sk shot` before the start, during it and after the end: the sentence changes without a tap. Ask for one press in each, and check Press history for `Scheduled Profile Test: `.
+- **Schedule.** Make the original Profile active again. Open `Schedule`, turn on `Use a schedule`, and choose `Test` with a start two minutes ahead and an end two minutes later. Stay on Home. `sk shot` before the start, during it and after the end: the sentence changes without a tap. Ask for one press in each, and check Press history for `Scheduled Profile Test: `.
 - **Delete.** Open the Profile's page, tap `Delete Profile`, read the dialog, and tap `Delete`. With one Profile left, Home's card is gone.
 
 ## Gotchas

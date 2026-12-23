@@ -69,7 +69,7 @@ internal fun Config.sameInEveryProfile(gesture: Gesture): SnapAction? =
 /** What is wrong with [text] as the name of the Profile [id], or of a new one, or null. */
 @StringRes
 internal fun Config.profileNameError(text: String, id: String? = null): Int? {
-    val name = text.filterNot(Char::isISOControl).trim()
+    val name = withoutControls(text)
     return when {
         name.length > MAX_PROFILE_NAME_LENGTH -> R.string.profile_name_too_long
         profiles.any { it.id != id && it.name.equals(name, ignoreCase = true) } -> R.string.profile_name_taken

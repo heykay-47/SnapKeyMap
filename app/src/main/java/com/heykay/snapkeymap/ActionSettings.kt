@@ -50,8 +50,10 @@ sealed interface AppRule {
 }
 
 /** Control characters could fake extra lines in the Restore dialog, so names never contain them. */
+internal fun withoutControls(name: String): String = name.filterNot(Char::isISOControl).trim()
+
 internal fun cleanProfileName(name: String): String =
-    name.filterNot(Char::isISOControl).trim().take(MAX_PROFILE_NAME_LENGTH)
+    withoutControls(name).take(MAX_PROFILE_NAME_LENGTH)
         .dropLastWhile(Char::isHighSurrogate).trimEnd().ifEmpty { "Profile" }
 
 private val PACKAGE_NAME = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")

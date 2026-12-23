@@ -33,7 +33,7 @@ Preconditions:
 
 - Baseline from the README.
 - Write down the current action under each gesture row from `sk ui home`. Scroll the status card offscreen before tapping a gesture row.
-- For `run-action`: the status card reads `Ready`, and the user is there to press the key.
+- For `run-action`: the status card reads `Ready`, no schedule applies now (Home would say that another Profile is in use), and the user is there to press the key.
 
 - **Open the picker.** Run `sk tap Press --expect "Search actions and apps"`, then `sk ui picker`. `Current` shows the existing action when one is set (not for Do nothing), and the selected row has the `Selected` check.
 - **Choose an action.** Run `sk tap "Flashlight on / off" --expect "Use phone default"`, then `sk tap Save --expect "What the Snap Key does"`. Choosing an action returns to Home, and the `Press` row now reads `Flashlight on / off`. Save `sk ui after-pick`.
