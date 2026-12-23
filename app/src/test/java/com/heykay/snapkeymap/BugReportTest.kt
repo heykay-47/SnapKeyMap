@@ -171,6 +171,7 @@ class BugReportTest {
             mapOf(
                 DeviceAction.FLASHLIGHT to "Flashlight on / off",
                 DeviceAction.DO_NOT_DISTURB to "Do Not Disturb on / off",
+                DeviceAction.STOPWATCH to "Stopwatch start / stop",
                 DeviceAction.SCREENSHOT to "Take a screenshot",
                 DeviceAction.CIRCLE_TO_SEARCH to "Circle to Search",
                 DeviceAction.LOCK_SCREEN to "Lock the screen",
