@@ -31,13 +31,9 @@ When you report a detection problem, include your app version, ColorOS version, 
 
 Some banking apps lock you out while any accessibility service is on. They react to accessibility services in general, not to SnapKey Map in particular, and SnapKey Map can't change that. The key needs the SnapKey Map service, because key detection runs inside it.
 
-1. Add the **SnapKey service** tile to Quick Settings. It is separate from the **Snap Key** tile, which turns only the mapping on or off.
-2. Before you open the banking app, tap **SnapKey service** so it shows **Off**.
-3. When you finish in the banking app, tap the tile again. With Shizuku running and SnapKey Map allowed in it, the service turns back on. Otherwise Accessibility settings opens, and you turn on **SnapKey Map** there. Your mappings stay.
-
-On a locked phone, the tile asks you to unlock first. You can also turn **SnapKey Map** off and on in phone Settings, under **Accessibility**.
-
-While the service is off, the app can't receive key events, take screenshots, lock the screen, use Home or Back, or tell which app is in front. If the app detects your key through logs or precise input, detection can continue until Android stops the app. Don't rely on it.
+1. Before you open the banking app, open phone Settings and search for **Accessibility**.
+2. Turn off **SnapKey Map** in the list of accessibility apps.
+3. When you finish in the banking app, turn **SnapKey Map** back on. Your mappings stay.
 
 **Pause in apps** doesn't help here, because the service stays on while an app is paused.
 
