@@ -55,6 +55,12 @@ class BugReportTest {
     }
 
     @Test
+    fun aTimerIsReportedWithoutItsLength() {
+        val config = Config().withActions(mapOf(Gesture.SINGLE to SnapAction.Timer(5_400)))
+        assertTrue(buildReport(info, config, emptyList(), timeFormat).contains("Press: Start a timer; vibration:"))
+    }
+
+    @Test
     fun historyKeepsExactlyTheLastTwentyDetectionsInOrder() {
         val detections = (0L until 25L).map {
             SnapEngine.Detected(Gesture.SINGLE, it, DetectionSource.KEY_EVENT)
@@ -92,7 +98,19 @@ class BugReportTest {
         }
         assertEquals(20, report.lines().count { it.contains("[SYSTEM_LOG]") })
         assertFalse(report.contains("time-4 [SYSTEM_LOG]"))
-        assertFalse(report.contains("Triple press"))
+        assertTrue(report.contains("Triple press: Do nothing"))
+    }
+
+    @Test
+    fun urlKeepsTheLastDetectionWhenEveryGestureHasALongAction() {
+        val config = Config().withActions(
+            Gesture.entries.associateWith { SnapAction.Device(DeviceAction.INTERNET_PANEL) } +
+                (Gesture.SINGLE to SnapAction.Ringer(RingerMode.entries.toList())),
+        )
+        val last = SnapEngine.Detected(Gesture.TAP_HOLD, 123L, DetectionSource.PRECISE_INPUT)
+
+        assertTrue(queryFields(bugReportUrl(info, config, last, timeFormat)).getValue("actions")
+            .endsWith("Last: Tap, then hold at time-123 [PRECISE_INPUT]"))
     }
 
     @Test
@@ -165,6 +183,7 @@ class BugReportTest {
             mapOf(
                 DeviceAction.FLASHLIGHT to "Flashlight on / off",
                 DeviceAction.DO_NOT_DISTURB to "Do Not Disturb on / off",
+                DeviceAction.STOPWATCH to "Stopwatch start / stop",
                 DeviceAction.SCREENSHOT to "Take a screenshot",
                 DeviceAction.CIRCLE_TO_SEARCH to "Circle to Search",
                 DeviceAction.LOCK_SCREEN to "Lock the screen",

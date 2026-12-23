@@ -189,7 +189,7 @@ object SnapEngine {
         inputReader = InputReader(app, ::onInputEvent, ::onInputLiveChanged, { delivery.stamp }) { task ->
             main.post { task() }; Unit
         }
-        Notifications.createChannel(app)
+        Notifications.createChannels(app)
         scope.launch {
             store.config.collect { updateInputSource() }
         }
@@ -495,7 +495,10 @@ object SnapEngine {
     /** Known Oppo logs report edges; other learned logs retain the silence-based fallback. */
     private fun onLogKeyLine(timestamp: String, explicitEdges: Boolean, down: Boolean?) {
         val config = store.config.value
-        logGestures.listenFor(config, pressContext(), canDetectHold = explicitEdges || config.holdRepeats)
+        logGestures.listenFor(
+            config, pressContext(),
+            canDetectHold = explicitEdges || config.holdRepeats, canDetectTriple = explicitEdges,
+        )
         if (explicitEdges) {
             inputPressed = false
             oplusEdges.accept(timestamp, down)

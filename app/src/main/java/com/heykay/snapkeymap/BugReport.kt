@@ -63,6 +63,7 @@ private fun actionKind(action: SnapAction): String = when (action) {
     is SnapAction.OpenShortcut -> "Open a shortcut"
     is SnapAction.OpenLink -> "Open a link"
     is SnapAction.CallContact -> "Call a contact"
+    is SnapAction.Timer -> "Start a timer"
     is SnapAction.Device -> action.action.englishName
     is SnapAction.Ringer -> "Ringer: ${action.modes.joinToString(" → ") { it.englishName }}"
 }
@@ -77,7 +78,7 @@ private fun vibrationSummary(config: Config, gesture: Gesture): String = when (v
     else -> vibrationName(config.vibration(gesture))
 }
 
-private fun actionsSummary(config: Config): String = config.listedGestures().joinToString("\n") { gesture ->
+private fun actionsSummary(config: Config): String = Gesture.entries.joinToString("\n") { gesture ->
     "${gesture.englishName}: ${actionKind(config.action(gesture))}; vibration: ${vibrationSummary(config, gesture)}; " +
         "unlocked-only: ${if (gesture in config.unlockedOnly) "on" else "off"}"
 }
@@ -134,7 +135,7 @@ fun bugReportUrl(
         "log-access" to encodeReportField(logAccess, 100),
         "teach" to encodeReportField(learnedKeySummary(config), 400),
         "actions" to encodeReportField(actionsSummary(config) + "\nLast: " +
-            (last?.let { detectionText(it, timeFormat) } ?: "None yet"), 700),
+            (last?.let { detectionText(it, timeFormat) } ?: "None yet"), 800),
     )
     return "https://github.com/heykay-47/SnapKeyMap/issues/new?template=bug_report.yml&" +
         fields.joinToString("&") { (key, value) -> "$key=$value" }

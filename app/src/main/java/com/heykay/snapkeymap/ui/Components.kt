@@ -57,8 +57,10 @@ import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.DoNotDisturbOn
 import androidx.compose.material.icons.rounded.FlashlightOn
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.HourglassBottom
 import androidx.compose.material.icons.rounded.ImageSearch
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Looks3
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Nfc
@@ -152,7 +154,8 @@ fun SnapScaffold(
 
 fun gestureIcon(gesture: Gesture): ImageVector = when (gesture) {
     Gesture.SINGLE -> Icons.Rounded.TouchApp
-    Gesture.DOUBLE, Gesture.TRIPLE -> Icons.Rounded.Repeat
+    Gesture.DOUBLE -> Icons.Rounded.Repeat
+    Gesture.TRIPLE -> Icons.Rounded.Looks3
     Gesture.LONG -> Icons.Rounded.Timer
     Gesture.TAP_HOLD -> Icons.Rounded.Timer
 }
@@ -164,9 +167,11 @@ fun actionIcon(action: SnapAction): ImageVector = when (action) {
     is SnapAction.OpenLink -> Icons.Rounded.Link
     is SnapAction.CallContact -> Icons.Rounded.Call
     is SnapAction.Ringer -> Icons.Rounded.Vibration
+    is SnapAction.Timer -> Icons.Rounded.HourglassBottom
     is SnapAction.Device -> when (action.action) {
         DeviceAction.FLASHLIGHT -> Icons.Rounded.FlashlightOn
         DeviceAction.DO_NOT_DISTURB -> Icons.Rounded.DoNotDisturbOn
+        DeviceAction.STOPWATCH -> Icons.Rounded.Timer
         DeviceAction.SCREENSHOT -> Icons.Rounded.Screenshot
         DeviceAction.CIRCLE_TO_SEARCH -> Icons.Rounded.ImageSearch
         DeviceAction.LOCK_SCREEN -> Icons.Rounded.Lock

@@ -271,7 +271,7 @@ fun SetupScreen(
                         OutlinedButton(onClick = { context.openAppInfo() }) { Text("App info") }
                     }
                     SetupPage.NOTIFICATIONS -> {
-                        Text("Notifications are only for telling you when detection is paused. They are optional; " +
+                        Text("Notifications tell you when detection is paused and show a running stopwatch. They are optional; " +
                             "your key actions still work without them.")
                         val prefs = remember { context.getSharedPreferences("setup_ui", Context.MODE_PRIVATE) }
                         var asked by remember { mutableStateOf(prefs.getBoolean("notifications_asked", false)) }
@@ -300,7 +300,7 @@ fun SetupScreen(
                         Text("Tap a gesture to choose what it does. At least one action is needed. " +
                             "After finishing, try the key and check Last: on the home screen.")
                         SettingsCard {
-                            Gesture.DETECTED.forEachIndexed { index, gesture ->
+                            Gesture.entries.forEachIndexed { index, gesture ->
                                 if (index > 0) HorizontalDivider()
                                 GestureRow(
                                     gesture = gesture,

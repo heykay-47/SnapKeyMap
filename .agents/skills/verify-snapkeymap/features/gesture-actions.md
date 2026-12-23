@@ -1,11 +1,13 @@
 # Gesture actions
 
-For each gesture (`Press`, `Double press`, `Press & hold`, `Tap, then hold`) the user picks an action from a searchable list. When the Snap Key is pressed that way, the action runs.
+For each gesture (`Press`, `Double press`, `Triple press`, `Press & hold`, `Tap, then hold`) the user picks an action from a searchable list. When the Snap Key is pressed that way, the action runs.
 
 ## Sub-features
 
 - `pick-device`: built-in actions grouped under `Phone`, `Screen & navigation`, `Music & video` and `Open`. Examples: `Flashlight on / off`, `Do Not Disturb on / off`, `Take a screenshot`, `Circle to Search`, `Play / pause`, `Camera`.
 - `pick-ringer`: `Ringer mode` opens a preset sheet, with `New preset` and `Edit <modes>`. The editor offers Preview, Save, Cancel and Delete. With Silent in the preset and no Shizuku, `Why?` expands the explanation inline and turns into `Hide`; no dialog opens over the sheet. Selecting a preset assigns its cycle, such as `Ring → Vibrate → Silent`.
+- `pick-stopwatch`: `Stopwatch start / stop` under `Phone`. One press starts it, the next stops it and shows the time. All gestures share one stopwatch.
+- `pick-timer`: `Timer…` under `Phone` opens a dialog with quick lengths (`1 minute` to `1 hour`), `Hours`, `Minutes` and `Seconds` fields, and `Save`. The row on Home then reads `Timer for 5 minutes`.
 - `pick-app`: launcher apps, found with `Search actions and apps`.
 - `pick-open-or-leave`: the `Open or leave` switch under the `Open an app` header. It applies to the current app at once, or else to the app picked next. The row on Home then reads `Open or leave <app>`.
 - `pick-more`: under the `More` header, `Call a contact…` (the system contact picker), `Open a link…` (a dialog with a `Link` field and `Save`), `App shortcut…`.
@@ -16,7 +18,7 @@ For each gesture (`Press`, `Double press`, `Press & hold`, `Tap, then hold`) the
 
 ## How to get to it (user POV)
 
-- Home → a gesture row (`Press`, `Double press`, `Press & hold`, `Tap, then hold`). The picker's title is the gesture's name.
+- Home → a gesture row (`Press`, `Double press`, `Triple press`, `Press & hold`, `Tap, then hold`). The picker's title is the gesture's name.
 - During setup, the last page offers the same picker.
 
 ## Driving it with sk
@@ -33,6 +35,8 @@ Preconditions:
 - **Choose a vibration.** Open `Press` again, then `sk tap Vibration --expect Default` and `sk ui vibration`. Record the selected choice, tap another one, and capture `sk state after-vibration`; `dumpsys vibrator_manager` should show the new pattern. Leave with `sk back` twice, reopen, and show the choice persisted. Restore the recorded choice.
 - **Run it.** Run `sk state before-press`, then ask the user for one single press. Run `sk state after-press` and `sk shot after-press`. Proof requires torch lines with the app's PID and a recent `Last: press` on the card. Ask for a second press and verify the torch returns to its starting state.
 - **Open or leave.** Turn on `Open or leave`, pick a harmless app that has no App rule, and start from the home screen. Ask for one press: the app opens. Ask for another once it shows: the home screen returns. `sk doctor` prints the foreground window after each press.
+- **Stopwatch.** Make sure none is running, then ask for one press. With notifications allowed, `Stopwatch running` counts up in the shade with a `Stop` button. Ask for a second press: `Stopwatch: <time>` shows for about 5 s, even with Show confirmations off, and stays as a notification. Never leave one running.
+- **Timer.** Ask before you start one, because it rings in the user's clock app. Pick a length with time to spare, check it in the clock app and cancel it there.
 - **Restore.** Open `Press` again, set `Open or leave` back to what it was, and choose the action you recorded (search it with `/mnt/c/platform-tools/adb.exe shell input text`, or scroll to it). Show the row with its original value in `sk ui restored`.
 
 ## Gotchas
@@ -40,6 +44,8 @@ Preconditions:
 - `Open or leave` ignores a press for up to 1.5 s while the app is still opening or closing. `uiautomator` suspends the service, so after `sk ui` switch to another app and back before you test leaving. Otherwise the press may open the app again.
 - Actions marked as needing the service (`Take a screenshot`, `Lock the screen`, `Go back`, …) do nothing while `accessibility service: off`.
 - With `Double press` or `Tap, then hold` set, a single press waits for the double-press window before it runs. Wait about 1 s before `sk state after-press`.
+- With `Triple press` set, `Double press` waits for the same window after its release, and two presses with no `Double press` action only change `Last:` to `double press`. Three presses run `Triple press` on the third press.
+- `Triple press` shows `Your phone doesn't report when you let go of the key…` and can't be tapped when the taught log line doesn't report releases.
 - `Press & hold` and `Tap, then hold` show `Your phone doesn't report holding the key…` and can't be tapped when the taught key can't detect holds.
 - Choosing `Do Not Disturb on / off`, or `Ringer mode` with Silent and no Shizuku, opens an `Allow Do Not Disturb access?` dialog instead of returning Home. Its buttons are `Not now` (`Done` once access is granted) and one confirm: `Allow with Shizuku` when Shizuku is available and hasn't failed, otherwise `Open settings`. It returns Home by itself once access is granted.
 - Running `Do Not Disturb on / off` (or Silent without Shizuku) while unlocked and without DND access opens one `Allow Do Not Disturb access?` dialog over the current app, with a `Don't ask again` checkbox and two buttons, `Not now` and one confirm: `Allow with Shizuku` when Shizuku is available and hasn't failed, otherwise `Open settings`. The checkbox is saved as soon as it is ticked, so it also holds after `Open settings`. Granting the access clears it. It closes by itself once access is granted. An action that needs the SnapKey Map service while it's off opens `Turn on the SnapKey Map service?` with the same checkbox, `Not now` and `Open settings`. While locked, the action shows a toast instead. Granting access changes phone settings, so ask the user before you tap a grant button.

@@ -359,6 +359,7 @@ class SettingsBackupTest {
             listOf(
                 "Press" to "Open Example app (com.example.app)",
                 "Double press" to "Call Example contact (+123456789)",
+                "Triple press" to "Do nothing",
                 "Press & hold" to "Route home (com.example.maps/.RouteActivity)",
                 "Tap, then hold" to "Open sms:+123456789",
             ),
@@ -372,6 +373,7 @@ class SettingsBackupTest {
             listOf(
                 "Press" to "Task (com.example.tasker)",
                 "Double press" to "Example (intent:#Intent;action=example;end)",
+                "Triple press" to "Do nothing",
                 "Press & hold" to "Do nothing",
                 "Tap, then hold" to "Do nothing",
             ),
@@ -388,7 +390,7 @@ class SettingsBackupTest {
                 "Press in com.example.camera" to "Take a screenshot",
                 "Triple press in the Night Profile" to "Do Not Disturb on / off",
             ),
-            parsed(backupToJson(source)).actionSummary(EnglishTexts).drop(Gesture.DETECTED.size),
+            parsed(backupToJson(source)).actionSummary(EnglishTexts).drop(Gesture.entries.size),
         )
         val triple = source.withAction(Gesture.TRIPLE, SnapAction.OpenLink("https://example.com/3"))
         assertTrue(("Triple press" to "Open https://example.com/3") in parsed(backupToJson(triple)).actionSummary(EnglishTexts))
@@ -412,6 +414,36 @@ class SettingsBackupTest {
                 .map { "Press$it" to "Open or leave Maps (com.example.maps)" },
             backup.actionSummary(EnglishTexts).filter { it.second != "Do nothing" },
         )
+    }
+
+    @Test
+    fun stopwatchAndTimerAreRestoredAndListedInEveryPlace() {
+        val actions = mapOf(
+            Gesture.SINGLE to SnapAction.Device(DeviceAction.STOPWATCH),
+            Gesture.DOUBLE to SnapAction.Timer(90),
+        )
+        val original = Config(
+            profiles = listOf(Profile("default", "Default", actions), Profile("night", "Night", actions)),
+            lockScreenActions = actions,
+            screenOffActions = actions,
+            appRules = mapOf("com.example.camera" to AppRule.Use(actions)),
+        )
+        val backup = parsed(backupToJson(original))
+        assertEquals(original, backup.applyTo(Config()))
+        assertEquals(
+            listOf("", " on the lock screen", " with the screen off", " in com.example.camera", " in the Night Profile")
+                .flatMap { listOf("Press$it" to "Stopwatch start / stop", "Double press$it" to "Timer for 1 minute 30 seconds") },
+            backup.actionSummary(EnglishTexts).filter { it.second != "Do nothing" },
+        )
+    }
+
+    @Test
+    fun refusesATimerLengthThatIsOutOfRangeOrNotANumber() {
+        listOf(0, -1, 86_401, 5_000_000_000L, 1.5, "300", JSONObject.NULL).forEach { seconds ->
+            val timer = JSONObject().put("type", "timer").put("seconds", seconds)
+            assertRejected(json().apply { activeActions().put("SINGLE", timer) }.toString())
+            assertRejected(json().apply { getJSONObject("lockScreenActions").put("SINGLE", timer) }.toString())
+        }
     }
 
     @Test
@@ -518,10 +550,9 @@ class SettingsBackupTest {
         assertEquals(DEFAULT_RINGER_VIBRATIONS, restored.ringerVibrations)
         assertEquals(500L, restored.doublePressWindowMs)
         assertEquals(LearnedKey(317, 759), restored.keyEvent)
-        assertEquals(
-            listOf("Press", "Double press", "Press & hold", "Tap, then hold"),
-            parsed(FORMAT_1).actionSummary(EnglishTexts).map { it.first },
-        )
+        val summary = parsed(FORMAT_1).actionSummary(EnglishTexts)
+        assertEquals(Gesture.entries.map { it.englishName }, summary.map { it.first })
+        assertTrue(("Triple press" to "Do nothing") in summary)
     }
 
     @Test

@@ -67,6 +67,9 @@ data class Config(
     val isTaught get() = keyEvent != null || logSignature?.isUsable == true
     /** A hold needs either explicit down/up edges or log lines that repeat while held. */
     val canDetectHold get() = keyEvent != null || inputKey != null || logSignature?.hasExplicitKeyEdges == true || holdRepeats
+    /** Without explicit edges a release is known only [releaseGapMs] later, so three quick presses look like one. */
+    val canDetectTriple get() =
+        keyEvent != null || inputKey != null || logSignature == null || logSignature.hasExplicitKeyEdges
 
     val activeProfile get() = profiles.first { it.id == activeProfileId }
     val actions get() = activeProfile.actions

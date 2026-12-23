@@ -24,7 +24,7 @@ CURRENT = EVIDENCE_ROOT / ".current"
 # Titles of the app's screens. One of them on screen means the app is usable.
 SCREEN_TITLES = [
     "SnapKey Map", "Settings", "Help & feedback", "Themes", "About", "Open-source licences", "Teach your Snap Key",
-    "Press", "Double press", "Press & hold", "Tap, then hold",
+    "Press", "Double press", "Triple press", "Press & hold", "Tap, then hold",
 ]
 # uiautomator suspends the accessibility service while it dumps, so the status card shows this
 # warning and a Fix button only in the dump. Afterwards the card shrinks and every row below moves up.

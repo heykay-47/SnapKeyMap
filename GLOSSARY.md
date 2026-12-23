@@ -34,6 +34,14 @@ _Avoid_: Test, preview
 The short message after an **Action** runs, such as "Vibrate". The user can hide confirmations. Errors and permission reminders still show.
 _Avoid_: Toast, pop-up
 
+**Stopwatch**:
+The **Action** that starts counting on one press and shows the time on the next. All **Gestures** share one stopwatch, which a restart of the phone clears.
+_Avoid_: Timer, chronometer
+
+**Timer**:
+The **Action** that starts a countdown of a chosen length in the phone's clock app. SnapKey Map doesn't run the countdown itself.
+_Avoid_: Alarm, stopwatch
+
 **Lock-screen action**:
 What a **Gesture** does while the lock screen is showing: the same **Action**, nothing, or a different **Action**.
 _Avoid_: Locked action, only when unlocked
