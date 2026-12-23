@@ -69,7 +69,7 @@ class TaskerTest {
     @Test
     fun pressHistoryNamesTheTaskAndTheProblemButNeverSaysItRan() {
         val task = SnapAction.TaskerTask("Lights on")
-        fun lines(result: ActionResult) = PressOutcome.Ran(task, result).lines(EnglishTexts) { null }
+        fun lines(result: ActionResult) = PressOutcome.Ran(task, ActionSource.ACTIVE_PROFILE, result).lines(EnglishTexts) { null }
         val problem = TaskerStatus.EXTERNAL_ACCESS_OFF.message(EnglishTexts, task.task)
         assertEquals(
             listOf("Tasker: Lights on", EnglishTexts.get(R.string.press_not_run), problem),
