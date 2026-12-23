@@ -29,6 +29,10 @@ With **Open or leave**, check that the SnapKey Map service is on. Then switch to
 
 Open **⋮ › Help & feedback › Press history**. If the press is listed, the entry says what ran or why nothing ran. If it isn't listed, SnapKey Map didn't notice it. Check the status on the home screen, then teach the key again.
 
+## Nothing happens with the screen off
+
+Press the key once with the screen off, then open **⋮ › Help & feedback › Press history**. If the press isn't listed, your phone didn't report it to SnapKey Map. Allow background activity for SnapKey Map and try again. If it is listed, the entry says what ran or why nothing ran. To choose what a gesture does then, tap it and open **With the screen off**.
+
 ## The key stops working after a restart
 
 If the app shows **Waiting for Shizuku**, start Shizuku again. Your phone didn't grant the log permission, so the app reads the log through Shizuku.
@@ -70,7 +74,7 @@ Look in **Settings > App rules**. **Press history**, in Help & feedback, also sa
 
 The home screen shows the actions of the active Profile. While a schedule applies, another Profile is used instead, and the home screen says which one and until when. The schedule doesn't change which Profile is active. To change it or turn it off, open **Settings > Profiles > Schedule**.
 
-Lock-screen actions and App rules are the same in every Profile and come before it. **Press history**, in Help & feedback, says when an action came from one of them or from the scheduled Profile.
+Screen-off actions, Lock-screen actions and App rules are the same in every Profile and come before it. **Press history**, in Help & feedback, says when an action came from one of them or from the scheduled Profile.
 
 ## The Profile widget doesn't switch or shows an old Profile
 

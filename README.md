@@ -65,7 +65,7 @@
 
 Assign one action each to **Press**, **Double press**, **Triple press**, **Press & hold**, and **Tap, then hold**. For the last gesture, tap once, then hold the second press. When it is assigned, a quick double press runs on release instead of on the second press down. When Triple press has an action, a press or double press waits a split second to see if another press follows. Two quick presses then count as a double press, even if Double press does nothing.
 
-To make a gesture do something else, or nothing, on the lock screen, tap it and then **On the lock screen**.
+To make a gesture do something else, or nothing, on the lock screen or with the screen off, tap it and then **On the lock screen** or **With the screen off**. Not every phone reports the key while the screen is off.
 
 | Category | Actions |
 | --- | --- |
@@ -79,7 +79,7 @@ To make a gesture do something else, or nothing, on the lock screen, tap it and 
 
 **App rules** let the Snap Key do something else in one app, or nothing. Open **Settings > App rules**, tap **Add an app**, then pause the app or choose an action for a gesture. Gestures you don't change do what they normally do.
 
-**Profiles** let you keep several sets of actions and switch between them on the home screen. Open **Settings > Profiles** and tap **Add a Profile**. It starts as a copy of the active one. With **Schedule**, another Profile takes over at the same time every day, such as at night, without changing which one is active. **Add widget** puts the Profile in use on your phone's home screen, and a tap switches to the next one. Lock-screen actions, App rules and vibrations are the same in every Profile.
+**Profiles** let you keep several sets of actions and switch between them on the home screen. Open **Settings > Profiles** and tap **Add a Profile**. It starts as a copy of the active one. With **Schedule**, another Profile takes over at the same time every day, such as at night, without changing which one is active. **Add widget** puts the Profile in use on your phone's home screen, and a tap switches to the next one. Lock-screen actions, Screen-off actions, App rules and vibrations are the same in every Profile.
 
 In **Settings** you can also hide confirmation pop-ups. Errors still show.
 
