@@ -71,7 +71,12 @@ enum class RingerMode(val englishName: String, @StringRes val label: Int) {
 
 sealed interface SnapAction {
     data object NoAction : SnapAction
-    data class OpenApp(val packageName: String, val appName: String) : SnapAction
+    /** With [leaveWhenInFront], it goes to the home screen instead when the app is already in front. */
+    data class OpenApp(
+        val packageName: String,
+        val appName: String,
+        val leaveWhenInFront: Boolean = false,
+    ) : SnapAction
     /** An app shortcut (a Tasker task, a Maps route...) stored as an intent URI. */
     data class OpenShortcut(val intentUri: String, val name: String) : SnapAction
     data class OpenLink(val url: String) : SnapAction {
@@ -101,7 +106,7 @@ sealed interface SnapAction {
 
     fun label(texts: Texts): String = when (this) {
         NoAction -> texts.get(R.string.action_do_nothing)
-        is OpenApp -> texts.get(R.string.action_open, appName)
+        is OpenApp -> texts.get(if (leaveWhenInFront) R.string.action_open_or_leave else R.string.action_open, appName)
         is OpenShortcut -> name
         is OpenLink -> texts.get(R.string.action_open, url)
         is CallContact -> texts.get(R.string.action_call, name)
@@ -117,7 +122,10 @@ sealed interface SnapAction {
         val json = JSONObject()
         when (this) {
             NoAction -> json.put("type", "none")
-            is OpenApp -> json.put("type", "app").put("package", packageName).put("name", appName)
+            is OpenApp -> {
+                json.put("type", "app").put("package", packageName).put("name", appName)
+                if (leaveWhenInFront) json.put("leaveWhenInFront", true)
+            }
             is OpenShortcut -> json.put("type", "shortcut").put("uri", intentUri).put("name", name)
             is OpenLink -> json.put("type", "link").put("url", url)
             is CallContact -> json.put("type", "contact").put("number", number).put("name", name)
@@ -134,7 +142,11 @@ sealed interface SnapAction {
                 val json = JSONObject(text)
                 when (json.getString("type")) {
                     "none" -> NoAction
-                    "app" -> OpenApp(json.getString("package"), json.getString("name"))
+                    "app" -> OpenApp(
+                        json.getString("package"),
+                        json.getString("name"),
+                        json.has("leaveWhenInFront") && json.get("leaveWhenInFront") as Boolean,
+                    )
                     "shortcut" -> OpenShortcut(json.getString("uri"), json.getString("name"))
                     "link" -> OpenLink(json.getString("url"))
                     "contact" -> CallContact(json.getString("number"), json.getString("name"))

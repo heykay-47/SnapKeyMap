@@ -79,6 +79,7 @@ class SnapActionTest {
     fun labelsNameWhatTheActionOpens() {
         assertEquals("Do nothing", SnapAction.NoAction.label(EnglishTexts))
         assertEquals("Open 100% Maps", SnapAction.OpenApp("com.example.maps", "100% Maps").label(EnglishTexts))
+        assertEquals("Open or leave Maps", SnapAction.OpenApp("com.example.maps", "Maps", leaveWhenInFront = true).label(EnglishTexts))
         assertEquals("Open https://example.com/a%20b", SnapAction.OpenLink("https://example.com/a%20b").label(EnglishTexts))
         assertEquals("Call Mum", SnapAction.CallContact("+15551234567", "Mum").label(EnglishTexts))
         assertEquals("Route home", SnapAction.OpenShortcut("intent:#Intent;end", "Route home").label(EnglishTexts))
@@ -90,6 +91,14 @@ class SnapActionTest {
             listOf(RingerMode.RING, RingerMode.SILENT, RingerMode.VIBRATE),
         ).spokenLabel(EnglishTexts))
         assertEquals("Open Maps", SnapAction.OpenApp("com.example.maps", "Maps").spokenLabel(EnglishTexts))
+    }
+
+    @Test
+    fun openAppKeepsWhetherItLeavesAndOlderOnesOnlyOpen() {
+        val saved = """{"type":"app","package":"com.example.maps","name":"Maps"}"""
+        val open = SnapAction.OpenApp("com.example.maps", "Maps")
+        assertEquals(open, SnapAction.fromJson(saved))
+        listOf(open, open.copy(leaveWhenInFront = true)).forEach { assertEquals(it, SnapAction.fromJson(it.toJson())) }
     }
 
     @Test

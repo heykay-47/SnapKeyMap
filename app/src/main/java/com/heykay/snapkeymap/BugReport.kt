@@ -59,7 +59,7 @@ internal fun learnedKeySummary(config: Config): String = listOf(
 
 private fun actionKind(action: SnapAction): String = when (action) {
     SnapAction.NoAction -> "Do nothing"
-    is SnapAction.OpenApp -> "Open an app"
+    is SnapAction.OpenApp -> if (action.leaveWhenInFront) "Open or leave an app" else "Open an app"
     is SnapAction.OpenShortcut -> "Open a shortcut"
     is SnapAction.OpenLink -> "Open a link"
     is SnapAction.CallContact -> "Call a contact"

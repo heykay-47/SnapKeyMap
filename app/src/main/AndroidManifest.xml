@@ -17,6 +17,11 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- Home screens, so the app can tell that the user left another app. Not all of them have a launcher icon. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
         <!-- Apps that offer shortcuts (direct dial, Tasker tasks, ...). -->
         <intent>
             <action android:name="android.intent.action.CREATE_SHORTCUT" />

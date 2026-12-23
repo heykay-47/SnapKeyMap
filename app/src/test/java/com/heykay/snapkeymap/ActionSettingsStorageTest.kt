@@ -111,7 +111,7 @@ class ActionSettingsStorageTest {
                 activeProfileId = "night",
                 schedule = ProfileSchedule("default", 22 * 60, 7 * 60),
                 lockScreenActions = mapOf(Gesture.SINGLE to SnapAction.Device(DeviceAction.FLASHLIGHT)),
-                screenOffActions = mapOf(Gesture.LONG to SnapAction.NoAction),
+                screenOffActions = mapOf(Gesture.LONG to SnapAction.OpenApp("com.example.maps", "Maps", leaveWhenInFront = true)),
                 appRules = mapOf(
                     "com.example.camera" to AppRule.Use(mapOf(Gesture.DOUBLE to SnapAction.OpenLink("https://example.com"))),
                     "com.example.paused" to AppRule.Pause,

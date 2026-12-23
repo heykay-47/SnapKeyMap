@@ -7,6 +7,7 @@ For each gesture (`Press`, `Double press`, `Press & hold`, `Tap, then hold`) the
 - `pick-device`: built-in actions grouped under `Phone`, `Screen & navigation`, `Music & video` and `Open`. Examples: `Flashlight on / off`, `Do Not Disturb on / off`, `Take a screenshot`, `Circle to Search`, `Play / pause`, `Camera`.
 - `pick-ringer`: `Ringer mode` opens a preset sheet, with `New preset` and `Edit <modes>`. The editor offers Preview, Save, Cancel and Delete. With Silent in the preset and no Shizuku, `Why?` expands the explanation inline and turns into `Hide`; no dialog opens over the sheet. Selecting a preset assigns its cycle, such as `Ring → Vibrate → Silent`.
 - `pick-app`: launcher apps, found with `Search actions and apps`.
+- `pick-open-or-leave`: the `Open or leave` switch under the `Open an app` header. It applies to the current app at once, or else to the app picked next. The row on Home then reads `Open or leave <app>`.
 - `pick-more`: under the `More` header, `Call a contact…` (the system contact picker), `Open a link…` (a dialog with a `Link` field and `Save`), `App shortcut…`.
 - `pick-nothing`: `Do nothing`, at the top outside the sections.
 - `pick-vibration`: below `Current`, the `Vibration` row opens a sheet of choices: `Off`, `Tick`, `Click`, `Heavy click`, `Double click` and `Long buzz`, with the default marked `Default` and a `Preview <pattern>` button on each. Picking one saves it at once and plays it. For a Ringer action the sheet lists each of its modes instead (Vibrate also offers its default, `Triple click`). All Ringer actions share these. The row is hidden while the gesture is `Do nothing`.
@@ -31,10 +32,12 @@ Preconditions:
 - **Confirm it persists.** Run `sk tap About --expect Back`, then `sk back`, then `sk ui persisted`. The row still reads `Flashlight on / off`.
 - **Choose a vibration.** Open `Press` again, then `sk tap Vibration --expect Default` and `sk ui vibration`. Record the selected choice, tap another one, and capture `sk state after-vibration`; `dumpsys vibrator_manager` should show the new pattern. Leave with `sk back` twice, reopen, and show the choice persisted. Restore the recorded choice.
 - **Run it.** Run `sk state before-press`, then ask the user for one single press. Run `sk state after-press` and `sk shot after-press`. Proof requires torch lines with the app's PID and a recent `Last: press` on the card. Ask for a second press and verify the torch returns to its starting state.
+- **Open or leave.** Turn on `Open or leave`, pick a harmless app, and start from the home screen. Ask for one press: the app opens. Ask for another once it shows: the home screen returns. `sk doctor` prints the foreground window after each press.
 - **Restore.** Open `Press` again and choose the action you recorded (search it with `/mnt/c/platform-tools/adb.exe shell input text`, or scroll to it). Show the row with its original value in `sk ui restored`.
 
 ## Gotchas
 
+- `Open or leave` ignores a press for up to 1.5 s while the app is still opening or closing. `uiautomator` suspends the service, so after `sk ui` switch to another app and back before you test leaving. Otherwise the press may open the app again.
 - Actions marked as needing the service (`Take a screenshot`, `Lock the screen`, `Go back`, …) do nothing while `accessibility service: off`.
 - With `Double press` or `Tap, then hold` set, a single press waits for the double-press window before it runs. Wait about 1 s before `sk state after-press`.
 - `Press & hold` and `Tap, then hold` show `Your phone doesn't report holding the key…` and can't be tapped when the taught key can't detect holds.
