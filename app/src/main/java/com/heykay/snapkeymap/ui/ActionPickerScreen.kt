@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Link
@@ -128,6 +130,7 @@ internal fun ActionPickerScreen(
     val torch by ActionRunner.torch.collectAsStateWithLifecycle()
     val torchLevels = torch?.levels
     var showTaskerDialog by rememberSaveable { mutableStateOf(false) }
+    var broadcastDraft by rememberSaveable(stateSaver = BroadcastDraftSaver) { mutableStateOf<BroadcastDraft?>(null) }
     var showDndDialog by rememberSaveable { mutableStateOf(false) }
     var leaveNextPick by rememberSaveable { mutableStateOf(false) }
     var showVibrationSheet by rememberSaveable { mutableStateOf(false) }
@@ -216,8 +219,19 @@ internal fun ActionPickerScreen(
             stringResource(R.string.in_this_app_intro, stringResource(gesture.title), it.shownName)
         }.orEmpty()
     }
+    // Remembered here, so the list is where it was after the user chose an app for a broadcast.
+    val listState = rememberLazyListState()
+    val choosingFor = broadcastDraft?.takeIf { it.choosingApp }
+    if (choosingFor != null) {
+        BroadcastAppScreen(
+            onDone = { broadcastDraft = choosingFor.copy(choosingApp = false) },
+            onPick = { broadcastDraft = choosingFor.copy(app = it, choosingApp = false) },
+        )
+        return
+    }
     SnapScaffold(title = stringResource(title), onBack = onDone) { padding ->
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize().consumeWindowInsets(padding).imePadding(),
             contentPadding = padding,
         ) {
@@ -359,7 +373,8 @@ internal fun ActionPickerScreen(
             val showLink = matches("Open a link, website, URL, deep link")
             val showShortcut = matches("App shortcut, Tasker")
             val showTasker = matches(texts.get(R.string.tasker_search))
-            if (showCall || showLink || showShortcut || showTasker) {
+            val showBroadcast = matches(texts.get(R.string.broadcast_search))
+            if (showCall || showLink || showShortcut || showTasker || showBroadcast) {
                 item { SectionHeader("More", Modifier.padding(horizontal = 16.dp)) }
                 if (showCall) item {
                     PickRow(
@@ -398,6 +413,16 @@ internal fun ActionPickerScreen(
                         role = Role.Button,
                         onClick = pickTaskerTask,
                     )
+                }
+                if (showBroadcast) item {
+                    val broadcast = current as? SnapAction.SendBroadcast
+                    PickRow(
+                        icon = { VectorIcon(Icons.Rounded.Campaign) },
+                        title = stringResource(R.string.broadcast_pick),
+                        subtitle = broadcast?.label(texts) ?: stringResource(R.string.broadcast_description),
+                        selected = broadcast != null,
+                        role = Role.Button,
+                    ) { broadcastDraft = BroadcastDraft(broadcast) }
                 }
                 if (showShortcut) item {
                     PickRow(
@@ -482,6 +507,17 @@ internal fun ActionPickerScreen(
             onConfirm = { url ->
                 showLinkDialog = false
                 choose(SnapAction.OpenLink(url))
+            },
+        )
+    }
+    broadcastDraft?.let { draft ->
+        BroadcastDialog(
+            draft = draft,
+            onChange = { broadcastDraft = it },
+            onDismiss = { broadcastDraft = null },
+            onConfirm = { broadcast ->
+                broadcastDraft = null
+                choose(broadcast)
             },
         )
     }
@@ -584,6 +620,7 @@ private fun PickRow(
                 Text(
                     subtitle,
                     maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = if (subtitleDescription == null) Modifier
                     else Modifier.semantics { contentDescription = subtitleDescription },
                 )

@@ -54,6 +54,7 @@ import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.DoNotDisturbOn
 import androidx.compose.material.icons.rounded.FlashlightOn
@@ -174,6 +175,7 @@ fun actionIcon(action: SnapAction): ImageVector = when (action) {
     is SnapAction.Ringer -> Icons.Rounded.Vibration
     is SnapAction.Timer -> Icons.Rounded.HourglassBottom
     is SnapAction.TaskerTask -> Icons.Rounded.SmartToy
+    is SnapAction.SendBroadcast -> Icons.Rounded.Campaign
     is SnapAction.Flashlight -> Icons.Rounded.FlashlightOn
     is SnapAction.Device -> when (action.action) {
         DeviceAction.FLASHLIGHT -> Icons.Rounded.FlashlightOn

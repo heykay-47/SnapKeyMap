@@ -187,15 +187,30 @@ internal fun AppRulesScreen(onDone: () -> Unit, onAdd: () -> Unit, onOpen: (Stri
 /** Every app the user can open. An app that already has a rule shows it, so coming back here confirms what was set. */
 @Composable
 internal fun AddAppRuleScreen(onDone: () -> Unit, onOpen: (String) -> Unit) {
-    val context = LocalContext.current
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
+    AppListScreen(stringResource(R.string.app_rules_add), onDone) { app ->
+        val rule = config.appRules[app.packageName]
+        val label = if (rule == null) R.string.app_rule_add_label else R.string.app_rule_open_label
+        RuleAppRow(app, rule, stringResource(label)) { onOpen(app.packageName) }
+    }
+}
+
+/** Every app the user can open, with a search. [first] is a choice above the apps, hidden during a search. */
+@Composable
+internal fun AppListScreen(
+    title: String,
+    onDone: () -> Unit,
+    first: (@Composable () -> Unit)? = null,
+    row: @Composable (RuleApp) -> Unit,
+) {
+    val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
     val apps by produceState<List<RuleApp>?>(null) {
         value = withContext(Dispatchers.IO) { loadRuleApps(context) }
     }
     val search = query.trim()
 
-    SnapScaffold(title = stringResource(R.string.app_rules_add), onBack = onDone) { padding ->
+    SnapScaffold(title = title, onBack = onDone) { padding ->
         val found = apps?.filter { app -> (app.iconNames + app.shownName).any { it.contains(search, ignoreCase = true) } }
         if (found == null) Box(Modifier.padding(padding)) { Loading() }
         else LazyColumn(
@@ -212,14 +227,11 @@ internal fun AddAppRuleScreen(onDone: () -> Unit, onOpen: (String) -> Unit) {
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
+            if (first != null && search.isEmpty()) item(key = "first") { first() }
             if (found.isEmpty()) item(key = "none") {
                 Text(stringResource(R.string.app_rules_none_found), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             }
-            items(found, key = { "app:" + it.packageName }) { app ->
-                val rule = config.appRules[app.packageName]
-                val label = if (rule == null) R.string.app_rule_add_label else R.string.app_rule_open_label
-                RuleAppRow(app, rule, stringResource(label)) { onOpen(app.packageName) }
-            }
+            items(found, key = { "app:" + it.packageName }) { app -> row(app) }
         }
     }
 }
@@ -344,7 +356,7 @@ private fun LostActionsDialog(
 
 /** [clickLabel] is what TalkBack says a tap does. */
 @Composable
-private fun RuleAppRow(app: RuleApp, rule: AppRule?, clickLabel: String, onClick: () -> Unit) {
+internal fun RuleAppRow(app: RuleApp, rule: AppRule?, clickLabel: String, onClick: () -> Unit) {
     val texts = LocalContext.current.texts
     val missing = if (app.name == null) listOf(stringResource(R.string.app_not_installed)) else emptyList()
     val summary = missing + rule?.changes(texts).orEmpty()
