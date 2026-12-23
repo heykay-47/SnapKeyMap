@@ -12,7 +12,8 @@ About shows the app's name, version and author, links to the source code and to 
 
 ## How to get to it (user POV)
 
-- Home → the `About` (i) icon in the toolbar.
+- Home → `Settings` (the gear) → `About SnapKey Map` at the bottom.
+- The one-time `What's new` dialog → `Get updates`. Back then returns to Home.
 - About → `Open-source licences` at the bottom.
 - Licences → any library row, such as `Shizuku`.
 
@@ -22,10 +23,10 @@ Preconditions:
 
 - Baseline from the README. Nothing is changed, so nothing needs restoring.
 
-- **Open About.** Tap the toolbar icon. Run `sk tap About --expect "Open-source licences"`, then `sk ui about`. The text shows `Version <versionName> · By Krithik (heykay-47)`, matching `sk doctor`.
+- **Open About.** Run `sk tap Settings --expect Timing`, scroll down, then `sk tap "About SnapKey Map" --expect "Open-source licences"`, then `sk ui about`. The text shows `Version <versionName> · By Krithik (heykay-47)`, matching `sk doctor`.
 - **Open licences.** Run `sk tap "Open-source licences" --expect Libraries`, then `sk ui licences`. The title is `Open-source licences`, and the rows include `Shizuku` / `MIT (Shizuku)` and `Hidden API Bypass` / `Apache-2.0`.
 - **Read one licence.** Run `sk tap Shizuku --expect "Project website"`, `sk ui shizuku`, then `sk shot shizuku`. The detail shows the library's full name and version (`Shizuku API, provider, aidl and shared 13.1.5` in 1.1.0), the `Project website` and `Read complete attribution notices` buttons, the heading `MIT (Shizuku)`, and licence text starting `MIT License` / `Copyright (c) 2021 RikkaW`.
-- **Back out.** Run `sk back` three times, then `sk wait "What the Snap Key does"`. Back goes detail → index → About → Home.
+- **Back out.** Run `sk back` four times, then `sk wait "What the Snap Key does"`. Back goes detail → index → About → Settings → Home.
 - **Links (optional).** `sk tap "Source code"` opens the browser on github.com/heykay-47/SnapKeyMap. Check it with `sk ui --all` (the foreground package is the browser), then use `sk back` to return.
 
 ## Gotchas

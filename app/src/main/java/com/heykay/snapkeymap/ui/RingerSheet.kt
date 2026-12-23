@@ -66,17 +66,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.RingerMode
 import com.heykay.snapkeymap.SnapAction
 import com.heykay.snapkeymap.canUseNativeSilent
 import com.heykay.snapkeymap.texts
-
-internal const val SILENT_DND_EXPLANATION =
-    "Android lets ordinary apps reach Silent only by turning on Do Not Disturb. " +
-        "Shizuku lets SnapKey Map switch the ringer the way the system does, " +
-        "so Silent stays plain Silent and Do Not Disturb stays off. " +
-        "This needs Shizuku running and Android 15 or later. " +
-        "The one-time ADB grant only lets the app read logs, so it can't do this."
 
 private class Editing(val initial: List<RingerMode>?)
 
@@ -239,7 +233,7 @@ private fun PresetEditor(
             TextButton(onClick = { showWhy = !showWhy }) { Text(if (showWhy) "Hide" else "Why?") }
         }
         if (showWhy) {
-            Text(SILENT_DND_EXPLANATION, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            Text(stringResource(R.string.silent_dnd_explanation), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         }
     }
     Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerHighest, modifier = Modifier.fillMaxWidth()) {

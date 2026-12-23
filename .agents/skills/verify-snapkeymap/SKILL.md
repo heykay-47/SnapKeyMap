@@ -71,12 +71,12 @@ The UI is Jetpack Compose with no test tags, so the handles are visible text and
 
 Stable handles in the app (see `features/` for each journey):
 
-- Home toolbar: `Theme`, `Help` and `About` (content descriptions). `Theme` opens the Themes screen.
+- Home toolbar: `Settings` (the gear) and `More options` (⋮), both content descriptions. `More options` opens a menu with `Help & feedback`.
 - Status card: title `Ready`, `Turned off`, `Paused` or `Needs attention`, followed by the body text. The switch next to the title is the master toggle, labelled `Use SnapKey Map`. Also `Details`/`Hide details`, `Fix` and `Connect`.
 - Gesture rows: `Press`, `Double press`, `Press & hold`, `Tap, then hold`, each followed by its current action's label. Each row has a lock toggle labelled `Only when unlocked`, marked `checked` when on.
 - Try buttons: `Try Press`, `Try Double press`, `Try Press & hold`, `Try Tap, then hold`, when the gesture is available and has an action.
-- Settings: `Timing`, `Show confirmations`, `Pause in apps`, `Back up settings`, `Restore settings`.
-- Details: `Copy report` and `Report a bug`. See [Bug report](features/bug-report.md) before using the clipboard or browser.
+- Settings rows: `Teach the Snap Key again`, `Timing`, `Show confirmations`, `Pause in apps`, `SnapKey Map service`, `Log access`, `Do Not Disturb access`, `Notifications`, `Background operation`, `Theme`, `Back up settings`, `Restore settings`, `About SnapKey Map`.
+- Bug reports: `Copy report` and `Report a bug` in Home's Details, and `Open the bug form` in Help & feedback. See [Bug report](features/bug-report.md) before using the clipboard or browser.
 - Back arrow on every inner screen: `Back`.
 
 Raw adb, for anything the helper doesn't cover: `/mnt/c/platform-tools/adb.exe shell ...`.
@@ -99,7 +99,7 @@ Proof standards:
 
 ## Gotchas
 
-- `uiautomator` briefly suspends other accessibility services. Home's warning card then grows in the dump and shrinks before a tap lands. `sk tap` blocks targets below that transient warning. Scroll the card completely offscreen with `sk scroll down --px 700`, inspect a fresh dump and screenshot, then retry. Use `sk shot`, not `sk ui`, to prove Ready, Paused or Turned off.
+- `uiautomator` briefly suspends other accessibility services. Settings can then list `SnapKey Map service` as `Off` in a dump; use `sk shot`. Home's warning card then grows in the dump and shrinks before a tap lands. `sk tap` blocks targets below that transient warning. Scroll the card completely offscreen with `sk scroll down --px 700`, inspect a fresh dump and screenshot, then retry. Use `sk shot`, not `sk ui`, to prove Ready, Paused or Turned off.
 - The teach intro also grows a transient service-warning card. If Start is blocked, ask the user to tap it during an explicitly approved teaching run. Do not substitute coordinates from the stale dump.
 - Taps right after a screen change can be dropped. Pass `--expect` to `sk tap`, or follow each tap with `sk wait`.
 - A slow phone can make `sk launch` time out before the first frame. Run it again rather than force-stopping the app.

@@ -1,6 +1,6 @@
 # Back up and restore settings
 
-The Backup section saves the current configuration to a JSON file or restores a chosen backup. After confirmation, a valid restore replaces gesture actions, ringer presets, unlocked-only gestures, paused apps, timing, theme, Show confirmations and the learned key.
+The Backup & restore group in Settings saves the current configuration to a JSON file or restores a chosen backup. After confirmation, a valid restore replaces gesture actions, ringer presets, unlocked-only gestures, paused apps, timing, theme, Show confirmations and the learned key.
 
 ## Sub-features
 
@@ -10,7 +10,7 @@ The Backup section saves the current configuration to a JSON file or restores a 
 
 ## How to get to it (user POV)
 
-- Scroll Home to the `Backup` section, below the settings card, for Back up settings and Restore settings.
+- Home → `Settings` → the `Backup & restore` group near the bottom, for Back up settings and Restore settings.
 
 ## Driving it with sk
 

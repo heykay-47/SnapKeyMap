@@ -79,7 +79,6 @@ fun SetupScreen(
     onPageChange: (String) -> Unit,
     onLearn: () -> Unit,
     onPick: (Gesture) -> Unit,
-    onFinish: () -> Unit,
 ) {
     val context = LocalContext.current
     val activity = LocalActivity.current
@@ -187,10 +186,8 @@ fun SetupScreen(
                         Button(
                             enabled = page == SetupPage.METHOD || isDone(page),
                             onClick = {
-                                if (page == SetupPage.ACTIONS) {
-                                    SnapEngine.store.update { it.copy(setupComplete = true) }
-                                    onFinish()
-                                } else next()
+                                if (page == SetupPage.ACTIONS) SnapEngine.store.update { it.copy(setupComplete = true) }
+                                else next()
                             },
                         ) { Text(if (page == SetupPage.ACTIONS) "Finish" else "Next") }
                     }
