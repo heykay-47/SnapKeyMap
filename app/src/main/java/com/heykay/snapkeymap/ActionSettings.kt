@@ -88,10 +88,6 @@ internal fun Config.withValidProfiles(): Config {
 internal fun Config.scheduledProfile(minuteOfDay: Int): Profile? =
     schedule?.takeIf { it.includes(minuteOfDay) }?.let { active -> profiles.firstOrNull { it.id == active.profileId } }
 
-/** The Gestures to list for the active Profile. One that can't be detected is listed only if it has an Action. */
-internal fun Config.listedGestures(): List<Gesture> =
-    Gesture.entries.filter { it in Gesture.DETECTED || action(it) != SnapAction.NoAction }
-
 /** Sets the active Profile's Actions. */
 internal fun Config.withActions(actions: Map<Gesture, SnapAction>): Config =
     copy(profiles = profiles.map { if (it.id == activeProfileId) it.copy(actions = actions) else it })

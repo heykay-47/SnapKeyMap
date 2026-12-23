@@ -196,9 +196,15 @@
     <string name="more_options">More options</string>
     <string name="gestures_heading">What the Snap Key does</string>
     <string name="gesture_delay_hint">With a double press or tap, then hold set, a single press waits a split second to see if a second press follows.</string>
-    <string name="tips_heading">Tips</string>
+    <string name="triple_delay_hint">With a triple press set, a single or double press waits a split second to see if another press follows.</string>
+    <string name="triple_without_double_delay_hint">With a triple press set, a single press waits a split second to see if another press follows. Two quick presses count as a double press, which has no action.</string>
+    <string name="use_app">Use SnapKey Map</string>
+
+    <!-- Checklist in Home's status card -->
+    <string name="checklist_heading">Left to set up</string>
     <string name="oppo_action_title">Set Oppo\'s own Snap Key action to None</string>
-    <string name="oppo_action_body">Your phone\'s Settings › Snap Key. Otherwise Oppo\'s action runs as well as yours.</string>
+    <string name="oppo_action_body">Your phone\'s Settings › Snap Key. Otherwise Oppo\'s action runs as well as yours. SnapKey Map can\'t check this, so mark it as done yourself.</string>
+    <string name="mark_as_done">Mark as done</string>
     <string name="open_phone_settings">Open phone settings</string>
     <string name="allow_notifications_title">Allow notifications</string>
     <string name="allow_notifications_body">To tell you when detection pauses and to show a running stopwatch. Your actions work without them.</string>
@@ -211,6 +217,7 @@
     <!-- Gesture rows -->
     <string name="app_not_installed">App not installed</string>
     <string name="hold_not_reported">Your phone doesn\'t report holding the key, so this can\'t be detected.</string>
+    <string name="release_not_reported">Your phone doesn\'t report when you let go of the key, so this can\'t be detected.</string>
     <string name="try_gesture">Try %1$s</string>
     <string name="only_when_unlocked">Only when unlocked</string>
     <string name="only_when_unlocked_body">With the lock on, this action won\'t run while your phone is locked, so presses in a pocket or bag do nothing. Tap the lock again to turn it off.</string>
@@ -236,7 +243,6 @@
     <string name="age_hours">%1$d h ago</string>
     <string name="age_one_day">1 day ago</string>
     <string name="age_days">%1$d days ago</string>
-    <string name="use_app">Use SnapKey Map</string>
     <string name="details">Details</string>
     <string name="hide_details">Hide details</string>
     <string name="listening_since">Listening since %1$s</string>
@@ -249,10 +255,15 @@
     <string name="fix">Fix</string>
     <string name="connect">Connect</string>
     <string name="use_shizuku">Use Shizuku</string>
-    <string name="shizuku_offer">Shizuku is running. Allow SnapKey Map in Shizuku and you won\'t be asked for log access after restarts.</string>
+    <string name="shizuku_offer_title">Allow SnapKey Map in Shizuku</string>
+    <string name="shizuku_offer">Shizuku is running. If you allow it, you won\'t be asked for log access after restarts.</string>
     <string name="shizuku_denied">Shizuku permission denied. Tap Use Shizuku again to allow SnapKey Map.</string>
     <string name="shizuku_wont_ask">Shizuku won\'t ask again. Allow SnapKey Map in Shizuku\'s authorized apps.</string>
     <string name="shizuku_unavailable">Shizuku isn\'t available. Start Shizuku again and retry.</string>
+
+    <!-- Oppo's own action, in setup and Teaching -->
+    <string name="teach_oppo_action_body">Open your phone\'s Settings › Snap Key and choose None. Then come back here.</string>
+    <string name="setup_teach_body">First open your phone\'s Settings › Snap Key and set Oppo\'s own action to None, so both actions don\'t run. Then teach SnapKey Map: press three times, hold once, and check a different key before saving. It takes about 30 seconds.</string>
 
     <!-- Bug report -->
     <string name="copy_report">Copy report</string>
@@ -305,7 +316,7 @@
     <string name="reset">Reset</string>
     <string name="double_press_window">Double-press window</string>
     <string name="double_press_window_spoken">Double-press window in milliseconds</string>
-    <string name="double_press_window_help">How long a single press waits after release for another press.</string>
+    <string name="double_press_window_help">How long the app waits after you let go of the key for another press.</string>
     <string name="hold_time">Press and hold</string>
     <string name="hold_time_spoken">Hold time in milliseconds</string>
     <string name="hold_time_help">How long to keep the key down for a hold.</string>
@@ -361,7 +372,7 @@
     <string name="run_setup">Run setup</string>
     <string name="help_setup_title">Setup steps</string>
     <string name="help_setup_summary">Grant access, teach the key and choose your actions.</string>
-    <string name="help_setup_body">The setup wizard saves your progress and resumes at the first unfinished step.\n\n1. Choose Shizuku or Computer (ADB).\n\n2. Grant log access. Shizuku must be running and allowed for prompt-free reading; otherwise allow device logs when Android asks.\n\n3. Enable accessibility to run actions and open apps from the background. It cannot read screen content.\n\n4. Optionally allow background operation to reduce ColorOS interruptions.\n\n5. Optionally allow notifications for detection paused alerts and a running stopwatch.\n\n6. Set Oppo\'s Snap Key action to None. Teach the key: press three times, hold once, then check a different key and save.\n\n7. Choose Press, Double press, Press &amp; hold and Tap, then hold actions, then tap Finish. Test them and check Last:.\n\nTap the lock next to a gesture to run it only when your phone is unlocked.</string>
+    <string name="help_setup_body">The setup wizard saves your progress and resumes at the first unfinished step.\n\n1. Choose Shizuku or Computer (ADB).\n\n2. Grant log access. Shizuku must be running and allowed for prompt-free reading; otherwise allow device logs when Android asks.\n\n3. Enable accessibility to run actions and open apps from the background. It cannot read screen content.\n\n4. Optionally allow background operation to reduce ColorOS interruptions.\n\n5. Optionally allow notifications for detection paused alerts and a running stopwatch.\n\n6. Set Oppo\'s Snap Key action to None. Teach the key: press three times, hold once, then check a different key and save.\n\n7. Choose Press, Double press, Triple press, Press &amp; hold and Tap, then hold actions, then tap Finish. Test them and check Last:.\n\nTap the lock next to a gesture to run it only when your phone is unlocked.</string>
     <string name="help_troubleshooting">Troubleshooting</string>
     <string name="help_paused_title">Paused after a restart?</string>
     <string name="help_paused_body">Reopen the app, tap Connect if needed and allow device logs. The one-time grant does not need repeating. While Shizuku runs and SnapKey Map is allowed in it, no device-logs prompt is needed. Otherwise Android asks for one-time access after each app or phone restart and may ask again on reconnect.</string>

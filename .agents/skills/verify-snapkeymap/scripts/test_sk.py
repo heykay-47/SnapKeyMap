@@ -225,6 +225,23 @@ class HelperTests(unittest.TestCase):
         self.run_cli("tap", "Press")
         self.assertEqual(self.inputs, self.allowed_inputs)
 
+    def test_main_switch_bar_shows_its_state_and_is_tappable_above_the_transient_warning(self):
+        self.responses["settings get secure enabled_accessibility_services"] = sk.SERVICE
+        bar = node("", bounds="[40,300][960,480]", checkable="true", checked="true", clickable="true")
+        bar.append(node("Use SnapKey Map", bounds="[100,350][700,430]"))
+        self.xml = hierarchy(
+            bar,
+            node(sk.DUMP_ONLY_WARNING + " Until you turn it on, some actions can’t run.", bounds="[100,600][900,700]"),
+            node("Mark as done", bounds="[100,1100][400,1200]"),
+        )
+        out, _ = self.run_cli("ui")
+        self.assertIn("[40,300][960,480] 'Use SnapKey Map' clickable checked", out)
+        _, err = self.run_cli("tap", "Mark as done", rejected=True)
+        self.assertIn("transient accessibility warning", err)
+        self.allowed_inputs = ["input tap 400 390"]
+        self.run_cli("tap", "Use SnapKey Map")
+        self.assertEqual(self.inputs, self.allowed_inputs)
+
     def test_tap_rejects_target_scrolled_behind_app_bar(self):
         self.responses["wm size"] = "Physical size: 1256x2760"
         toolbar = (node("SnapKey Map", bounds="[196,203][738,301]"), node("More options", bounds="[1116,210][1200,294]"))
