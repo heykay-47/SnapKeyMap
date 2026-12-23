@@ -92,6 +92,10 @@
     <string name="action_stopwatch">Stopwatch start / stop</string>
     <string name="action_timer">Timer for %1$s</string>
     <string name="action_tasker">Tasker: %1$s</string>
+    <!-- %1$s is a broadcast's action, such as com.example.LIGHTS_ON. -->
+    <string name="action_broadcast">Broadcast: %1$s</string>
+    <!-- %1$s is an app. %2$s is a broadcast's action. -->
+    <string name="action_broadcast_to">Broadcast to %1$s: %2$s</string>
     <string name="action_wifi">Wi-Fi on / off</string>
     <string name="action_bluetooth">Bluetooth on / off</string>
     <string name="action_mobile_data">Mobile data on / off</string>
@@ -157,6 +161,25 @@
     <string name="tasker_search">Run a Tasker task, automation</string>
     <string name="tasker_pick_empty">Tasker didn\'t return a task name that works here. Choose the task again.</string>
     <string name="tasker_pick_failed">Tasker\'s task picker didn\'t open. Update Tasker, then try again.</string>
+    <string name="broadcast_pick">Send a broadcast…</string>
+    <string name="broadcast_description">Start something in an automation app, such as MacroDroid, Automate or Tasker</string>
+    <!-- Words that find the broadcast row in the picker's search. -->
+    <string name="broadcast_search">Send a broadcast, intent, automation, MacroDroid, Automate, Tasker</string>
+
+    <!-- Broadcast dialog and its list of apps -->
+    <string name="broadcast_title">Send a broadcast</string>
+    <string name="broadcast_help">An automation app can wait for a broadcast and then run something. Enter the same action in both apps.</string>
+    <string name="broadcast_action">Action</string>
+    <string name="broadcast_action_help">For example com.example.LIGHTS_ON. Capital letters matter.</string>
+    <string name="broadcast_action_invalid">Use at most 200 characters, without line breaks or invisible characters.</string>
+    <!-- %1$s is an app, or Any app. -->
+    <string name="broadcast_app">App: %1$s</string>
+    <string name="broadcast_any_app">Any app</string>
+    <string name="broadcast_app_help">Choose the app that waits for it. Otherwise Android usually delivers it only to apps that are already running.</string>
+    <string name="broadcast_any_app_help">Usually reaches only apps that are already running</string>
+    <string name="broadcast_choose_app">Choose an app</string>
+    <!-- TalkBack says "Double-tap to" before this. -->
+    <string name="broadcast_choose_app_label">choose this app</string>
 
     <!-- Permission to run Tasker tasks -->
     <string name="tasker_access_title">Allow SnapKey Map to run Tasker tasks?</string>
@@ -273,6 +296,14 @@
     <string name="tasker_not_listening">Tasker isn\'t listening for tasks from other apps. Update Tasker, then try again.</string>
     <string name="tasker_task_missing">Tasker has no task named “%1$s”. It may be renamed or deleted. Choose it again in SnapKey Map.</string>
     <string name="tasker_no_answer">Tasker didn\'t answer, so nothing was sent. Open Tasker, then try again.</string>
+    <!-- Only sent: Android doesn't say whether an app was listening. -->
+    <string name="broadcast_sent">Broadcast sent</string>
+    <string name="broadcast_sent_to">Broadcast sent to %1$s</string>
+    <string name="broadcast_app_not_found">SnapKey Map can\'t find %1$s, so nothing was sent. Install it, or choose another app.</string>
+    <string name="broadcast_app_turned_off">%1$s is turned off in your phone\'s settings, so nothing was sent.</string>
+    <string name="broadcast_app_stopped">%1$s was force-stopped or never opened, so nothing was sent. Open it, then try again.</string>
+    <!-- %1$s is a broadcast's action, such as android.intent.action.BOOT_COMPLETED. -->
+    <string name="broadcast_refused">Android doesn\'t let apps send %1$s, so nothing was sent. Use another action.</string>
     <string name="run_action_failed">Couldn\'t run %1$s</string>
     <string name="change_ringer_failed">Couldn\'t change the ringer mode</string>
     <string name="failure_not_allowed">%1$s. Android didn\'t allow it.</string>
