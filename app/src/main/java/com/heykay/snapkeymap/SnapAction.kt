@@ -37,6 +37,7 @@ enum class DeviceAction(
 ) {
     FLASHLIGHT("Flashlight on / off", R.string.action_flashlight, Section.PHONE),
     DO_NOT_DISTURB("Do Not Disturb on / off", R.string.action_do_not_disturb, Section.PHONE),
+    STOPWATCH("Stopwatch start / stop", R.string.action_stopwatch, Section.PHONE),
     SCREENSHOT("Take a screenshot", R.string.action_screenshot, Section.SCREEN, needsService = true),
     CIRCLE_TO_SEARCH("Circle to Search", R.string.action_circle_to_search, Section.SCREEN),
     LOCK_SCREEN("Lock the screen", R.string.action_lock_screen, Section.SCREEN, needsService = true),
@@ -69,6 +70,23 @@ enum class RingerMode(val englishName: String, @StringRes val label: Int) {
     SILENT("Silent", R.string.ringer_silent),
 }
 
+/** What AlarmClock.EXTRA_LENGTH accepts: up to 24 hours. */
+internal val TIMER_SECONDS = 1..24 * 60 * 60
+
+/** The length typed into the timer dialog, or null if a timer can't have it. An empty field counts as zero. */
+internal fun timerSeconds(hours: String, minutes: String, seconds: String): Int? {
+    val (h, m, s) = listOf(hours, minutes, seconds).map { if (it.isEmpty()) 0 else it.toIntOrNull() ?: return null }
+    return (h * 3600L + m * 60L + s).takeIf { it in 1L..TIMER_SECONDS.last }?.toInt()
+}
+
+/** Such as "1 hour 30 minutes". */
+internal fun durationText(texts: Texts, seconds: Int): String = listOf(
+    R.plurals.duration_hours to seconds / 3600,
+    R.plurals.duration_minutes to seconds / 60 % 60,
+    R.plurals.duration_seconds to seconds % 60,
+).filter { it.second > 0 }.map { (unit, count) -> texts.count(unit, count) }
+    .reduce { duration, part -> texts.get(R.string.duration_join, duration, part) }
+
 sealed interface SnapAction {
     data object NoAction : SnapAction
     /** With [leaveWhenInFront], it goes to the home screen instead when the app is already in front. */
@@ -88,6 +106,12 @@ sealed interface SnapAction {
         }
     }
     data class CallContact(val number: String, val name: String) : SnapAction
+    /** A countdown in the phone's clock app. */
+    data class Timer(val seconds: Int) : SnapAction {
+        init {
+            require(seconds in TIMER_SECONDS)
+        }
+    }
     data class Device(val action: DeviceAction) : SnapAction
     data class Ringer(val modes: List<RingerMode>) : SnapAction {
         init {
@@ -110,6 +134,7 @@ sealed interface SnapAction {
         is OpenShortcut -> name
         is OpenLink -> texts.get(R.string.action_open, url)
         is CallContact -> texts.get(R.string.action_call, name)
+        is Timer -> texts.get(R.string.action_timer, durationText(texts, seconds))
         is Device -> texts.get(action.label)
         is Ringer -> modeSequence(texts, R.string.ringer_then)
     }
@@ -129,6 +154,7 @@ sealed interface SnapAction {
             is OpenShortcut -> json.put("type", "shortcut").put("uri", intentUri).put("name", name)
             is OpenLink -> json.put("type", "link").put("url", url)
             is CallContact -> json.put("type", "contact").put("number", number).put("name", name)
+            is Timer -> json.put("type", "timer").put("seconds", seconds)
             is Device -> json.put("type", "device").put("action", action.name)
             is Ringer -> json.put("type", "ringer").put("modes", JSONArray(modes.map { it.name }))
         }
@@ -150,6 +176,7 @@ sealed interface SnapAction {
                     "shortcut" -> OpenShortcut(json.getString("uri"), json.getString("name"))
                     "link" -> OpenLink(json.getString("url"))
                     "contact" -> CallContact(json.getString("number"), json.getString("name"))
+                    "timer" -> Timer(json.get("seconds") as Int)
                     "device" -> when (val name = json.getString("action")) {
                         "RINGER_CYCLE" -> Ringer(RingerMode.entries.toList())
                         // Android 13+ ignores the split screen global action, so the action was removed.

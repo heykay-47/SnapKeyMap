@@ -269,7 +269,7 @@ fun SetupScreen(
                         OutlinedButton(onClick = { context.openAppInfo() }) { Text("App info") }
                     }
                     SetupPage.NOTIFICATIONS -> {
-                        Text("Notifications are only for telling you when detection is paused. They are optional; " +
+                        Text("Notifications tell you when detection is paused and show a running stopwatch. They are optional; " +
                             "your key actions still work without them.")
                         val prefs = remember { context.getSharedPreferences("setup_ui", Context.MODE_PRIVATE) }
                         var asked by remember { mutableStateOf(prefs.getBoolean("notifications_asked", false)) }

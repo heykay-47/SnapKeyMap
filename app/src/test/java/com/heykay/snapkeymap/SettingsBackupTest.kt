@@ -412,6 +412,36 @@ class SettingsBackupTest {
     }
 
     @Test
+    fun stopwatchAndTimerAreRestoredAndListedInEveryPlace() {
+        val actions = mapOf(
+            Gesture.SINGLE to SnapAction.Device(DeviceAction.STOPWATCH),
+            Gesture.DOUBLE to SnapAction.Timer(90),
+        )
+        val original = Config(
+            profiles = listOf(Profile("default", "Default", actions), Profile("night", "Night", actions)),
+            lockScreenActions = actions,
+            screenOffActions = actions,
+            appRules = mapOf("com.example.camera" to AppRule.Use(actions)),
+        )
+        val backup = parsed(backupToJson(original))
+        assertEquals(original, backup.applyTo(Config()))
+        assertEquals(
+            listOf("", " on the lock screen", " with the screen off", " in com.example.camera", " in the Night Profile")
+                .flatMap { listOf("Press$it" to "Stopwatch start / stop", "Double press$it" to "Timer for 1 minute 30 seconds") },
+            backup.actionSummary(EnglishTexts).filter { it.second != "Do nothing" },
+        )
+    }
+
+    @Test
+    fun refusesATimerLengthThatIsOutOfRangeOrNotANumber() {
+        listOf(0, -1, 86_401, 5_000_000_000L, 1.5, "300", JSONObject.NULL).forEach { seconds ->
+            val timer = JSONObject().put("type", "timer").put("seconds", seconds)
+            assertRejected(json().apply { activeActions().put("SINGLE", timer) }.toString())
+            assertRejected(json().apply { getJSONObject("lockScreenActions").put("SINGLE", timer) }.toString())
+        }
+    }
+
+    @Test
     fun refusesAnUnsafeActionWhereverItIsAssigned() {
         val unsafe = mapOf(
             "unsafe type of link" to SnapAction.OpenLink("javascript:alert(1)"),

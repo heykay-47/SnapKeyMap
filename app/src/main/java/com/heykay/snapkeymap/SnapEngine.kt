@@ -189,7 +189,7 @@ object SnapEngine {
         inputReader = InputReader(app, ::onInputEvent, ::onInputLiveChanged, { delivery.stamp }) { task ->
             main.post { task() }; Unit
         }
-        Notifications.createChannel(app)
+        Notifications.createChannels(app)
         scope.launch {
             store.config.collect { updateInputSource() }
         }

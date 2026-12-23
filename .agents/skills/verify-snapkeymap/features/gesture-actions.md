@@ -6,6 +6,8 @@ For each gesture (`Press`, `Double press`, `Press & hold`, `Tap, then hold`) the
 
 - `pick-device`: built-in actions grouped under `Phone`, `Screen & navigation`, `Music & video` and `Open`. Examples: `Flashlight on / off`, `Do Not Disturb on / off`, `Take a screenshot`, `Circle to Search`, `Play / pause`, `Camera`.
 - `pick-ringer`: `Ringer mode` opens a preset sheet, with `New preset` and `Edit <modes>`. The editor offers Preview, Save, Cancel and Delete. With Silent in the preset and no Shizuku, `Why?` expands the explanation inline and turns into `Hide`; no dialog opens over the sheet. Selecting a preset assigns its cycle, such as `Ring → Vibrate → Silent`.
+- `pick-stopwatch`: `Stopwatch start / stop` under `Phone`. One press starts it, the next stops it and shows the time. All gestures share one stopwatch.
+- `pick-timer`: `Timer…` under `Phone` opens a dialog with quick lengths (`1 minute` to `1 hour`), `Hours`, `Minutes` and `Seconds` fields, and `Save`. The row on Home then reads `Timer for 5 minutes`.
 - `pick-app`: launcher apps, found with `Search actions and apps`.
 - `pick-open-or-leave`: the `Open or leave` switch under the `Open an app` header. It applies to the current app at once, or else to the app picked next. The row on Home then reads `Open or leave <app>`.
 - `pick-more`: under the `More` header, `Call a contact…` (the system contact picker), `Open a link…` (a dialog with a `Link` field and `Save`), `App shortcut…`.
@@ -33,6 +35,8 @@ Preconditions:
 - **Choose a vibration.** Open `Press` again, then `sk tap Vibration --expect Default` and `sk ui vibration`. Record the selected choice, tap another one, and capture `sk state after-vibration`; `dumpsys vibrator_manager` should show the new pattern. Leave with `sk back` twice, reopen, and show the choice persisted. Restore the recorded choice.
 - **Run it.** Run `sk state before-press`, then ask the user for one single press. Run `sk state after-press` and `sk shot after-press`. Proof requires torch lines with the app's PID and a recent `Last: press` on the card. Ask for a second press and verify the torch returns to its starting state.
 - **Open or leave.** Turn on `Open or leave`, pick a harmless app that has no App rule, and start from the home screen. Ask for one press: the app opens. Ask for another once it shows: the home screen returns. `sk doctor` prints the foreground window after each press.
+- **Stopwatch.** Make sure none is running, then ask for one press. With notifications allowed, `Stopwatch running` counts up in the shade with a `Stop` button. Ask for a second press: `Stopwatch: <time>` shows for about 5 s, even with Show confirmations off, and stays as a notification. Never leave one running.
+- **Timer.** Ask before you start one, because it rings in the user's clock app. Pick a length with time to spare, check it in the clock app and cancel it there.
 - **Restore.** Open `Press` again, set `Open or leave` back to what it was, and choose the action you recorded (search it with `/mnt/c/platform-tools/adb.exe shell input text`, or scroll to it). Show the row with its original value in `sk ui restored`.
 
 ## Gotchas

@@ -55,6 +55,12 @@ class BugReportTest {
     }
 
     @Test
+    fun aTimerIsReportedWithoutItsLength() {
+        val config = Config().withActions(mapOf(Gesture.SINGLE to SnapAction.Timer(5_400)))
+        assertTrue(buildReport(info, config, emptyList(), timeFormat).contains("Press: Start a timer; vibration:"))
+    }
+
+    @Test
     fun historyKeepsExactlyTheLastTwentyDetectionsInOrder() {
         val detections = (0L until 25L).map {
             SnapEngine.Detected(Gesture.SINGLE, it, DetectionSource.KEY_EVENT)

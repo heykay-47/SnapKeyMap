@@ -76,6 +76,8 @@
     <string name="action_call">Call %1$s</string>
     <string name="action_flashlight">Flashlight on / off</string>
     <string name="action_do_not_disturb">Do Not Disturb on / off</string>
+    <string name="action_stopwatch">Stopwatch start / stop</string>
+    <string name="action_timer">Timer for %1$s</string>
     <string name="action_screenshot">Take a screenshot</string>
     <string name="action_circle_to_search">Circle to Search</string>
     <string name="action_lock_screen">Lock the screen</string>
@@ -103,6 +105,35 @@
     <!-- Action picker -->
     <string name="open_or_leave_title">Open or leave</string>
     <string name="open_or_leave_description">If the app you pick is already in front, go to the home screen instead.</string>
+
+    <string name="stopwatch_description">Press to start, press again to stop and see the time. All gestures share one stopwatch.</string>
+    <string name="timer_pick">Timer…</string>
+    <string name="timer_description">Start a countdown in your clock app</string>
+    <!-- Words that find the timer in the picker's search. -->
+    <string name="timer_search">Timer, countdown, clock</string>
+
+    <!-- Timer dialog -->
+    <string name="timer_title">Timer</string>
+    <string name="timer_help">Your phone\'s clock app runs the timer. It may open its own screen when the timer starts.</string>
+    <string name="timer_hours">Hours</string>
+    <string name="timer_minutes">Minutes</string>
+    <string name="timer_seconds">Seconds</string>
+    <string name="timer_range">From 1 second to 24 hours.</string>
+
+    <!-- Lengths, such as 1 hour 30 minutes -->
+    <plurals name="duration_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="duration_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="duration_seconds">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
+    <string name="duration_join">%1$s %2$s</string>
 
     <!-- Ringer modes -->
     <string name="ringer_ring">Ring</string>
@@ -138,6 +169,13 @@
     <string name="dnd_not_ours">SnapKey Map can\'t turn off Do Not Disturb that something else turned on</string>
     <string name="dnd_on">Do Not Disturb on</string>
     <string name="dnd_off">Do Not Disturb off</string>
+    <string name="stopwatch_started">Stopwatch started. Run it again to stop.</string>
+    <string name="stopwatch_result">Stopwatch: %1$s</string>
+    <!-- Minutes, seconds, tenths -->
+    <string name="stopwatch_time">%1$d:%2$02d.%3$d</string>
+    <!-- Hours, minutes, seconds -->
+    <string name="stopwatch_time_hours">%1$d:%2$02d:%3$02d</string>
+    <string name="timer_sent">Timer for %1$s sent to your clock app</string>
     <string name="run_action_failed">Couldn\'t run %1$s</string>
     <string name="change_ringer_failed">Couldn\'t change the ringer mode</string>
     <string name="failure_not_allowed">%1$s. Android didn\'t allow it.</string>
@@ -148,6 +186,10 @@
     <string name="notification_channel_description">Tells you when the Snap Key needs to be turned back on, for example after a restart.</string>
     <string name="notification_paused_title">Snap Key is paused</string>
     <string name="notification_paused_text">Tap to turn it back on.</string>
+    <string name="stopwatch_channel_name">Stopwatch</string>
+    <string name="stopwatch_channel_description">Shows the running stopwatch and its result.</string>
+    <string name="stopwatch_running">Stopwatch running</string>
+    <string name="stopwatch_stop">Stop</string>
 
     <!-- Home -->
     <string name="settings_title">Settings</string>
@@ -159,7 +201,7 @@
     <string name="oppo_action_body">Your phone\'s Settings › Snap Key. Otherwise Oppo\'s action runs as well as yours.</string>
     <string name="open_phone_settings">Open phone settings</string>
     <string name="allow_notifications_title">Allow notifications</string>
-    <string name="allow_notifications_body">Only to tell you when detection pauses. Your actions work without them.</string>
+    <string name="allow_notifications_body">To tell you when detection pauses and to show a running stopwatch. Your actions work without them.</string>
     <string name="open_settings">Open settings</string>
     <string name="background_title">Let it run in the background</string>
     <string name="background_body">Reduces the chance of ColorOS closing the app. If it still stops working, open App info › Battery and allow background activity.</string>
@@ -226,6 +268,7 @@
     <string name="not_now">Not now</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
     <string name="done">Done</string>
 
     <!-- Settings -->
@@ -318,7 +361,7 @@
     <string name="run_setup">Run setup</string>
     <string name="help_setup_title">Setup steps</string>
     <string name="help_setup_summary">Grant access, teach the key and choose your actions.</string>
-    <string name="help_setup_body">The setup wizard saves your progress and resumes at the first unfinished step.\n\n1. Choose Shizuku or Computer (ADB).\n\n2. Grant log access. Shizuku must be running and allowed for prompt-free reading; otherwise allow device logs when Android asks.\n\n3. Enable accessibility to run actions and open apps from the background. It cannot read screen content.\n\n4. Optionally allow background operation to reduce ColorOS interruptions.\n\n5. Optionally allow notifications for detection paused alerts.\n\n6. Set Oppo\'s Snap Key action to None. Teach the key: press three times, hold once, then check a different key and save.\n\n7. Choose Press, Double press, Press &amp; hold and Tap, then hold actions, then tap Finish. Test them and check Last:.\n\nTap the lock next to a gesture to run it only when your phone is unlocked.</string>
+    <string name="help_setup_body">The setup wizard saves your progress and resumes at the first unfinished step.\n\n1. Choose Shizuku or Computer (ADB).\n\n2. Grant log access. Shizuku must be running and allowed for prompt-free reading; otherwise allow device logs when Android asks.\n\n3. Enable accessibility to run actions and open apps from the background. It cannot read screen content.\n\n4. Optionally allow background operation to reduce ColorOS interruptions.\n\n5. Optionally allow notifications for detection paused alerts and a running stopwatch.\n\n6. Set Oppo\'s Snap Key action to None. Teach the key: press three times, hold once, then check a different key and save.\n\n7. Choose Press, Double press, Press &amp; hold and Tap, then hold actions, then tap Finish. Test them and check Last:.\n\nTap the lock next to a gesture to run it only when your phone is unlocked.</string>
     <string name="help_troubleshooting">Troubleshooting</string>
     <string name="help_paused_title">Paused after a restart?</string>
     <string name="help_paused_body">Reopen the app, tap Connect if needed and allow device logs. The one-time grant does not need repeating. While Shizuku runs and SnapKey Map is allowed in it, no device-logs prompt is needed. Otherwise Android asks for one-time access after each app or phone restart and may ask again on reconnect.</string>
@@ -336,7 +379,7 @@
     <string name="silent_dnd_explanation">Android lets ordinary apps reach Silent only by turning on Do Not Disturb. Shizuku lets SnapKey Map switch the ringer the way the system does, so Silent stays plain Silent and Do Not Disturb stays off. This needs Shizuku running and Android 15 or later. The one-time ADB grant only lets the app read logs, so it can\'t do this.</string>
     <string name="help_safe_title">Is it safe?</string>
     <string name="help_safe_summary">Logs stay on your phone; learn what each permission does.</string>
-    <string name="help_safe_body">The app has no INTERNET permission. It does not send your logs or settings off the phone. Apps and websites you open handle their own data.\n\nLog access can see the whole live system log. Lines are checked in memory, not saved as a log. While teaching, observations stay in memory with message digits replaced by #. One learned signature is saved: tag, shortened message and source UID, plus hold timing. Key lines must match that source UID, so other apps cannot fake presses by copying a line.\n\nAccessibility cannot read window content. Settings are private to the app; Android backup is off.\n\nIf you allow SnapKey Map in Shizuku, the app also uses Shizuku to run logcat as the shell user. Shizuku must be running for this. Lines are still checked in memory and discarded, not saved as a log, with the teaching exception above. Through Shizuku the app also reads key input events to detect the Snap Key precisely, and switches the ringer mode so Silent doesn\'t turn on Do Not Disturb. Circle to Search uses Shizuku when it\'s available. Other mapped actions don\'t use Shizuku. The SnapKey service tile uses it to turn the accessibility service on, and leaves your other accessibility services as they are.\n\nPermissions: read device logs; vibrate; show notifications; access Do Not Disturb controls; ask to ignore battery optimisation; ask Shizuku for the one-time log grant and shell log reading.\n\nThe code is open source. Provided as is, without warranty. READ_LOGS granted over adb is powerful. Give it only to apps you trust.</string>
+    <string name="help_safe_body">The app has no INTERNET permission. It does not send your logs or settings off the phone. Apps and websites you open handle their own data.\n\nLog access can see the whole live system log. Lines are checked in memory, not saved as a log. While teaching, observations stay in memory with message digits replaced by #. One learned signature is saved: tag, shortened message and source UID, plus hold timing. Key lines must match that source UID, so other apps cannot fake presses by copying a line.\n\nAccessibility cannot read window content. Settings are private to the app; Android backup is off.\n\nIf you allow SnapKey Map in Shizuku, the app also uses Shizuku to run logcat as the shell user. Shizuku must be running for this. Lines are still checked in memory and discarded, not saved as a log, with the teaching exception above. Through Shizuku the app also reads key input events to detect the Snap Key precisely, and switches the ringer mode so Silent doesn\'t turn on Do Not Disturb. Circle to Search uses Shizuku when it\'s available. Other mapped actions don\'t use Shizuku. The SnapKey service tile uses it to turn the accessibility service on, and leaves your other accessibility services as they are.\n\nPermissions: read device logs; vibrate; show notifications; access Do Not Disturb controls; ask to ignore battery optimisation; start timers in your clock app; ask Shizuku for the one-time log grant and shell log reading.\n\nThe code is open source. Provided as is, without warranty. READ_LOGS granted over adb is powerful. Give it only to apps you trust.</string>
     <string name="help_website">Full help on the website</string>
     <string name="help_contact">Contact</string>
     <string name="telegram_body">Ask questions, share setups and hear about new releases. Bugs still go to GitHub so they can be tracked.</string>
