@@ -211,7 +211,9 @@ internal fun AppListScreen(
 ) {
     val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
-    val apps by produceState<List<RuleApp>?>(null) {
+    // Read again when the user returns. The old list stays until then, and with it the scroll position.
+    val resumes by SnapEngine.uiResumes.collectAsStateWithLifecycle()
+    val apps by produceState<List<RuleApp>?>(null, resumes) {
         value = withContext(Dispatchers.IO) { loadRuleApps(context) }
     }
     val search = query.trim()

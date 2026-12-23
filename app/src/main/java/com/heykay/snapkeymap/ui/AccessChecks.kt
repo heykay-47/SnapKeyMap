@@ -46,6 +46,10 @@ internal data class LogGrant(val logs: Boolean, val shizuku: ShizukuAccess) {
     fun needsPoll(method: GrantMethod?): Boolean = !logs || (method == GrantMethod.SHIZUKU && shizuku.needsPoll)
 }
 
+/** The log access method setup shows as chosen: what the user [picked] on the page, else what is [saved], else a guess. */
+internal fun setupMethod(picked: GrantMethod?, saved: GrantMethod?, shizukuRunning: Boolean): GrantMethod =
+    picked ?: saved ?: if (shizukuRunning) GrantMethod.SHIZUKU else GrantMethod.ADB
+
 internal fun readLogGrant() = LogGrant(SnapEngine.hasLogPermission(), readShizukuAccess())
 
 /**
