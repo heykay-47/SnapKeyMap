@@ -38,19 +38,38 @@ class RingerPresetsTest {
     @Test
     fun editingUpdatesEveryMatchingGestureAndLeavesOthersAlone() {
         val other = SnapAction.Device(DeviceAction.FLASHLIGHT)
-        val config = Config(
-            ringerPresets = listOf(ringVibrate, RingerMode.entries.toList()),
-            actions = mapOf(
-                Gesture.SINGLE to SnapAction.Ringer(ringVibrate),
-                Gesture.DOUBLE to other,
-                Gesture.LONG to SnapAction.Ringer(ringVibrate),
-            ),
-        )
+        val config = Config(ringerPresets = listOf(ringVibrate, RingerMode.entries.toList())).withActions(mapOf(
+            Gesture.SINGLE to SnapAction.Ringer(ringVibrate),
+            Gesture.DOUBLE to other,
+            Gesture.LONG to SnapAction.Ringer(ringVibrate),
+        ))
         val edited = config.editRingerPreset(ringVibrate, silentRing)
         assertEquals(listOf(silentRing, RingerMode.entries.toList()), edited.ringerPresets)
         assertEquals(SnapAction.Ringer(silentRing), edited.action(Gesture.SINGLE))
         assertEquals(SnapAction.Ringer(silentRing), edited.action(Gesture.LONG))
         assertEquals(other, edited.action(Gesture.DOUBLE))
+    }
+
+    @Test
+    fun presetsAreFoundAndEditedInEveryPlaceAnActionCanBe() {
+        val before = mapOf(Gesture.SINGLE to SnapAction.Ringer(ringVibrate))
+        val after = mapOf(Gesture.SINGLE to SnapAction.Ringer(silentRing))
+        val none = Config(ringerPresets = listOf(ringVibrate)).withActions(emptyMap())
+        val places = listOf<(Map<Gesture, SnapAction>) -> Config>(
+            { none.withActions(it) },
+            { none.copy(profiles = none.profiles + Profile("night", "Night", it)) },
+            { none.copy(lockScreenActions = it) },
+            { none.copy(screenOffActions = it) },
+            { none.copy(appRules = mapOf("com.example.app" to AppRule.Use(it), "com.example.other" to AppRule.Pause)) },
+        )
+        assertEquals(emptySet<List<RingerMode>>(), none.usedRingerPresets())
+        places.forEach { place ->
+            assertEquals(setOf(ringVibrate), place(before).usedRingerPresets())
+            assertEquals(
+                place(after).copy(ringerPresets = listOf(silentRing)),
+                place(before).editRingerPreset(ringVibrate, silentRing),
+            )
+        }
     }
 
     @Test(expected = IllegalArgumentException::class)

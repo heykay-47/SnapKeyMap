@@ -70,7 +70,7 @@ private fun vibrationSummary(config: Config, gesture: Gesture): String = when (v
     else -> config.vibration(gesture).label
 }
 
-private fun actionsSummary(config: Config): String = Gesture.entries.joinToString("\n") { gesture ->
+private fun actionsSummary(config: Config): String = config.listedGestures().joinToString("\n") { gesture ->
     "${gesture.title}: ${actionKind(config.action(gesture))}; vibration: ${vibrationSummary(config, gesture)}; " +
         "unlocked-only: ${if (gesture in config.unlockedOnly) "on" else "off"}"
 }

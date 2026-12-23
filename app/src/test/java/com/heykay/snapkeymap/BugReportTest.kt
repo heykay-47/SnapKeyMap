@@ -24,16 +24,15 @@ class BugReportTest {
     @Test
     fun reportAndUrlIncludeActionKindsWithoutPrivateTargetsOrLogMessages() {
         val config = Config(
-            actions = mapOf(
-                Gesture.SINGLE to SnapAction.CallContact("+15551234567", "Mum"),
-                Gesture.DOUBLE to SnapAction.OpenLink("https://secret.example/x"),
-                Gesture.LONG to SnapAction.OpenApp("com.whatsapp", "WhatsApp"),
-                Gesture.TAP_HOLD to SnapAction.OpenShortcut("intent:#Intent;component=a/b;end", "Route"),
-            ),
             logSignature = KeySignature("KeyTag", "private raw log message", "1000"),
-            pausedApps = setOf("com.private.app"),
-            unlockedOnly = setOf(Gesture.SINGLE),
-        )
+            appRules = mapOf("com.private.app" to AppRule.Pause),
+            lockScreenActions = mapOf(Gesture.SINGLE to SnapAction.NoAction),
+        ).withActions(mapOf(
+            Gesture.SINGLE to SnapAction.CallContact("+15551234567", "Mum"),
+            Gesture.DOUBLE to SnapAction.OpenLink("https://secret.example/x"),
+            Gesture.LONG to SnapAction.OpenApp("com.whatsapp", "WhatsApp"),
+            Gesture.TAP_HOLD to SnapAction.OpenShortcut("intent:#Intent;component=a/b;end", "Route"),
+        ))
         val last = SnapEngine.Detected(Gesture.SINGLE, 123L, DetectionSource.PRECISE_INPUT)
         val report = buildReport(info, config, listOf(last), timeFormat)
         val url = bugReportUrl(info, config, last, timeFormat)
@@ -72,12 +71,11 @@ class BugReportTest {
             keyEvent = LearnedKey(42, 24),
             inputKey = InputKey("02ab"),
             logKeyCode = "999",
-            actions = mapOf(
-                Gesture.SINGLE to SnapAction.Device(DeviceAction.SCREENSHOT),
-                Gesture.DOUBLE to SnapAction.Ringer(listOf(RingerMode.RING, RingerMode.VIBRATE)),
-            ),
             gestureVibrations = DEFAULT_GESTURE_VIBRATIONS + (Gesture.SINGLE to VibrationChoice.Off),
-        )
+        ).withActions(mapOf(
+            Gesture.SINGLE to SnapAction.Device(DeviceAction.SCREENSHOT),
+            Gesture.DOUBLE to SnapAction.Ringer(listOf(RingerMode.RING, RingerMode.VIBRATE)),
+        ))
         val detections = (0L until 25L).map {
             SnapEngine.Detected(Gesture.SINGLE, it, DetectionSource.SYSTEM_LOG)
         }
@@ -93,6 +91,7 @@ class BugReportTest {
         }
         assertEquals(20, report.lines().count { it.contains("[SYSTEM_LOG]") })
         assertFalse(report.contains("time-4 [SYSTEM_LOG]"))
+        assertFalse(report.contains("Triple press"))
     }
 
     @Test

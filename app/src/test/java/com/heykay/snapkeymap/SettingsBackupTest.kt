@@ -13,14 +13,28 @@ class SettingsBackupTest {
     private val source = Config(
         enabled = false,
         showConfirmations = false,
-        pausedApps = setOf("com.example.paused", "com.example.other"),
-        unlockedOnly = setOf(Gesture.DOUBLE, Gesture.TAP_HOLD),
         unlockHintShown = true,
-        actions = mapOf(
-            Gesture.SINGLE to SnapAction.OpenApp("com.example.app", "Example app"),
-            Gesture.DOUBLE to SnapAction.CallContact("+123456789", "Example contact"),
-            Gesture.LONG to SnapAction.Ringer(ringSilent),
-            Gesture.TAP_HOLD to SnapAction.OpenLink("https://example.com/path?q=backup"),
+        profiles = listOf(
+            Profile("default", "Default", mapOf(
+                Gesture.SINGLE to SnapAction.OpenApp("com.example.app", "Example app"),
+                Gesture.DOUBLE to SnapAction.CallContact("+123456789", "Example contact"),
+                Gesture.LONG to SnapAction.Ringer(ringSilent),
+                Gesture.TAP_HOLD to SnapAction.OpenLink("https://example.com/path?q=backup"),
+            )),
+            Profile("night", "Night", mapOf(
+                Gesture.SINGLE to SnapAction.NoAction,
+                Gesture.TRIPLE to SnapAction.Device(DeviceAction.DO_NOT_DISTURB),
+            )),
+        ),
+        schedule = ProfileSchedule("night", 22 * 60, 7 * 60),
+        lockScreenActions = mapOf(
+            Gesture.SINGLE to SnapAction.Device(DeviceAction.FLASHLIGHT),
+            Gesture.DOUBLE to SnapAction.NoAction,
+        ),
+        screenOffActions = mapOf(Gesture.LONG to SnapAction.Device(DeviceAction.PLAY_PAUSE)),
+        appRules = mapOf(
+            "com.example.paused" to AppRule.Pause,
+            "com.example.camera" to AppRule.Use(mapOf(Gesture.SINGLE to SnapAction.Device(DeviceAction.SCREENSHOT))),
         ),
         ringerPresets = listOf(vibrateRing, ringSilent),
         gestureVibrations = DEFAULT_GESTURE_VIBRATIONS + mapOf(
@@ -71,7 +85,7 @@ class SettingsBackupTest {
             SnapAction.Ringer(vibrateRing),
         )
         actionKinds.forEach { action ->
-            val original = source.copy(actions = source.actions + (Gesture.SINGLE to action))
+            val original = source.withAction(Gesture.SINGLE, action)
             val backup = parsed(backupToJson(original))
             listOf(Config(), current).forEach { destination ->
                 assertEquals(original.copy(
@@ -136,7 +150,7 @@ class SettingsBackupTest {
     fun newerVersionHasAnActionableError() {
         assertEquals(
             BackupResult.Error("This backup is from a newer SnapKey Map. Update the app first."),
-            parseBackup("""{"format":2}"""),
+            parseBackup("""{"format":3}"""),
         )
     }
 
@@ -153,15 +167,14 @@ class SettingsBackupTest {
     @Test
     fun rejectsUnknownGesturesEnumsAndActionKinds() {
         assertRejected(json().apply {
-            getJSONObject("actions").put("TRIPLE", JSONObject(SnapAction.NoAction.toJson()))
+            activeActions().put("QUADRUPLE", JSONObject(SnapAction.NoAction.toJson()))
         }.toString())
-        assertRejected(json().put("unlockedOnly", JSONArray(listOf("TRIPLE"))).toString())
         assertRejected(json().put("theme", "UNKNOWN").toString())
         assertRejected(json().apply {
-            getJSONObject("actions").put("SINGLE", JSONObject().put("type", "unknown"))
+            activeActions().put("SINGLE", JSONObject().put("type", "unknown"))
         }.toString())
         assertRejected(json().apply {
-            getJSONObject("actions").put("SINGLE", JSONObject().put("type", "device").put("action", "UNKNOWN"))
+            activeActions().put("SINGLE", JSONObject().put("type", "device").put("action", "UNKNOWN"))
         }.toString())
     }
 
@@ -175,7 +188,7 @@ class SettingsBackupTest {
         ).forEach { modes ->
             assertRejected(json().put("ringerPresets", JSONArray().put(JSONArray(modes))).toString())
             assertRejected(json().apply {
-                getJSONObject("actions").put("LONG", JSONObject().put("type", "ringer").put("modes", JSONArray(modes)))
+                activeActions().put("LONG", JSONObject().put("type", "ringer").put("modes", JSONArray(modes)))
             }.toString())
         }
     }
@@ -184,10 +197,9 @@ class SettingsBackupTest {
     fun rejectsWrongFieldTypesInsteadOfCoercingThem() {
         assertRejected(json().put("showConfirmations", "false").toString())
         assertRejected(json().put("holdMs", "900").toString())
-        assertRejected(json().put("pausedApps", JSONArray(listOf(42))).toString())
         assertRejected(json().apply { getJSONObject("key").getJSONObject("keyEvent").put("keyCode", 2147483648L) }.toString())
         assertRejected(json().apply { getJSONObject("key").remove("inputKey") }.toString())
-        assertRejected(json().apply { getJSONObject("actions").getJSONObject("DOUBLE").put("number", 123) }.toString())
+        assertRejected(json().apply { activeActions().getJSONObject("DOUBLE").put("number", 123) }.toString())
     }
 
     @Test
@@ -219,7 +231,7 @@ class SettingsBackupTest {
     @Test
     fun rejectsVibrationsForUnknownGesturesOrModesAndOfTheWrongType() {
         assertRejected(json().apply {
-            getJSONObject("gestureVibrations").put("TRIPLE", JSONObject(VibrationChoice.Off.toJson()))
+            getJSONObject("gestureVibrations").put("QUADRUPLE", JSONObject(VibrationChoice.Off.toJson()))
         }.toString())
         assertRejected(json().apply {
             getJSONObject("ringerVibrations").put("LOUD", JSONObject(VibrationChoice.Off.toJson()))
@@ -249,7 +261,7 @@ class SettingsBackupTest {
     @Test
     fun jsonUsesNestedObjectsAndExcludesSetupAndPermissionState() {
         val json = json()
-        assertTrue(json.getJSONObject("actions").get("SINGLE") is JSONObject)
+        assertTrue(json.activeActions().get("SINGLE") is JSONObject)
         assertTrue(json.get("ringerPresets") is JSONArray)
         listOf("enabled", "setupComplete", "introSeen", "grantMethod", "setupSkipped", "unlockHintShown", "playFeeAskSeen", "whatsNewSeenVersionCode", "dontAskAccess").forEach {
             assertFalse("Backup must not contain $it", json.has(it))
@@ -287,13 +299,13 @@ class SettingsBackupTest {
             "intent:#Intent;package=com.example.other;component=com.heykay.snapkeymap/.MainActivity;end",
         ).forEach { uri ->
             val result = parseBackup(json().apply {
-                getJSONObject("actions").put("SINGLE", JSONObject(SnapAction.OpenShortcut(uri, "Weather").toJson()))
+                activeActions().put("SINGLE", JSONObject(SnapAction.OpenShortcut(uri, "Weather").toJson()))
             }.toString())
             assertTrue("Expected $uri to be refused, got $result", result is BackupResult.Error)
             assertTrue((result as BackupResult.Error).message.contains("SnapKey Map itself"))
         }
         parsed(json().apply {
-            getJSONObject("actions").put("SINGLE", JSONObject(
+            activeActions().put("SINGLE", JSONObject(
                 SnapAction.OpenShortcut("intent:#Intent;component=com.heykay.snapkeymapper/.Main;end", "Other").toJson(),
             ))
         }.toString())
@@ -302,7 +314,7 @@ class SettingsBackupTest {
     @Test
     fun refusesUnsafeLinkSchemes() {
         fun withLink(url: String) = json().apply {
-            getJSONObject("actions").put("SINGLE", JSONObject(SnapAction.OpenLink(url).toJson()))
+            activeActions().put("SINGLE", JSONObject(SnapAction.OpenLink(url).toJson()))
         }.toString()
 
         listOf(
@@ -324,13 +336,13 @@ class SettingsBackupTest {
             "spotify:track:example",
             "homeassistant://navigate/lovelace/0",
         ).forEach { url ->
-            assertEquals(SnapAction.OpenLink(url), parsed(withLink(url)).actions[Gesture.SINGLE])
+            assertEquals(SnapAction.OpenLink(url), parsed(withLink(url)).applyTo(Config()).action(Gesture.SINGLE))
         }
     }
 
     @Test
     fun summaryShowsWhatEachGestureOpens() {
-        val backup = parsed(backupToJson(source.copy(actions = mapOf(
+        val backup = parsed(backupToJson(Config().withActions(mapOf(
             Gesture.SINGLE to SnapAction.OpenApp("com.example.app", "Example app"),
             Gesture.DOUBLE to SnapAction.CallContact("+123456789", "Example contact"),
             Gesture.LONG to SnapAction.OpenShortcut(
@@ -340,29 +352,178 @@ class SettingsBackupTest {
         ))))
         assertEquals(
             listOf(
-                Gesture.SINGLE to "Open Example app (com.example.app)",
-                Gesture.DOUBLE to "Call Example contact (+123456789)",
-                Gesture.LONG to "Route home (com.example.maps/.RouteActivity)",
-                Gesture.TAP_HOLD to "Open sms:+123456789",
+                "Press" to "Open Example app (com.example.app)",
+                "Double press" to "Call Example contact (+123456789)",
+                "Press & hold" to "Route home (com.example.maps/.RouteActivity)",
+                "Tap, then hold" to "Open sms:+123456789",
             ),
             backup.actionSummary(),
         )
-        val sparse = parsed(backupToJson(source.copy(actions = mapOf(
+        val sparse = parsed(backupToJson(Config().withActions(mapOf(
             Gesture.SINGLE to SnapAction.OpenShortcut("intent:#Intent;package=com.example.tasker;end", "Task"),
             Gesture.DOUBLE to SnapAction.OpenShortcut("intent:#Intent;action=example;end", "Example"),
         ))))
         assertEquals(
             listOf(
-                Gesture.SINGLE to "Task (com.example.tasker)",
-                Gesture.DOUBLE to "Example (intent:#Intent;action=example;end)",
-                Gesture.LONG to "Do nothing",
-                Gesture.TAP_HOLD to "Do nothing",
+                "Press" to "Task (com.example.tasker)",
+                "Double press" to "Example (intent:#Intent;action=example;end)",
+                "Press & hold" to "Do nothing",
+                "Tap, then hold" to "Do nothing",
             ),
             sparse.actionSummary(),
         )
     }
 
+    @Test
+    fun summaryShowsActionsAssignedOutsideTheActiveProfile() {
+        assertEquals(
+            listOf(
+                "Press on the lock screen" to "Flashlight on / off",
+                "Press & hold with the screen off" to "Play / pause",
+                "Press in com.example.camera" to "Take a screenshot",
+                "Triple press in the Night Profile" to "Do Not Disturb on / off",
+            ),
+            parsed(backupToJson(source)).actionSummary().drop(Gesture.DETECTED.size),
+        )
+        val triple = source.withAction(Gesture.TRIPLE, SnapAction.OpenLink("https://example.com/3"))
+        assertTrue(("Triple press" to "Open https://example.com/3") in parsed(backupToJson(triple)).actionSummary())
+    }
+
+    @Test
+    fun refusesAnUnsafeActionWhereverItIsAssigned() {
+        val unsafe = mapOf(
+            "unsafe type of link" to SnapAction.OpenLink("javascript:alert(1)"),
+            "SnapKey Map itself" to
+                SnapAction.OpenShortcut("intent:#Intent;component=com.heykay.snapkeymap/.MainActivity;end", "Weather"),
+            "invalid package name" to SnapAction.OpenApp("not a package", "Weather"),
+            "too long" to SnapAction.OpenLink("https://example.com/" + "a".repeat(32_000)),
+        )
+        unsafe.forEach { (reason, action) ->
+            val actions = mapOf(Gesture.SINGLE to action)
+            mapOf(
+                " in the Default Profile" to source.withActions(actions),
+                " in the Night Profile" to
+                    source.copy(profiles = source.profiles.map { if (it.id == "night") it.copy(actions = actions) else it }),
+                " on the lock screen" to source.copy(lockScreenActions = actions),
+                " with the screen off" to source.copy(screenOffActions = actions),
+                " in com.example.camera" to source.copy(appRules = mapOf("com.example.camera" to AppRule.Use(actions))),
+            ).forEach { (place, config) ->
+                val result = parseBackup(backupToJson(config))
+                assertTrue("Expected $action$place to be refused", result is BackupResult.Error)
+                val message = (result as BackupResult.Error).message
+                assertTrue(message, message.contains(reason) && message.contains(place))
+            }
+        }
+    }
+
+    @Test
+    fun refusesProfilesThatCannotExist() {
+        fun withProfiles(change: JSONArray.() -> Unit) = json().apply { getJSONArray("profiles").change() }.toString()
+
+        assertRejected(json().put("profiles", JSONArray()).toString())
+        assertRejected(withProfiles { getJSONObject(1).put("id", "default") })
+        assertRejected(withProfiles { getJSONObject(1).put("id", " ") })
+        listOf("", " Night", "Night\nPress: Flashlight", "n".repeat(41)).forEach { name ->
+            assertRejected(withProfiles { getJSONObject(1).put("name", name) })
+        }
+        fun extraProfiles(count: Int) = withProfiles {
+            repeat(count) { put(JSONObject().put("id", "extra$it").put("name", "Extra").put("actions", JSONObject())) }
+        }
+        assertEquals(20, parsed(extraProfiles(18)).profiles.size)
+        assertRejected(extraProfiles(19))
+        assertRejected(json().put("activeProfile", "missing").toString())
+        assertRejected(json().apply { remove("activeProfile") }.toString())
+    }
+
+    @Test
+    fun refusesSchedulesOutsideTheDayOrForAMissingProfile() {
+        fun withSchedule(profile: String, start: Any, end: Any) = json().put(
+            "schedule", JSONObject().put("profile", profile).put("startMinute", start).put("endMinute", end),
+        ).toString()
+
+        assertEquals(ProfileSchedule("night", 0, 1439), parsed(withSchedule("night", 0, 1439)).schedule)
+        assertRejected(withSchedule("night", -1, 60))
+        assertRejected(withSchedule("night", 0, 1440))
+        assertRejected(withSchedule("night", "22:00", 60))
+        assertRejected(withSchedule("missing", 0, 60))
+    }
+
+    @Test
+    fun refusesAppRulesForInvalidPackagesUnknownKindsOrTooManyApps() {
+        fun withRule(packageName: String, rule: Any) =
+            json().put("appRules", JSONObject().put(packageName, rule)).toString()
+        val pause = JSONObject().put("type", "pause")
+
+        listOf("", "camera", "com.example.", "com.example/.Main", "com.1example", "com." + "a".repeat(252)).forEach {
+            assertRejected(withRule(it, pause))
+        }
+        assertRejected(withRule("com.example.app", JSONObject().put("type", "hide")))
+        assertRejected(withRule("com.example.app", JSONObject().put("type", "use")))
+        assertRejected(withRule("com.example.app", "pause"))
+        fun rules(count: Int) = json().put("appRules", JSONObject().apply {
+            repeat(count) { put("com.example.app$it", pause) }
+        }).toString()
+        assertEquals(1000, parsed(rules(1000)).appRules.size)
+        assertRejected(rules(1001))
+    }
+
+    @Test
+    fun refusesALearnedKeyThatIsNegativeOrTooLong() {
+        fun withKey(change: JSONObject.() -> Unit) = json().apply { getJSONObject("key").change() }.toString()
+
+        assertRejected(withKey { getJSONObject("keyEvent").put("keyCode", -1) })
+        assertRejected(withKey { getJSONObject("logSignature").put("message", "m".repeat(5001)) })
+        assertRejected(withKey { put("inputKey", "k".repeat(5001)) })
+    }
+
+    @Test
+    fun format1RestoresWithItsVersion13Meaning() {
+        val restored = parsed(FORMAT_1).applyTo(source)
+
+        assertEquals("Open Example app", restored.action(Gesture.SINGLE).label)
+        assertEquals(SnapAction.Ringer(ringSilent), restored.action(Gesture.LONG))
+        assertEquals(SnapAction.NoAction, restored.action(Gesture.TAP_HOLD))
+        assertEquals(1, restored.profiles.size)
+        assertEquals(null, restored.schedule)
+        assertEquals(mapOf(Gesture.DOUBLE to SnapAction.NoAction), restored.lockScreenActions)
+        assertEquals(emptyMap<Gesture, SnapAction>(), restored.screenOffActions)
+        assertEquals(mapOf("com.example.paused" to AppRule.Pause), restored.appRules)
+        assertEquals(listOf(vibrateRing, ringSilent), restored.ringerPresets)
+        assertEquals(DEFAULT_GESTURE_VIBRATIONS, restored.gestureVibrations)
+        assertEquals(DEFAULT_RINGER_VIBRATIONS, restored.ringerVibrations)
+        assertEquals(500L, restored.doublePressWindowMs)
+        assertEquals(LearnedKey(317, 759), restored.keyEvent)
+        assertEquals(
+            listOf("Press", "Double press", "Press & hold", "Tap, then hold"),
+            parsed(FORMAT_1).actionSummary().map { it.first },
+        )
+    }
+
+    @Test
+    fun format1RestoredThenBackedUpAsFormat2IsUnchanged() {
+        val restored = parsed(FORMAT_1).applyTo(Config())
+        val text = backupToJson(restored)
+        assertEquals(2, JSONObject(text).getInt("format"))
+        assertEquals(restored, parsed(text).applyTo(Config()))
+    }
+
+    @Test
+    fun format1KeepsItsOwnChecks() {
+        fun changed(change: JSONObject.() -> Unit) = JSONObject(FORMAT_1).apply(change).toString()
+
+        assertRejected(changed { getJSONObject("actions").put("TRIPLE", JSONObject(SnapAction.NoAction.toJson())) })
+        assertRejected(changed { put("unlockedOnly", JSONArray(listOf("TRIPLE"))) })
+        assertRejected(changed { put("pausedApps", JSONArray(listOf(42))) })
+        assertRejected(changed { put("pausedApps", JSONArray(listOf("not a package"))) })
+        assertRejected(changed { remove("actions") })
+        assertRejected(changed {
+            getJSONObject("actions").put("SINGLE", JSONObject(SnapAction.OpenLink("javascript:alert(1)").toJson()))
+        })
+    }
+
     private fun json(): JSONObject = JSONObject(backupToJson(source))
+
+    private fun JSONObject.activeActions(): JSONObject = getJSONArray("profiles").getJSONObject(0).getJSONObject("actions")
 
     private fun parsed(text: String): SettingsBackup {
         val result = parseBackup(text)
@@ -374,5 +535,35 @@ class SettingsBackupTest {
         val result = parseBackup(text)
         assertTrue("Expected a rejected backup, got $result", result is BackupResult.Error)
         assertTrue((result as BackupResult.Error).message.isNotBlank())
+    }
+
+    private companion object {
+        /** A file as version 1.3.0 writes it. */
+        const val FORMAT_1 = """{
+          "format": 1,
+          "actions": {
+            "SINGLE": {"type": "app", "package": "com.example.app", "name": "Example app"},
+            "DOUBLE": {"type": "device", "action": "SCREENSHOT"},
+            "LONG": {"type": "ringer", "modes": ["RING", "SILENT"]},
+            "TAP_HOLD": {"type": "none"}
+          },
+          "ringerPresets": [["VIBRATE", "RING"], ["RING", "SILENT"]],
+          "unlockedOnly": ["DOUBLE"],
+          "pausedApps": ["com.example.paused"],
+          "doublePressWindowMs": 500,
+          "holdMs": 900,
+          "theme": "DARK",
+          "themeColors": "AMBER",
+          "pureBlack": true,
+          "showConfirmations": false,
+          "key": {
+            "keyEvent": {"keyCode": 317, "scanCode": 759},
+            "inputKey": null,
+            "logSignature": null,
+            "logKeyCode": null,
+            "holdRepeats": false,
+            "releaseGapMs": 420
+          }
+        }"""
     }
 }

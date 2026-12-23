@@ -1,0 +1,194 @@
+package com.heykay.snapkeymap
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PressResolutionTest {
+    private fun link(name: String) = SnapAction.OpenLink("https://example.com/$name")
+    private fun only(gesture: Gesture, name: String) = mapOf<Gesture, SnapAction>(gesture to link(name))
+
+    private val camera = "com.example.camera"
+    private val paused = "com.example.paused"
+    private val noon = 12 * 60
+    private val midnight = 0
+    private val everything = Config(
+        profiles = listOf(
+            Profile("default", "Default", only(Gesture.SINGLE, "active")),
+            Profile("night", "Night", only(Gesture.SINGLE, "scheduled")),
+        ),
+        schedule = ProfileSchedule("night", 22 * 60, 7 * 60),
+        lockScreenActions = only(Gesture.SINGLE, "lock"),
+        screenOffActions = only(Gesture.SINGLE, "off"),
+        appRules = mapOf(camera to AppRule.Use(only(Gesture.SINGLE, "app")), paused to AppRule.Pause),
+    )
+    private val inUse = PressContext(screenOn = true, locked = false, foregroundApp = null, minuteOfDay = noon)
+
+    private fun run(name: String, source: ActionSource) = Resolution.Run(link(name), source)
+
+    @Test
+    fun theFirstSettingThatAppliesDecides() {
+        listOf(
+            inUse.copy(screenOn = false, locked = true, foregroundApp = camera, minuteOfDay = midnight) to
+                run("off", ActionSource.SCREEN_OFF),
+            inUse.copy(screenOn = false, foregroundApp = paused) to run("off", ActionSource.SCREEN_OFF),
+            inUse.copy(locked = true, foregroundApp = camera, minuteOfDay = midnight) to run("lock", ActionSource.LOCK_SCREEN),
+            inUse.copy(locked = true, foregroundApp = paused) to run("lock", ActionSource.LOCK_SCREEN),
+            inUse.copy(foregroundApp = camera, minuteOfDay = midnight) to run("app", ActionSource.APP_RULE),
+            inUse.copy(foregroundApp = paused, minuteOfDay = midnight) to Resolution.Paused,
+            inUse.copy(foregroundApp = "com.example.other", minuteOfDay = midnight) to
+                run("scheduled", ActionSource.SCHEDULED_PROFILE),
+            inUse to run("active", ActionSource.ACTIVE_PROFILE),
+        ).forEach { (context, expected) ->
+            assertEquals("$context", expected, everything.resolve(Gesture.SINGLE, context))
+        }
+    }
+
+    @Test
+    fun aGestureWithoutAnEntryFallsThroughToTheNextSetting() {
+        val everywhere = inUse.copy(screenOn = false, locked = true, foregroundApp = camera, minuteOfDay = midnight)
+        val steps = listOf<Pair<(Config) -> Config, Resolution>>(
+            { it: Config -> it.copy(screenOffActions = emptyMap()) } to run("lock", ActionSource.LOCK_SCREEN),
+            { it: Config -> it.copy(lockScreenActions = emptyMap()) } to run("app", ActionSource.APP_RULE),
+            { it: Config -> it.copy(appRules = mapOf(camera to AppRule.Use(emptyMap()))) } to
+                run("scheduled", ActionSource.SCHEDULED_PROFILE),
+            { it: Config -> it.copy(profiles = it.profiles.map { p -> if (p.id == "night") p.copy(actions = emptyMap()) else p }) } to
+                run("active", ActionSource.ACTIVE_PROFILE),
+            { it: Config -> it.withActions(emptyMap()) } to Resolution.Run(SnapAction.NoAction, ActionSource.ACTIVE_PROFILE),
+        )
+        steps.fold(everything) { config, (remove, expected) ->
+            remove(config).also { assertEquals(expected, it.resolve(Gesture.SINGLE, everywhere)) }
+        }
+    }
+
+    @Test
+    fun doNothingIsAnEntryAndDoesNotFallThrough() {
+        val config = everything.copy(lockScreenActions = mapOf(Gesture.SINGLE to SnapAction.NoAction))
+        assertEquals(
+            Resolution.Run(SnapAction.NoAction, ActionSource.LOCK_SCREEN),
+            config.resolve(Gesture.SINGLE, inUse.copy(locked = true)),
+        )
+    }
+
+    @Test
+    fun schedulesCanCrossMidnightAndEndBeforeTheirLastMinute() {
+        val night = ProfileSchedule("night", 22 * 60, 7 * 60)
+        listOf(22 * 60, 23 * 60 + 59, 0, 7 * 60 - 1).forEach { assertTrue("$it", night.includes(it)) }
+        listOf(22 * 60 - 1, 7 * 60, noon).forEach { assertFalse("$it", night.includes(it)) }
+
+        val work = ProfileSchedule("work", 9 * 60, 17 * 60)
+        listOf(9 * 60, noon, 17 * 60 - 1).forEach { assertTrue("$it", work.includes(it)) }
+        listOf(9 * 60 - 1, 17 * 60, 0, 1439).forEach { assertFalse("$it", work.includes(it)) }
+
+        val wholeDay = ProfileSchedule("day", 60, 60)
+        listOf(0, 59, 60, 1439).forEach { assertTrue("$it", wholeDay.includes(it)) }
+    }
+
+    /** Plays two quick presses, 100 ms apart, and returns each reported Gesture with its time. */
+    private fun doublePress(config: Config, context: PressContext): List<Pair<Gesture, Long>> {
+        val clock = Clock()
+        val reported = mutableListOf<Pair<Gesture, Long>>()
+        val detector = GestureDetector(clock::schedule, clock::cancel, { 650L }, { reported += it to clock.now })
+        listOf(0L, 100L).forEach { start ->
+            clock.advanceTo(start)
+            detector.listenFor(config, context)
+            detector.down()
+            clock.advanceTo(start + 50)
+            detector.listenFor(config, context)
+            detector.up()
+        }
+        clock.advanceTo(5000)
+        return reported
+    }
+
+    private class Clock {
+        var now = 0L
+        private val tasks = mutableMapOf<Runnable, Long>()
+
+        fun schedule(task: Runnable, delay: Long) { tasks[task] = now + delay }
+        fun cancel(task: Runnable) { tasks.remove(task) }
+        fun advanceTo(time: Long) {
+            while (true) {
+                val next = tasks.entries.minByOrNull { it.value }?.takeIf { it.value <= time } ?: break
+                now = next.value
+                tasks.remove(next.key)
+                next.key.run()
+            }
+            now = time
+        }
+    }
+
+    private val twoPresses = listOf(Gesture.SINGLE to 0L, Gesture.SINGLE to 100L)
+    private val oneDoublePress = listOf(Gesture.DOUBLE to 100L)
+
+    @Test
+    fun aDoublePressSetForOnePlaceDelaysPressOnlyThere() {
+        val press = Config().withActions(only(Gesture.SINGLE, "press"))
+        val double = only(Gesture.DOUBLE, "double")
+        mapOf(
+            press.copy(appRules = mapOf(camera to AppRule.Use(double))) to inUse.copy(foregroundApp = camera),
+            press.copy(lockScreenActions = double) to inUse.copy(locked = true),
+            press.copy(screenOffActions = double) to inUse.copy(screenOn = false),
+            press.copy(
+                profiles = press.profiles + Profile("night", "Night", double),
+                schedule = ProfileSchedule("night", 22 * 60, 7 * 60),
+            ) to inUse.copy(minuteOfDay = midnight),
+        ).forEach { (config, there) ->
+            assertEquals("$there", oneDoublePress, doublePress(config, there))
+            assertEquals(twoPresses, doublePress(config, inUse))
+            assertEquals(twoPresses, doublePress(config, inUse.copy(foregroundApp = "com.example.other")))
+        }
+    }
+
+    @Test
+    fun aDoublePressThatDoesNothingInOnePlaceIsNotTwoPresses() {
+        val config = Config(
+            lockScreenActions = mapOf(Gesture.DOUBLE to SnapAction.NoAction),
+            appRules = mapOf(paused to AppRule.Pause),
+        ).withActions(only(Gesture.SINGLE, "press") + only(Gesture.DOUBLE, "double"))
+        assertEquals(oneDoublePress, doublePress(config, inUse))
+        assertEquals(oneDoublePress, doublePress(config, inUse.copy(locked = true)))
+        assertEquals(oneDoublePress, doublePress(config, inUse.copy(foregroundApp = paused)))
+    }
+
+    @Test
+    fun aScheduledProfileWithoutADoublePressDoesNotWaitForOne() {
+        val config = Config(schedule = ProfileSchedule("night", 22 * 60, 7 * 60))
+            .withActions(only(Gesture.SINGLE, "press") + only(Gesture.DOUBLE, "double"))
+            .let { it.copy(profiles = it.profiles + Profile("night", "Night", mapOf(Gesture.DOUBLE to SnapAction.NoAction))) }
+        assertEquals(oneDoublePress, doublePress(config, inUse))
+        assertEquals(twoPresses, doublePress(config, inUse.copy(minuteOfDay = midnight)))
+    }
+
+    @Test
+    fun aTriplePressActionDoesNotChangeTiming() {
+        assertEquals(twoPresses, doublePress(Config().withActions(only(Gesture.TRIPLE, "triple")), inUse))
+    }
+
+    @Test
+    fun holdsAreIgnoredWhenThePhoneCannotReportThem() {
+        val config = Config().withActions(only(Gesture.LONG, "hold") + only(Gesture.TAP_HOLD, "tap"))
+        val detector = GestureDetector({ _, _ -> }, {}, { 650L }, {})
+        detector.listenFor(config, inUse, canDetectHold = false)
+        assertFalse(detector.wantsLong || detector.wantsTapHold)
+        detector.listenFor(config, inUse)
+        assertTrue(detector.wantsLong && detector.wantsTapHold)
+    }
+
+    @Test
+    fun aPausedAppGetsTheKeyUnlessAnotherSettingUsesIt() {
+        val config = Config(
+            lockScreenActions = mapOf(Gesture.DOUBLE to SnapAction.NoAction),
+            appRules = mapOf(paused to AppRule.Pause, camera to AppRule.Use(emptyMap())),
+        )
+        assertTrue(config.leavesKeyToApp(inUse.copy(foregroundApp = paused)))
+        assertTrue(config.leavesKeyToApp(inUse.copy(foregroundApp = paused, locked = true)))
+        assertFalse(config.leavesKeyToApp(inUse.copy(foregroundApp = camera)))
+        assertFalse(config.leavesKeyToApp(inUse))
+
+        val lockScreen = config.copy(lockScreenActions = only(Gesture.SINGLE, "lock"))
+        assertFalse(lockScreen.leavesKeyToApp(inUse.copy(foregroundApp = paused, locked = true)))
+        assertTrue(lockScreen.leavesKeyToApp(inUse.copy(foregroundApp = paused)))
+    }
+}

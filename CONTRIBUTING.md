@@ -32,7 +32,10 @@ Paths below are relative to [`app/src/main/java/com/heykay/snapkeymap`](app/src/
 - `GestureDetector.kt` recognises single press, double press, and hold.
 - `SnapAction.kt` defines the actions. `ActionRunner.kt` executes them.
 - `AccessNeed.kt` decides whether a missing permission gets a toast or the `ui/AccessActivity.kt` dialog.
-- `ConfigStore.kt` saves mappings and key configuration in SharedPreferences.
+- `ActionSettings.kt` defines Profiles, App rules and the other places an action can live. Use `mapActions` and `allActions` to reach all of them.
+- `PressResolution.kt` decides which action a press runs. [ADR 0001](docs/adr/0001-gesture-action-resolution-order.md) explains the order.
+- `ConfigStore.kt` saves all settings in SharedPreferences and reads the ones version 1.3 saved.
+- `SettingsBackup.kt` writes backup files and checks every field of a file before it is restored.
 - `SnapAccessibilityService.kt` receives key events and provides accessibility actions.
 
 The [unit tests](app/src/test/java/com/heykay/snapkeymap) cover key learning and gesture detection. They include a replay of recorded Find X9 event timings. Passing tests do not replace testing on a phone.

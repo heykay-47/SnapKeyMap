@@ -401,8 +401,8 @@ class TeachingSessionTest {
         differentAccessibility(session)
         session.finishCheck(checkEnd)
         assertEquals(0, saved.writes)
-        val current = saved.value.copy(enabled = false, theme = ThemeMode.DARK, pausedApps = setOf("current.app"),
-            holdMs = 900, actions = mapOf(Gesture.SINGLE to SnapAction.NoAction))
+        val current = saved.value.copy(enabled = false, theme = ThemeMode.DARK,
+            appRules = mapOf("current.app" to AppRule.Pause), holdMs = 900).withAction(Gesture.SINGLE, SnapAction.NoAction)
         saved.value = current
         assertTrue(saved.save(session))
         assertEquals(current.copy(keyEvent = LearnedKey(142, 88), logSignature = null, logKeyCode = null, inputKey = null), saved.value)

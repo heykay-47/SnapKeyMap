@@ -65,6 +65,7 @@ import com.heykay.snapkeymap.LogAccess
 import com.heykay.snapkeymap.SetupPage
 import com.heykay.snapkeymap.SnapAccessibilityService
 import com.heykay.snapkeymap.SnapEngine
+import com.heykay.snapkeymap.withUnlockedOnly
 
 private data class SetupChecks(
     val logGrant: LogGrant,
@@ -295,7 +296,7 @@ fun SetupScreen(
                         Text("Tap a gesture to choose what it does. At least one action is needed. " +
                             "After finishing, try the key and check Last: on the home screen.")
                         SettingsCard {
-                            Gesture.entries.forEachIndexed { index, gesture ->
+                            Gesture.DETECTED.forEachIndexed { index, gesture ->
                                 if (index > 0) HorizontalDivider()
                                 GestureRow(
                                     gesture = gesture,
@@ -303,9 +304,7 @@ fun SetupScreen(
                                     available = config.canDetect(gesture),
                                     unlockedOnly = gesture in config.unlockedOnly,
                                     onUnlockedOnlyChange = { on ->
-                                        SnapEngine.store.update {
-                                            it.copy(unlockedOnly = if (on) it.unlockedOnly + gesture else it.unlockedOnly - gesture)
-                                        }
+                                        SnapEngine.store.update { it.withUnlockedOnly(gesture, on) }
                                         if (on && !config.unlockHintShown) showUnlockHint = true
                                     },
                                     onClick = { onPick(gesture) },

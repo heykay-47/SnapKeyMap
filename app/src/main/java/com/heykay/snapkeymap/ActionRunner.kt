@@ -41,9 +41,8 @@ object ActionRunner {
         runCatching { watchTorch(context.applicationContext) }
     }
 
-    /** Vibrates, then runs the gesture's action. A Ringer action vibrates for its new mode instead. */
-    fun runGesture(context: Context, config: Config, gesture: Gesture, alwaysConfirm: Boolean = false) {
-        val action = config.action(gesture)
+    /** Vibrates for [gesture], then runs [action]. A Ringer action vibrates for its new mode instead. */
+    fun runGesture(context: Context, config: Config, gesture: Gesture, action: SnapAction, alwaysConfirm: Boolean = false) {
         if (action == SnapAction.NoAction) return
         if (action !is SnapAction.Ringer) vibrate(context, config.vibration(gesture))
         run(context, action, alwaysConfirm)

@@ -32,7 +32,7 @@ class ConfigStoreTeachingTest {
             assertEquals(2, prefs.commits)
 
             prefs.duringCommit = null
-            store.update { it.copy(theme = ThemeMode.DARK, pausedApps = setOf("current.app"), holdMs = 900) }
+            store.update { it.copy(theme = ThemeMode.DARK, appRules = mapOf("current.app" to AppRule.Pause), holdMs = 900) }
             val current = store.config.value
             prefs.duringCommit = {
                 publishedDuringCommit += store.config.value

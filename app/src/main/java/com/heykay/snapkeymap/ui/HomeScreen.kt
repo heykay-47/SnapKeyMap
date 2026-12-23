@@ -116,6 +116,7 @@ import com.heykay.snapkeymap.gatherReportInfo
 import com.heykay.snapkeymap.minShownHoldMs
 import com.heykay.snapkeymap.shownHoldMs
 import com.heykay.snapkeymap.actionSummary
+import com.heykay.snapkeymap.withUnlockedOnly
 import java.time.LocalDate
 import java.util.Date
 import kotlin.math.roundToInt
@@ -304,7 +305,7 @@ fun HomeScreen(
             item { SectionHeader("What the Snap Key does") }
             item {
                 SettingsCard {
-                    Gesture.entries.forEachIndexed { index, gesture ->
+                    Gesture.DETECTED.forEachIndexed { index, gesture ->
                         if (index > 0) HorizontalDivider()
                         GestureRow(
                             gesture = gesture,
@@ -312,9 +313,7 @@ fun HomeScreen(
                             available = config.canDetect(gesture),
                             unlockedOnly = gesture in config.unlockedOnly,
                             onUnlockedOnlyChange = { on ->
-                                SnapEngine.store.update {
-                                    it.copy(unlockedOnly = if (on) it.unlockedOnly + gesture else it.unlockedOnly - gesture)
-                                }
+                                SnapEngine.store.update { it.withUnlockedOnly(gesture, on) }
                                 if (on && !config.unlockHintShown) showUnlockHint = true
                             },
                             onClick = { onPick(gesture) },
@@ -323,6 +322,7 @@ fun HomeScreen(
                                     SnapAccessibilityService.instance ?: context,
                                     config,
                                     gesture,
+                                    config.action(gesture),
                                     alwaysConfirm = true,
                                 )
                             },
@@ -474,9 +474,9 @@ fun HomeScreen(
             body = "This replaces your gesture actions, ringer presets, paused apps, timing, theme, confirmations and the learned key. " +
                 "Check what each gesture will do:",
             content = {
-                backup.actionSummary().forEach { (gesture, action) ->
+                backup.actionSummary().forEach { (title, action) ->
                     Column {
-                        Text(gesture.title, style = MaterialTheme.typography.labelLarge)
+                        Text(title, style = MaterialTheme.typography.labelLarge)
                         Text(action, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }

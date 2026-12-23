@@ -31,7 +31,7 @@ class TeachingLogDeliveryTest {
         val tracking = TeachingLogEdges()
         val context = LoggedKeyContext()
         var config = Config(logSignature = KeySignature(TAG, MESSAGE, "1000"), logKeyCode = "KEYCODE_F12").let {
-            if (enableLong) it.copy(actions = it.actions + (Gesture.LONG to SnapAction.Device(DeviceAction.FLASHLIGHT))) else it
+            if (enableLong) it.withAction(Gesture.LONG, SnapAction.Device(DeviceAction.FLASHLIGHT)) else it
         }
         var session: TeachingSession? = null
         var deliveredSamples = 0

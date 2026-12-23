@@ -9,4 +9,4 @@ internal fun Config.canDetect(gesture: Gesture): Boolean =
 
 /** Setup is finished only when at least one gesture the phone reports does something. */
 internal fun Config.hasDetectableAction(): Boolean =
-    Gesture.entries.any { canDetect(it) && action(it) != SnapAction.NoAction }
+    Gesture.DETECTED.any { canDetect(it) && action(it) != SnapAction.NoAction }
