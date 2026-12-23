@@ -152,7 +152,7 @@
     <string name="search_auto_rotate">auto rotate, screen rotation, orientation, portrait, landscape</string>
     <string name="search_location">GPS</string>
     <string name="search_airplane_mode">aeroplane mode, flight mode</string>
-    <string name="stopwatch_description">Press to start, press again to stop and see the time. All gestures share one stopwatch.</string>
+    <string name="stopwatch_description">Press to start, and again to stop and see the time. All gestures share it.</string>
     <string name="timer_pick">Timer…</string>
     <string name="timer_description">Start a countdown in your clock app</string>
     <!-- Words that find the timer in the picker's search. -->
