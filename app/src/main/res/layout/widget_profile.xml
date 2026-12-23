@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown as it is only until the first update. The text sizes shrink so that large fonts and small widgets work. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/ProfileWidget">
+
+    <TextView
+        android:id="@+id/widget_name"
+        style="@style/ProfileWidget.Name"
+        android:text="@string/app_name" />
+
+    <TextView
+        android:id="@+id/widget_note"
+        style="@style/ProfileWidget.Note" />
+</LinearLayout>

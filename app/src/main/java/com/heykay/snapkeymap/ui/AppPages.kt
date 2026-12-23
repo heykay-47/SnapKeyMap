@@ -56,5 +56,15 @@ internal fun List<String>.opened(from: String, page: String): List<String> = if 
  */
 internal fun List<String>.teaching(): List<String> = if (last() == "learn") this else this + "learn"
 
+/** A page that the widget opens. The [id] is the action of its Intent, which can outlive an app update. */
+internal enum class PageRequest(val id: String) { HOME("widget_home"), PROFILES("widget_profiles") }
+
+/** Replaces the open pages with [request], so Back goes the way there from Home. The introduction comes first. */
+internal fun List<String>.showing(request: PageRequest): List<String> = when {
+    first() == initialAppRoute(introSeen = false) -> this
+    request == PageRequest.HOME -> listOf("home")
+    else -> listOf("home", "settings", "profiles")
+}
+
 /** Back from [page] returns to the page that opened it. The first page never closes. */
 internal fun List<String>.closed(page: String): List<String> = if (size > 1 && last() == page) dropLast(1) else this

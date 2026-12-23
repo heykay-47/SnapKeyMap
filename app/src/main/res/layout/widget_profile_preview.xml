@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget picker on Android 12 and later. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/ProfileWidget">
+
+    <TextView
+        style="@style/ProfileWidget.Name"
+        android:text="@string/widget_preview_name" />
+
+    <TextView
+        style="@style/ProfileWidget.Note"
+        android:text="@string/active_profile" />
+</LinearLayout>

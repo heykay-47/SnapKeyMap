@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The app's blue theme. Android 12 and later use the wallpaper's colours instead. -->
+    <color name="widget_background">#DBE1FF</color>
+    <color name="widget_name">#191B24</color>
+    <color name="widget_note">#334886</color>
+    <color name="widget_ripple">#1F000000</color>
+    <dimen name="widget_corner">16dp</dimen>
+
+    <style name="ProfileWidget">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">@drawable/widget_background</item>
+        <item name="android:clipToOutline">true</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:paddingBottom">6dp</item>
+    </style>
+
+    <!-- The name and the note share the height 3 to 2, and meet at the line between them. -->
+    <style name="ProfileWidget.Text" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeStepGranularity">1dp</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:textAlignment">viewStart</item>
+    </style>
+
+    <style name="ProfileWidget.Name" parent="ProfileWidget.Text">
+        <item name="android:layout_weight">3</item>
+        <item name="android:autoSizeMinTextSize">12dp</item>
+        <item name="android:autoSizeMaxTextSize">18sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:gravity">bottom|start</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:textColor">@color/widget_name</item>
+    </style>
+
+    <style name="ProfileWidget.Note" parent="ProfileWidget.Text">
+        <item name="android:layout_weight">2</item>
+        <item name="android:autoSizeMinTextSize">11dp</item>
+        <item name="android:autoSizeMaxTextSize">14sp</item>
+        <item name="android:gravity">top|start</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/widget_note</item>
+    </style>
+</resources>

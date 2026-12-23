@@ -39,6 +39,7 @@ Each feature file starts with an H1 title and one paragraph describing what the 
 - [Home status](./home-status.md): the main switch bar, the status card, its setup checklist, Details, Fix and Connect.
 - [Gesture actions](./gesture-actions.md): choose what each gesture does, also on the lock screen, and prove the action runs when the key is pressed.
 - [Profiles](./profiles.md): several sets of actions, the active one, and the schedule.
+- [Profile widget](./profile-widget.md): the home screen widget that shows the Profile in use and switches it.
 - [Timing and settings](./timing-and-settings.md): the timing sliders, Show confirmations, App rules, the Access rows and the theme.
 - [Teach the Snap Key](./teach-key.md): the teach wizard that learns how the key shows up.
 - [Help and setup](./help-and-setup.md): the Help & feedback screen and "Run setup again". Setup changes the user's configuration, so it needs their consent.

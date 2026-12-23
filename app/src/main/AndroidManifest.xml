@@ -129,6 +129,36 @@
             android:name=".StopwatchStopReceiver"
             android:exported="false" />
 
+        <!-- Android sends widget broadcasts as the system, which reaches unexported receivers. -->
+        <receiver
+            android:name=".ProfileWidget"
+            android:exported="false"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/profile_widget" />
+        </receiver>
+
+        <!-- Switches the Profile. Keep it unexported and without an intent filter, so only the widget can. -->
+        <receiver
+            android:name=".ProfileSwitchReceiver"
+            android:exported="false" />
+
+        <!-- ProfileWidgets turns this on while there is a widget. -->
+        <receiver
+            android:name=".WidgetClockReceiver"
+            android:enabled="false"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name=".SnapAccessibilityService"
             android:exported="true"

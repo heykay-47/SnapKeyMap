@@ -136,15 +136,25 @@ class BroadcastTest {
         }
     }
 
-    /** A broadcast to any app can also reach SnapKey Map's own receivers, whether or not they are exported. */
+    /**
+     * A broadcast to any app can also reach SnapKey Map's own receivers, whether or not they are exported. So they may
+     * only listen for actions that Android refuses to send for an app.
+     */
     @Test
-    fun noReceiverInTheManifestListensForAnAction() {
+    fun receiversInTheManifestListenOnlyForWhatAndroidSends() {
+        val onlyFromAndroid = setOf(
+            "android.appwidget.action.APPWIDGET_UPDATE", "android.intent.action.TIME_SET",
+            "android.intent.action.TIMEZONE_CHANGED", "android.intent.action.LOCALE_CHANGED",
+        )
         val receivers = DocumentBuilderFactory.newInstance().newDocumentBuilder()
             .parse(File("src/main/AndroidManifest.xml")).getElementsByTagName("receiver")
         assertTrue(receivers.length > 0)
         (0 until receivers.length).map { receivers.item(it) as Element }.forEach {
             assertEquals("false", it.getAttribute("android:exported"))
-            assertEquals(0, it.getElementsByTagName("intent-filter").length)
+            val actions = it.getElementsByTagName("action")
+            val names = (0 until actions.length).map { i -> (actions.item(i) as Element).getAttribute("android:name") }
+            assertEquals(emptySet<String>(), names.toSet() - onlyFromAndroid)
+            if (it.getAttribute("android:name") == ".ProfileSwitchReceiver") assertEquals(emptyList<String>(), names)
         }
     }
 }
