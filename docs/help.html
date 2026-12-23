@@ -81,7 +81,7 @@
         <li>In the wizard, choose Shizuku and continue to log access. Once Shizuku is running, tap <strong>Grant with Shizuku</strong> and allow the Shizuku permission request. The button is enabled only while Shizuku is running.</li>
         <li>Keep Shizuku running. While SnapKey Map is allowed in it, the app reads logs through Shizuku without Android's device-logs prompt.</li>
       </ol>
-      <p>If ColorOS blocks the grant, follow the <a href="#grant-refused">permission monitoring fix</a>, restart the phone, start Shizuku again, and retry.</p>
+      <p>If ColorOS blocks the grant, SnapKey Map shows the error and uses Shizuku instead, so you can continue. Gestures then work only while Shizuku runs. To get the permission itself, follow the <a href="#grant-refused">permission monitoring fix</a>, restart the phone, start Shizuku again, and retry.</p>
       <p>Shizuku must be running for prompt-free reading. Otherwise Android asks for one-time device-log access after each app or phone restart and may ask again when the reader reconnects. The accessibility service tries to show the prompt automatically. If ColorOS blocks it, reopen SnapKey Map and allow device logs.</p>
       <h3>Manual fallback with aShell</h3>
       <p>If needed, open <a href="https://github.com/DP-Hridayan/aShell">aShell</a> while Shizuku is running and allow aShell to use Shizuku. Run the same permission grant directly in its shell, without the <code>adb shell</code> prefix:</p>
@@ -117,7 +117,7 @@
       <h2 id="troubleshooting-heading">Troubleshooting</h2>
       <details>
         <summary>Paused after a restart</summary>
-        <p>Reopen SnapKey Map and allow device logs again. If it shows <strong>Paused</strong>, tap <strong>Connect</strong>. You do not need to repeat the ADB grant unless you uninstalled the app or revoked the permission.</p>
+        <p>If the app shows <strong>Waiting for Shizuku</strong>, start Shizuku again. Otherwise, reopen SnapKey Map and allow device logs again. If it shows <strong>Paused</strong>, tap <strong>Connect</strong>. You do not need to repeat the ADB grant unless you uninstalled the app or revoked the permission.</p>
         <p>If you declined the prompt, wait a minute before retrying. Check that accessibility remains enabled and ColorOS / OxygenOS allows background activity.</p>
       </details>
       <details>
@@ -143,7 +143,7 @@
           <li><strong>RESTART the phone.</strong> On ColorOS 16 the change only takes effect after a restart. Reconnecting the cable is not enough.</li>
           <li>Retry the grant command. For Shizuku, start it again first.</li>
         </ol>
-        <p>Names and locations vary by firmware. These device notes were checked on a Find X9 running ColorOS 16, <code>CPH2797_16.0.10.600</code>. If the setting is missing, include your ColorOS version in a report.</p>
+        <p>Names and locations vary by firmware. These device notes were checked on a Find X9 running ColorOS 16, <code>CPH2797_16.0.10.600</code>. If the setting is missing or the grant is still refused, choose Shizuku in the setup wizard and keep it running. SnapKey Map can then read the log without the permission.</p>
       </details>
       <p>For questions, join the <a href="https://t.me/snapkeymap">Telegram support group</a>. Still stuck? <a href="https://github.com/heykay-47/SnapKeyMap/issues">Open an issue</a> with your phone model, app version, ColorOS / OxygenOS version, assignments, and <strong>Last:</strong> text. Do not share an unfiltered system log. It can contain sensitive information.</p>
     </section>

@@ -18,6 +18,7 @@ class BugReportTest {
         shizukuState = "Running and allowed",
         detectionMode = "Precise input via Shizuku",
         hasLogPermission = true,
+        shizukuUsable = false,
     )
     private val timeFormat: (Long) -> String = { "time-$it" }
 
@@ -117,6 +118,15 @@ class BugReportTest {
                         queryFields(url).keys)
                 }
             }
+        }
+    }
+
+    @Test
+    fun reportsShizukuAsLogAccessWhenThePhoneRefusedThePermission() {
+        for (method in GrantMethod.entries) {
+            val shizukuOnly = info.copy(hasLogPermission = false, shizukuUsable = true)
+            val url = bugReportUrl(shizukuOnly, Config(grantMethod = method), null, timeFormat)
+            assertEquals("Shizuku", queryFields(url).getValue("log-access"))
         }
     }
 

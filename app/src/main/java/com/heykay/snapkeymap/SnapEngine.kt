@@ -28,14 +28,15 @@ enum class DetectionSource { KEY_EVENT, PRECISE_INPUT, SYSTEM_LOG }
 
 internal const val DETECTION_HISTORY_SIZE = 20
 private const val CONSENT_LAUNCH_MS = 5000L
+private const val SHIZUKU_CONNECT_MS = 5000L
 
 internal fun appendDetection(history: List<SnapEngine.Detected>, d: SnapEngine.Detected): List<SnapEngine.Detected> =
     (history + d).takeLast(DETECTION_HISTORY_SIZE)
 
 /** While the app is asking for log access, the pop-up already tells the user what to do. */
 internal fun shouldNotifyPaused(
-    config: Config, hasLogPermission: Boolean, precise: Boolean, access: LogAccess, askingForAccess: Boolean,
-): Boolean = config.enabled && config.isTaught && config.needsLogAccess && hasLogPermission &&
+    config: Config, logNeed: LogAccessNeed, precise: Boolean, access: LogAccess, askingForAccess: Boolean,
+): Boolean = config.enabled && config.isTaught && config.needsLogAccess && logNeed != LogAccessNeed.GRANT &&
     !precise && access != LogAccess.FULL && !askingForAccess
 
 internal class LogRetryBackoff {
@@ -120,6 +121,7 @@ object SnapEngine {
     /** True from launching [ConsentActivity] until it closes. Android's pop-up covers and pauses it in between. */
     private var consentOpen = false
     private val consentNotShown = Runnable { onConsentClosed() }
+    private val shizukuNotStarted = Runnable { if (!uiVisible) notifyIfPaused() }
     private var wantsLog = false
     private var watchingShizuku = false
     private val binderReceived = Shizuku.OnBinderReceivedListener { main.post { connectShizukuIfNeeded() } }
@@ -143,7 +145,7 @@ object SnapEngine {
         if (wantsLog && readersDemanded() && canUseShizuku()) inputReader.start()
     }
     private val reconnect = Runnable {
-        if (wantsLog && readersDemanded() && hasLogPermission()) {
+        if (wantsLog && readersDemanded() && hasLogAccess()) {
             if (uiVisible || !reader.needsForegroundConsent()) reader.start()
             else startBackgroundLogs()
         }
@@ -160,6 +162,7 @@ object SnapEngine {
         ActionRunner.init(app)
         reader = LogReader(
             context = app,
+            hasLogPermission = ::hasLogPermission,
             onLine = ::onLogLine,
             onAccess = ::onAccessChanged,
             onSource = {
@@ -214,10 +217,19 @@ object SnapEngine {
     fun hasLogPermission(): Boolean =
         app.checkSelfPermission(Manifest.permission.READ_LOGS) == PackageManager.PERMISSION_GRANTED
 
-    /** Local readers need our screen on top; shell readers do not need foreground consent. */
+    private fun hasLogAccess(): Boolean = hasLogPermission() || canUseShizuku()
+
+    internal fun logAccessNeed(): LogAccessNeed =
+        logAccessNeed(hasLogPermission(), readShizukuAccess(), store.config.value.grantMethod)
+
+    /**
+     * Local readers need our screen on top; shell readers do not need foreground consent.
+     * Without log access this only waits for Shizuku, whose listener connects as soon as it can.
+     */
     fun connect(preferShizuku: Boolean = false) {
-        if (!readersDemanded() || !hasLogPermission()) return
+        if (!readersDemanded()) return
         wantLogs()
+        if (!hasLogAccess()) return
         main.removeCallbacks(reconnect)
         reader.start(preferShizuku)
     }
@@ -277,7 +289,7 @@ object SnapEngine {
         resumeCount.value++
         Notifications.cancelPaused(app)
         val config = store.config.value
-        if (config.needsLogAccess && hasLogPermission() && accessState.value == LogAccess.OFF) connect()
+        if (config.needsLogAccess && accessState.value == LogAccess.OFF) connect()
         else connectShizukuIfNeeded()
     }
 
@@ -309,9 +321,10 @@ object SnapEngine {
 
     private fun startBackgroundLogs() {
         val config = store.config.value
-        if (!config.enabled || !config.needsLogAccess || !config.isTaught || !hasLogPermission() ||
+        if (!config.enabled || !config.needsLogAccess || !config.isTaught ||
             accessState.value == LogAccess.FULL || uiVisible) return
         wantLogs()
+        if (!hasLogAccess()) return
         if (!reader.needsForegroundConsent()) {
             connect()
             return
@@ -334,7 +347,12 @@ object SnapEngine {
         refreshTeachingAccess()
         updateListeningSince()
         startBackgroundLogs()
-        if (!uiVisible) notifyIfPaused()
+        if (uiVisible) return
+        // A new process gets Shizuku's binder a moment after it starts, so a running Shizuku can look stopped here.
+        if (logAccessNeed() == LogAccessNeed.START_SHIZUKU) {
+            main.removeCallbacks(shizukuNotStarted)
+            main.postDelayed(shizukuNotStarted, SHIZUKU_CONNECT_MS)
+        } else notifyIfPaused()
     }
 
     fun onServiceDisconnected() {
@@ -432,14 +450,14 @@ object SnapEngine {
             if (!uiVisible) notifyIfPaused()
         }
         main.removeCallbacks(reconnect)
-        if (access == LogAccess.OFF && wantsLog && readersDemanded() && hasLogPermission()) {
+        if (access == LogAccess.OFF && wantsLog && readersDemanded() && hasLogAccess()) {
             main.postDelayed(reconnect, logRetry.nextDelayMs())
         }
     }
 
     private fun notifyIfPaused() {
         val paused = shouldNotifyPaused(
-            store.config.value, hasLogPermission(), preciseState.value, accessState.value, consentOpen,
+            store.config.value, logAccessNeed(), preciseState.value, accessState.value, consentOpen,
         )
         if (paused) Notifications.showPaused(app)
     }
@@ -630,7 +648,7 @@ object SnapEngine {
         teachingLogDemand = false
         val config = store.config.value
         if (!config.enabled || !config.needsLogAccess) stop()
-        else if (hasLogPermission() && accessState.value == LogAccess.OFF) connect()
+        else if (accessState.value == LogAccess.OFF) connect()
         updateInputSource()
         teachingLogEdges.restore(store.config.value.logKeyCode, oplusEdges)
         teachingLogEdges.reset()

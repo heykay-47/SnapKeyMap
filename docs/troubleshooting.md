@@ -10,11 +10,22 @@ An error containing `Neither user 2000` and `GRANT_RUNTIME_PERMISSIONS` means Co
 4. Read the warning before you accept. This setting relaxes manufacturer restrictions and may increase background power use.
 5. Restart the phone. On ColorOS 16 the setting takes effect only after a restart. Then grant again.
 
-If the setting is still missing, include your ColorOS version when you [report the problem](https://github.com/heykay-47/SnapKeyMap/issues/new?template=bug_report.yml).
+ColorOS 17.0.1 may offer neither setting ([#78](https://github.com/heykay-47/SnapKeyMap/issues/78)). If the grant is still refused, use Shizuku instead of the permission:
+
+1. Start [Shizuku](https://shizuku.rikka.app/guide/setup/).
+2. In SnapKey Map, choose Shizuku as the method in setup.
+3. Tap **Grant with Shizuku** and allow SnapKey Map in Shizuku. The app shows the error and says that it will use Shizuku instead.
+4. Tap **Next** and finish setup.
+
+Gestures then work only while Shizuku runs. On most phones Shizuku stops when the phone restarts.
+
+If this doesn't work either, [report the problem](https://github.com/heykay-47/SnapKeyMap/issues/new?template=bug_report.yml) with your ColorOS version and the error text.
 
 ## The key stops working after a restart
 
-Open SnapKey Map and allow device-log access again. If the app shows **Paused**, tap **Connect**. You do not need to repeat the ADB grant unless you uninstalled the app or revoked the permission.
+If the app shows **Waiting for Shizuku**, start Shizuku again. Your phone didn't grant the log permission, so the app reads the log through Shizuku.
+
+Otherwise, open SnapKey Map and allow device-log access again. If the app shows **Paused**, tap **Connect**. You do not need to repeat the ADB grant unless you uninstalled the app or revoked the permission.
 
 If you declined the log-access prompt, wait a minute before you try again. Check that the accessibility service is still on and that ColorOS allows background activity.
 
