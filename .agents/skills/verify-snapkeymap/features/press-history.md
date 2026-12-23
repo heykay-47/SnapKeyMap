@@ -4,7 +4,7 @@ A page in Help & feedback that lists the last 50 presses, newest first. Each ent
 
 ## Sub-features
 
-- `history-ran`: the action's label as Home shows it, then its result. `Started. SnapKey Map can't tell if it worked.` is for actions whose result Android doesn't report. Flashlight, Ringer, Do Not Disturb and Stopwatch say what changed, such as `Flashlight on`.
+- `history-ran`: the action's label as Home shows it, then its result. A Lock-screen action starts with `Lock screen: `. `Started. SnapKey Map can't tell if it worked.` is for actions whose result Android doesn't report. Flashlight, Ringer, Do Not Disturb and Stopwatch say what changed, such as `Flashlight on`.
 - `history-not-run`: the action's label, `Didn't run` and the message the app showed, such as `Turn on the SnapKey Map service first`. `<app> was still opening or closing` and `Android refused this action` appear only here.
 - `history-nothing`: `Nothing ran` and the reason, such as `This gesture had no action`, `This gesture was set to do nothing while the phone is locked` or `SnapKey Map was paused in <app>`.
 - `history-unfinished`: `Snap Key press` in place of a gesture, when the press ended before it became one. The reason says that SnapKey Map was turned off, the release was never reported, or detection stopped or restarted.
@@ -26,7 +26,7 @@ Preconditions:
 
 - **Open it.** Run `sk tap "More options" --expect "Help & feedback"`, `sk tap "Help & feedback" --expect "Press history"`, `sk tap "Press history" --expect Back`, then `sk ui history`. Each press is one node, such as `Press. 14:32:10. Flashlight on / off. Flashlight on`.
 - **A press.** With the page open, ask for one press. The new entry is on top. Compare it with `sk state`, then ask for a second press to restore the torch.
-- **Nothing ran.** Turn on `Only when unlocked` for Press, ask for one press on the lock screen, unlock and read the entry. Restore the lock.
+- **On the lock screen.** Record Press's Lock-screen action. Set it to `Do nothing` ([Gesture actions](./gesture-actions.md)), ask for one press on the lock screen, unlock and read the entry. Set it to another harmless action and repeat: the entry starts with `Lock screen: `. Restore the action you recorded.
 - **Clear.** Ask first, because it also clears the detections in the bug report. Run `sk tap Clear`, then `sk wait "No presses yet"`.
 
 ## Gotchas

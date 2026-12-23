@@ -82,7 +82,8 @@ class ActionSettingsStorageTest {
     fun version13KeysLeftBehindAreIgnoredOnceTheNewOnesExist() {
         val prefs = FakePreferences(version13)
         ConfigStore(prefs) { false }.update {
-            it.withAction(Gesture.SINGLE, SnapAction.NoAction).withoutPausedApps().withUnlockedOnly(Gesture.DOUBLE, false)
+            it.withAction(Gesture.SINGLE, SnapAction.NoAction).withoutPausedApps()
+                .withAction(Gesture.DOUBLE, null, ActionPlace.LockScreen)
         }
         prefs.edit().putString("action_SINGLE", version13.getValue("action_SINGLE") as String)
             .putStringSet("paused_apps", mutableSetOf("com.example.paused")).apply()
@@ -90,7 +91,7 @@ class ActionSettingsStorageTest {
         val config = load(prefs)
         assertEquals(SnapAction.NoAction, config.action(Gesture.SINGLE))
         assertEquals(emptyMap<String, AppRule>(), config.appRules)
-        assertEquals(setOf(Gesture.TAP_HOLD), config.unlockedOnly)
+        assertEquals(mapOf(Gesture.TAP_HOLD to SnapAction.NoAction), config.lockScreenActions)
     }
 
     @Test
@@ -160,17 +161,89 @@ class ActionSettingsStorageTest {
     }
 
     @Test
-    fun theLockToggleAndPausedAppsLeaveOtherSettingsAlone() {
+    fun pausingAnAppLeavesOtherSettingsAlone() {
         val rule = AppRule.Use(mapOf(Gesture.SINGLE to SnapAction.NoAction))
-        val flashlight = SnapAction.Device(DeviceAction.FLASHLIGHT)
-        val config = Config(
-            lockScreenActions = mapOf(Gesture.LONG to flashlight),
-            appRules = mapOf("com.example.camera" to rule),
-        )
-        val changed = config.withUnlockedOnly(Gesture.SINGLE, true).withPaused("com.example.game", true)
-        assertEquals(setOf(Gesture.SINGLE), changed.unlockedOnly)
+        val config = Config(appRules = mapOf("com.example.camera" to rule))
+        val changed = config.withPaused("com.example.game", true)
         assertEquals(setOf("com.example.game"), changed.pausedApps)
-        assertEquals(config, changed.withUnlockedOnly(Gesture.SINGLE, false).withPaused("com.example.game", false))
+        assertEquals(config, changed.withPaused("com.example.game", false))
         assertEquals(mapOf("com.example.camera" to rule), changed.withoutPausedApps().appRules)
+    }
+
+    @Test
+    fun anActionIsSetAndClearedOnlyInItsPlaceAndSurvivesAReload() {
+        val camera = SnapAction.Device(DeviceAction.CAMERA)
+        val flashlight = SnapAction.Device(DeviceAction.FLASHLIGHT)
+        val before = Config(
+            profiles = listOf(
+                Profile("default", "Default", mapOf(Gesture.SINGLE to camera, Gesture.LONG to camera)),
+                Profile("night", "Night", mapOf(Gesture.SINGLE to camera)),
+            ),
+            lockScreenActions = mapOf(Gesture.LONG to flashlight),
+            screenOffActions = mapOf(Gesture.SINGLE to camera),
+            appRules = mapOf("com.example.camera" to AppRule.Use(mapOf(Gesture.SINGLE to camera))),
+        )
+        val prefs = FakePreferences()
+        val store = ConfigStore(prefs) { false }
+        fun afterSetting(action: SnapAction?, place: ActionPlace): Config {
+            store.update { before.withAction(Gesture.SINGLE, action, place) }
+            return load(prefs).also { assertEquals(store.config.value, it) }
+        }
+        fun assertOnlyChanged(expected: Config, actual: Config) {
+            assertEquals(expected.profiles, actual.profiles)
+            assertEquals(expected.lockScreenActions, actual.lockScreenActions)
+            assertEquals(expected.screenOffActions, actual.screenOffActions)
+            assertEquals(expected.appRules, actual.appRules)
+        }
+
+        for (action in listOf(SnapAction.NoAction, flashlight, SnapAction.Timer(60))) {
+            val locked = afterSetting(action, ActionPlace.LockScreen)
+            assertOnlyChanged(before.copy(lockScreenActions = mapOf(Gesture.LONG to flashlight, Gesture.SINGLE to action)), locked)
+            assertEquals(action, locked.actionAt(Gesture.SINGLE, ActionPlace.LockScreen))
+            assertOnlyChanged(before, locked.withAction(Gesture.SINGLE, null, ActionPlace.LockScreen))
+
+            val normal = afterSetting(action, ActionPlace.Normal)
+            assertOnlyChanged(before.withActions(mapOf(Gesture.SINGLE to action, Gesture.LONG to camera)), normal)
+            assertEquals(null, normal.actionAt(Gesture.SINGLE, ActionPlace.LockScreen))
+        }
+        assertEquals(SnapAction.NoAction, afterSetting(null, ActionPlace.Normal).actionAt(Gesture.SINGLE, ActionPlace.Normal))
+    }
+
+    @Test
+    fun homeShowsALockScreenActionOnlyWhenItDiffers() {
+        val flashlight = SnapAction.Device(DeviceAction.FLASHLIGHT)
+        val config = Config().withActions(mapOf(Gesture.SINGLE to flashlight))
+        fun shown(gesture: Gesture, action: SnapAction?) =
+            config.withAction(gesture, action, ActionPlace.LockScreen).differentLockScreenAction(gesture)
+
+        assertEquals(null, shown(Gesture.SINGLE, null))
+        assertEquals(null, shown(Gesture.SINGLE, flashlight))
+        assertEquals(SnapAction.NoAction, shown(Gesture.SINGLE, SnapAction.NoAction))
+        assertEquals(null, shown(Gesture.DOUBLE, SnapAction.NoAction))
+        assertEquals(flashlight, shown(Gesture.DOUBLE, flashlight))
+    }
+
+    @Test
+    fun theLockNoteIsDueOnceAndOnlyForPeopleWhoHadUsedTheLock() {
+        val neverUsed = version13 - "unlocked_only" + ("unlock_hint_shown" to false)
+        assertFalse(load(FakePreferences(emptyMap())).lockNoteDue)
+        assertFalse(load(FakePreferences(neverUsed)).lockNoteDue)
+        assertFalse(load(FakePreferences(neverUsed + ("unlocked_only" to emptySet<String>()))).lockNoteDue)
+        assertTrue("Used, then turned off again", load(FakePreferences(neverUsed + ("unlock_hint_shown" to true))).lockNoteDue)
+        assertTrue("Restored from a backup", load(FakePreferences(neverUsed + ("unlocked_only" to setOf("DOUBLE")))).lockNoteDue)
+
+        val prefs = FakePreferences(version13 + ("unlock_hint_shown" to true))
+        val store = ConfigStore(prefs) { false }
+        store.update { it.copy(showConfirmations = false) }
+        assertTrue("Another change must not lose it", load(prefs).lockNoteDue)
+        store.update { it.copy(lockNoteDue = false) }
+        assertFalse(load(prefs).lockNoteDue)
+    }
+
+    @Test
+    fun choosingDoNothingOnTheLockScreenInThisVersionMakesNoNoteDue() {
+        val prefs = FakePreferences(emptyMap())
+        ConfigStore(prefs) { false }.update { it.withAction(Gesture.SINGLE, SnapAction.NoAction, ActionPlace.LockScreen) }
+        assertFalse(load(prefs).lockNoteDue)
     }
 }

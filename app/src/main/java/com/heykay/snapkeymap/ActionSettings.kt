@@ -92,11 +92,41 @@ internal fun Config.scheduledProfile(minuteOfDay: Int): Profile? =
 internal fun Config.withActions(actions: Map<Gesture, SnapAction>): Config =
     copy(profiles = profiles.map { if (it.id == activeProfileId) it.copy(actions = actions) else it })
 
-internal fun Config.withAction(gesture: Gesture, action: SnapAction): Config = withActions(actions + (gesture to action))
+/** Where the user can set a Gesture's Action. [actionAt] reads a place and [withAction] writes to it. */
+internal sealed interface ActionPlace {
+    /** The active Profile, whose Action runs unless another place has one that applies. */
+    data object Normal : ActionPlace
 
-internal fun Config.withUnlockedOnly(gesture: Gesture, on: Boolean): Config = copy(
-    lockScreenActions = if (on) lockScreenActions + (gesture to SnapAction.NoAction) else lockScreenActions - gesture,
-)
+    data object LockScreen : ActionPlace
+}
+
+/** The places every Gesture has. A place that belongs to one app or Profile names it, so it can't be listed here. */
+internal val GESTURE_PLACES: List<ActionPlace> = listOf(ActionPlace.Normal, ActionPlace.LockScreen)
+
+/** The Action set for [gesture] in [place], or null if that place leaves the Gesture to the others. */
+internal fun Config.actionAt(gesture: Gesture, place: ActionPlace): SnapAction? = when (place) {
+    ActionPlace.Normal -> action(gesture)
+    ActionPlace.LockScreen -> lockScreenActions[gesture]
+}
+
+/** Sets [gesture]'s Action in [place] and nowhere else. Null clears it there, which in the active Profile means Do nothing. */
+internal fun Config.withAction(
+    gesture: Gesture, action: SnapAction?, place: ActionPlace = ActionPlace.Normal,
+): Config {
+    fun Map<Gesture, SnapAction>.changed() = if (action == null) this - gesture else this + (gesture to action)
+    return when (place) {
+        ActionPlace.Normal -> withActions(actions.changed())
+        ActionPlace.LockScreen -> copy(lockScreenActions = lockScreenActions.changed())
+    }
+}
+
+/** What [gesture] does on the lock screen, or null if that is the same as its normal Action. */
+internal fun Config.differentLockScreenAction(gesture: Gesture): SnapAction? =
+    actionAt(gesture, ActionPlace.LockScreen)?.takeIf { it != action(gesture) }
+
+/** Every Action [gesture] has in its [GESTURE_PLACES], without repeats. Its Vibration applies to all of them. */
+internal fun Config.actionsOf(gesture: Gesture): List<SnapAction> =
+    GESTURE_PLACES.mapNotNull { actionAt(gesture, it) }.distinct() - SnapAction.NoAction
 
 internal fun Config.withPaused(packageName: String, paused: Boolean): Config =
     copy(appRules = if (paused) appRules + (packageName to AppRule.Pause) else appRules - packageName)

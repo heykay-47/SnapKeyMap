@@ -36,7 +36,8 @@ internal sealed interface PressOutcome {
     /** The Gesture was set to Do nothing, or had no Action, in [source]. [app] is set when that is an App rule. */
     data class DoNothing(val source: ActionSource, val app: String?) : PressOutcome
 
-    data class Ran(val action: SnapAction, val result: ActionResult) : PressOutcome
+    /** [source] is the setting that [action] came from. */
+    data class Ran(val action: SnapAction, val source: ActionSource, val result: ActionResult) : PressOutcome
 }
 
 internal fun Resolution.outcome(foregroundApp: String?): PressOutcome = when (this) {
@@ -44,7 +45,7 @@ internal fun Resolution.outcome(foregroundApp: String?): PressOutcome = when (th
     is Resolution.Run ->
         if (action == SnapAction.NoAction) {
             PressOutcome.DoNothing(source, foregroundApp.takeIf { source == ActionSource.APP_RULE })
-        } else PressOutcome.Ran(action, ActionResult.Started())
+        } else PressOutcome.Ran(action, source, ActionResult.Started())
 }
 
 /** One press of the Snap Key. [atMs] counts from boot. [gesture] is null for a press that didn't become one. */
@@ -118,10 +119,15 @@ internal fun PressOutcome.lines(texts: Texts, spoken: Boolean = false, appName: 
                 ActionSource.ACTIVE_PROFILE -> texts.get(R.string.press_no_action)
             },
         )
-        is PressOutcome.Ran -> listOf(if (spoken) action.spokenLabel(texts) else action.label(texts)) + when (result) {
-            is ActionResult.Started -> listOfNotNull(texts.get(R.string.press_started), result.reminder)
-            is ActionResult.Done -> listOfNotNull(result.message, result.reminder)
-            is ActionResult.NotRun -> listOf(texts.get(R.string.press_not_run), result.reason)
+        is PressOutcome.Ran -> {
+            val label = if (spoken) action.spokenLabel(texts) else action.label(texts)
+            // The same words as on Home, so it's clear why something other than the normal Action ran.
+            val ran = if (source == ActionSource.LOCK_SCREEN) texts.get(R.string.lock_screen_line, label) else label
+            listOf(ran) + when (result) {
+                is ActionResult.Started -> listOfNotNull(texts.get(R.string.press_started), result.reminder)
+                is ActionResult.Done -> listOfNotNull(result.message, result.reminder)
+                is ActionResult.NotRun -> listOf(texts.get(R.string.press_not_run), result.reason)
+            }
         }
     }
 }

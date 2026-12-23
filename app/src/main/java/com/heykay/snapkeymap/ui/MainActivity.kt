@@ -20,7 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import com.heykay.snapkeymap.AccessPrompts
-import com.heykay.snapkeymap.Gesture
+import com.heykay.snapkeymap.ActionPlace
 import com.heykay.snapkeymap.SnapEngine
 import com.heykay.snapkeymap.ThemeMode
 
@@ -80,13 +80,14 @@ private fun SnapKeyMapApp() {
         }
     }
     val route = pages.last()
+    val picked = pickedIn(route)
     var setupPage by rememberSaveable { mutableStateOf<String?>(null) }
     // Keeps each screen's saved state, such as Home's scroll and Help's open sections, while another screen shows.
     val screens = rememberSaveableStateHolder()
     val open = { page: String -> pages = pages.opened(from = route, page = page) }
     val close = {
         // A picker and Log access open fresh each time, without the last search or message.
-        if (route.startsWith("pick:") || route == "log-access") screens.removeState(route)
+        if (picked != null || route == "log-access") screens.removeState(route)
         pages = pages.closed(route)
     }
     if (pages.size > 1) BackHandler(onBack = close)
@@ -121,18 +122,20 @@ private fun SnapKeyMapApp() {
             route == "themes" -> ThemesScreen(onDone = close)
             route == "learn" -> LearnScreen(onDone = close)
             route == "log-access" -> LogAccessScreen(onDone = close)
-            route.startsWith("pick:") -> ActionPickerScreen(
-                gesture = Gesture.valueOf(route.removePrefix("pick:")),
+            picked != null -> ActionPickerScreen(
+                gesture = picked.first,
+                place = picked.second,
+                onPickLockScreen = { open(pickRoute(picked.first, ActionPlace.LockScreen)) },
                 onDone = close,
             )
             !config.setupComplete -> SetupScreen(
                 pageName = setupPage,
                 onPageChange = { setupPage = it },
                 onLearn = { open("learn") },
-                onPick = { open("pick:${it.name}") },
+                onPick = { open(pickRoute(it, ActionPlace.Normal)) },
             )
             else -> HomeScreen(
-                onPick = { open("pick:${it.name}") },
+                onPick = { open(pickRoute(it, ActionPlace.Normal)) },
                 onLearn = { open("learn") },
                 onLogAccess = { open("log-access") },
                 onSettings = { open("settings") },

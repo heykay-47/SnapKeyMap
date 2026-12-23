@@ -2,6 +2,7 @@ package com.heykay.snapkeymap
 
 import com.heykay.snapkeymap.ui.HomeDialog
 import com.heykay.snapkeymap.ui.homeDialogs
+import com.heykay.snapkeymap.ui.whatsNewText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -82,6 +83,24 @@ class ConfigStoreTest {
 
         val upgraded = ConfigStore(FakePreferences(), installedVersionCode = 10200) { false }.config.value
         assertEquals(listOf(HomeDialog.WHATS_NEW), homeDialogs(upgraded.copy(playFeeAskSeen = true), 10200, hasNotes = true))
+    }
+
+    @Test
+    fun theLockNoteOpensWhatsNewOnItsOwnOrTogetherWithTheReleaseNotes() {
+        val seen = Config(playFeeAskSeen = true, whatsNewSeenVersionCode = 10400)
+        val due = seen.copy(lockNoteDue = true)
+        val updated = due.copy(whatsNewSeenVersionCode = 10300)
+        fun text(config: Config, notes: String?) = whatsNewText(config, 10400, notes, lockNote = "Lock")
+
+        for (hasNotes in listOf(true, false)) {
+            assertEquals(emptyList<HomeDialog>(), homeDialogs(seen, 10400, hasNotes))
+            assertEquals(listOf(HomeDialog.WHATS_NEW), homeDialogs(due, 10400, hasNotes))
+            assertEquals(listOf(HomeDialog.WHATS_NEW), homeDialogs(updated, 10400, hasNotes))
+        }
+        assertEquals("Lock\n\nNotes", text(updated, "Notes"))
+        assertEquals("Lock", text(updated, null))
+        assertEquals("Lock", text(due, "Notes"))
+        assertEquals("Notes", text(updated.copy(lockNoteDue = false), "Notes"))
     }
 
     @Test

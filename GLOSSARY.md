@@ -27,7 +27,7 @@ What runs when a **Gesture** happens, such as opening an app, taking a screensho
 _Avoid_: Shortcut, command, mapping
 
 **Try**:
-Running a **Gesture**'s **Action** from Home without pressing the **Snap Key**.
+Running a **Gesture**'s **Action** from Home without pressing the **Snap Key**. A **Lock-screen action** has no Try, because Try runs with the phone unlocked.
 _Avoid_: Test, preview
 
 **Confirmation**:
@@ -47,7 +47,7 @@ The **Action** that asks the Tasker app to run one of the user's tasks. SnapKey 
 _Avoid_: Tasker action, Tasker shortcut, macro
 
 **Lock-screen action**:
-What a **Gesture** does while the lock screen is showing: the same **Action**, nothing, or a different **Action**.
+What a **Gesture** does while the phone is locked: the same **Action**, nothing, or a different **Action**.
 _Avoid_: Locked action, only when unlocked
 
 **Screen-off action**:

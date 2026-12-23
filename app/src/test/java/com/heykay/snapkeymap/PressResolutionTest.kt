@@ -72,6 +72,20 @@ class PressResolutionTest {
     }
 
     @Test
+    fun aLockScreenActionRunsOnlyWhileLockedAndClearingItBringsTheOthersBack() {
+        val locked = inUse.copy(locked = true)
+        val config = Config().withActions(only(Gesture.SINGLE, "active"))
+            .withAction(Gesture.SINGLE, link("lock"), ActionPlace.LockScreen)
+        assertEquals(run("lock", ActionSource.LOCK_SCREEN), config.resolve(Gesture.SINGLE, locked))
+        assertEquals(run("active", ActionSource.ACTIVE_PROFILE), config.resolve(Gesture.SINGLE, inUse))
+
+        val same = config.withAction(Gesture.SINGLE, null, ActionPlace.LockScreen)
+        assertEquals(run("active", ActionSource.ACTIVE_PROFILE), same.resolve(Gesture.SINGLE, locked))
+        val rule = same.copy(appRules = mapOf(camera to AppRule.Use(only(Gesture.SINGLE, "app"))))
+        assertEquals(run("app", ActionSource.APP_RULE), rule.resolve(Gesture.SINGLE, locked.copy(foregroundApp = camera)))
+    }
+
+    @Test
     fun pausingAnAppStopsAPressFromLeavingIt() {
         val openOrLeave = SnapAction.OpenApp(paused, "Paused", leaveWhenInFront = true)
         val config = everything.withActions(mapOf(Gesture.SINGLE to openOrLeave))
@@ -192,7 +206,7 @@ class PressResolutionTest {
     @Test
     fun aTriplePressThatDoesNothingInOnePlaceIsNotADoublePressThere() {
         val config = Config().withActions(only(Gesture.DOUBLE, "double") + only(Gesture.TRIPLE, "triple"))
-            .withUnlockedOnly(Gesture.TRIPLE, true)
+            .withAction(Gesture.TRIPLE, SnapAction.NoAction, ActionPlace.LockScreen)
         assertEquals(listOf(Gesture.TRIPLE to 200L), quickPresses(3, config, inUse.copy(locked = true)))
     }
 

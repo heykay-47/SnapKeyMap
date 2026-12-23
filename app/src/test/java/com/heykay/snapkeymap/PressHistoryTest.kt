@@ -13,7 +13,10 @@ class PressHistoryTest {
     private val maps = SnapAction.OpenApp("com.example.maps", "Maps")
     private val inUse = PressContext(screenOn = true, locked = false, foregroundApp = maps.packageName, minuteOfDay = 720)
 
-    private fun started(action: SnapAction) = PressOutcome.Ran(action, ActionResult.Started())
+    private fun ran(action: SnapAction, result: ActionResult) =
+        PressOutcome.Ran(action, ActionSource.ACTIVE_PROFILE, result)
+
+    private fun started(action: SnapAction) = ran(action, ActionResult.Started())
 
     private fun press(outcome: PressOutcome = started(flashlight), gesture: Gesture? = Gesture.SINGLE, atMs: Long = 0) =
         history.add(gesture, atMs, DetectionSource.KEY_EVENT, outcome)
@@ -35,7 +38,7 @@ class PressHistoryTest {
         )
         listOf(
             Config().withActions(emptyMap()).press(inUse) to "This gesture had no action",
-            config.withUnlockedOnly(Gesture.SINGLE, true).press(inUse.copy(locked = true)) to
+            config.withAction(Gesture.SINGLE, SnapAction.NoAction, ActionPlace.LockScreen).press(inUse.copy(locked = true)) to
                 "This gesture was set to do nothing while the phone is locked",
             config.copy(screenOffActions = nothing).press(inUse.copy(screenOn = false)) to
                 "This gesture was set to do nothing while the screen is off",
@@ -47,8 +50,22 @@ class PressHistoryTest {
     }
 
     @Test
-    fun theLockStopsThePressOnlyWhileThePhoneIsLocked() {
-        val config = Config().withActions(mapOf(Gesture.SINGLE to flashlight)).withUnlockedOnly(Gesture.SINGLE, true)
+    fun saysWhenALockScreenActionRan() {
+        val config = Config().withActions(mapOf(Gesture.SINGLE to maps))
+            .withAction(Gesture.SINGLE, ringer, ActionPlace.LockScreen)
+        val locked = config.resolve(Gesture.SINGLE, inUse.copy(locked = true)).outcome(maps.packageName)
+
+        assertEquals("Lock screen: Ring → Vibrate", locked.text().first())
+        assertEquals("Lock screen: Ring, then Vibrate", locked.lines(EnglishTexts, spoken = true) { null }.first())
+        assertEquals("Open Maps", config.press(inUse).first())
+
+        history.report(press(locked), ActionResult.Done("Vibrate"))
+        assertEquals(listOf("Lock screen: Ring → Vibrate", "Vibrate"), shown().single().outcome.text())
+    }
+
+    @Test
+    fun doNothingOnTheLockScreenStopsThePressOnlyWhileThePhoneIsLocked() {
+        val config = Config().withActions(mapOf(Gesture.SINGLE to flashlight)).withAction(Gesture.SINGLE, SnapAction.NoAction, ActionPlace.LockScreen)
         assertEquals("Flashlight on / off", config.press(inUse).first())
         assertEquals("Nothing ran", config.press(inUse.copy(locked = true)).first())
     }
@@ -83,11 +100,11 @@ class PressHistoryTest {
         val reminder = "Allow Do Not Disturb access to use Silent"
         listOf(
             started(maps) to listOf("Open Maps", "Started. SnapKey Map can't tell if it worked."),
-            PressOutcome.Ran(flashlight, ActionResult.Done("Flashlight on")) to
+            ran(flashlight, ActionResult.Done("Flashlight on")) to
                 listOf("Flashlight on / off", "Flashlight on"),
-            PressOutcome.Ran(ringer, ActionResult.Done("Vibrate", reminder)) to
+            ran(ringer, ActionResult.Done("Vibrate", reminder)) to
                 listOf("Ring → Vibrate", "Vibrate", reminder),
-            PressOutcome.Ran(maps, ActionResult.NotRun("Maps isn't installed any more")) to
+            ran(maps, ActionResult.NotRun("Maps isn't installed any more")) to
                 listOf("Open Maps", "Didn't run", "Maps isn't installed any more"),
         ).forEach { (outcome, expected) -> assertEquals(expected, outcome.text()) }
         assertEquals("Ring, then Vibrate", started(ringer).lines(EnglishTexts, spoken = true) { null }.first())
@@ -148,9 +165,9 @@ class PressHistoryTest {
         val info = ReportInfo("1.4.0", 10400, "Find X9", "16.0", "16", 36, "Not running", "System logs", true, false)
         val outcomes = listOf(
             PressOutcome.Paused("com.secret.bank"),
-            PressOutcome.Ran(SnapAction.CallContact("+15551234567", "Mum"), ActionResult.NotRun("Secret failure")),
-            PressOutcome.Ran(SnapAction.OpenApp("com.secret.chat", "Secret chat"), ActionResult.Started("Secret reminder")),
-            PressOutcome.Ran(flashlight, ActionResult.Done("Secret state")),
+            ran(SnapAction.CallContact("+15551234567", "Mum"), ActionResult.NotRun("Secret failure")),
+            ran(SnapAction.OpenApp("com.secret.chat", "Secret chat"), ActionResult.Started("Secret reminder")),
+            ran(flashlight, ActionResult.Done("Secret state")),
         )
         outcomes.forEach { press(it) }
         press(PressOutcome.NotAGesture(NoGesture.INTERRUPTED), gesture = null)
