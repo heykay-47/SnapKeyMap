@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.durationText
@@ -76,7 +78,8 @@ private fun NumberField(label: String, value: String, modifier: Modifier, onChan
     OutlinedTextField(
         value = value,
         onValueChange = { text -> onChange(text.filter { it in '0'..'9' }.take(3)) },
-        label = { Text(label, maxLines = 1) },
+        // Small even while the field is empty, because the three fields are too narrow for a full-size label.
+        label = { Text(label, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = modifier,

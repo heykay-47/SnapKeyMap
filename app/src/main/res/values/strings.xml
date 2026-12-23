@@ -463,7 +463,7 @@
     <string name="app_rules_none_found">No apps found</string>
     <string name="app_rules_remove_all">Remove all rules</string>
     <string name="app_rules_remove_all_title">Remove all rules?</string>
-    <string name="app_rules_remove_all_body">This removes the rules for all %1$d apps, with the actions you chose there. The Snap Key then does the same in every app.</string>
+    <string name="app_rules_remove_all_body">This removes the rules for %1$d apps, with the actions you chose there. The Snap Key then does the same in every app.</string>
     <string name="app_rule">App rule</string>
     <string name="app_rule_paused">Paused</string>
     <string name="app_rule_pause">Pause in this app</string>
