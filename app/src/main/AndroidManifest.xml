@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Clock apps accept a new timer only from apps that hold this. Granted at install, without a prompt. -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
     <queries>
         <!-- Apps the user can pick to open. -->
@@ -65,6 +67,14 @@
             android:exported="false"
             android:taskAffinity="" />
 
+        <!-- Runs the launcher's shortcuts. Keep it unexported, so other apps can't turn SnapKey Map on or off. -->
+        <activity
+            android:name=".ui.ShortcutActivity"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity="" />
+
         <!-- MainActivity sets the app's night mode itself; Compose redraws for it without a restart. -->
         <activity
             android:name=".ui.MainActivity"
@@ -109,6 +119,10 @@
                 android:name="android.service.quicksettings.TOGGLEABLE_TILE"
                 android:value="true" />
         </service>
+
+        <receiver
+            android:name=".StopwatchStopReceiver"
+            android:exported="false" />
 
         <service
             android:name=".SnapAccessibilityService"

@@ -32,6 +32,7 @@ Paths below are relative to [`app/src/main/java/com/heykay/snapkeymap`](app/src/
 - `HoldTiming.kt` keeps the hold time long enough for log lines that don't report the release.
 - `GestureDetector.kt` tells the gestures apart. It waits for another press or a hold only when a gesture that needs the wait has an action, and `GestureTimingTest.kt` fixes the time of each gesture for every combination.
 - `SnapAction.kt` defines the actions. `ActionRunner.kt` executes them.
+- `Stopwatch.kt` keeps the start time of the one stopwatch that every Stopwatch action shares. It is not a setting, so backups leave it out. `Notifications.kt` shows it.
 - `OpenOrLeave.kt` decides whether a press opens an app or leaves it, from the window events the SnapKey Map service receives.
 - `Texts.kt` looks up [`strings.xml`](app/src/main/res/values/strings.xml) outside Compose. Labels, messages and notification text go in that file. `englishName` is for bug reports and backup errors, which stay in English.
 - `AccessNeed.kt` decides whether a missing permission gets a toast or the `ui/AccessActivity.kt` dialog.
@@ -40,6 +41,7 @@ Paths below are relative to [`app/src/main/java/com/heykay/snapkeymap`](app/src/
 - `ConfigStore.kt` saves all settings in SharedPreferences and reads the ones version 1.3 saved.
 - `SettingsBackup.kt` writes backup files and checks every field of a file before it is restored.
 - `SnapTileService.kt` is the mapping tile and `ServiceTileService.kt` is the SnapKey Map service tile. `EnabledServices.kt` edits Android's list of enabled accessibility services through Shizuku.
+- `AppShortcuts.kt` publishes the shortcuts on the app's icon, and `ui/ShortcutActivity.kt` runs them. Keep that activity unexported, so other apps can't use it.
 - `SnapAccessibilityService.kt` receives key events and provides accessibility actions.
 
 The [unit tests](app/src/test/java/com/heykay/snapkeymap) cover key learning and gesture detection. They include a replay of recorded Find X9 event timings. Passing tests do not replace testing on a phone.

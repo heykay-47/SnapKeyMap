@@ -75,6 +75,7 @@ import com.heykay.snapkeymap.SnapAction
 import com.heykay.snapkeymap.SnapEngine
 import com.heykay.snapkeymap.canUseNativeSilent
 import com.heykay.snapkeymap.editRingerPreset
+import com.heykay.snapkeymap.opensOwnPackage
 import com.heykay.snapkeymap.texts
 import com.heykay.snapkeymap.usedRingerPresets
 import com.heykay.snapkeymap.withAction
@@ -106,6 +107,7 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
     var showLinkDialog by rememberSaveable { mutableStateOf(false) }
     var showShortcuts by rememberSaveable { mutableStateOf(false) }
     var showRingerDialog by rememberSaveable { mutableStateOf(false) }
+    var showTimerDialog by rememberSaveable { mutableStateOf(false) }
     var showDndDialog by rememberSaveable { mutableStateOf(false) }
     var leaveNextPick by rememberSaveable { mutableStateOf(false) }
     var showVibrationSheet by rememberSaveable { mutableStateOf(false) }
@@ -139,6 +141,8 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
             Toast.makeText(context, "That app's shortcuts can't be used here", Toast.LENGTH_LONG).show()
         } else if (isDirectDial(shortcut.action)) {
             Toast.makeText(context, "Direct-dial shortcuts aren't supported. Use Call a contact… instead.", Toast.LENGTH_LONG).show()
+        } else if (opensOwnPackage(shortcut.toUri(Intent.URI_INTENT_SCHEME))) {
+            Toast.makeText(context, R.string.own_shortcut_unsupported, Toast.LENGTH_LONG).show()
         } else {
             @Suppress("DEPRECATION")
             val name = data.getStringExtra(Intent.EXTRA_SHORTCUT_NAME) ?: "Shortcut"
@@ -223,7 +227,8 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
             Section.entries.forEach { section ->
                 val actions = actionsBySection.getValue(section)
                 val showRinger = section == Section.PHONE && matches("Ringer mode, Ring, Vibrate, Silent")
-                if (actions.isNotEmpty() || showRinger) {
+                val showTimer = section == Section.PHONE && matches(texts.get(R.string.timer_search))
+                if (actions.isNotEmpty() || showRinger || showTimer) {
                     item { SectionHeader(stringResource(section.title), Modifier.padding(horizontal = 16.dp)) }
                     if (showRinger) item {
                         PickRow(
@@ -240,8 +245,19 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
                         PickRow(
                             icon = { VectorIcon(actionIcon(action)) },
                             title = stringResource(device.label),
+                            subtitle = if (device == DeviceAction.STOPWATCH) stringResource(R.string.stopwatch_description) else null,
                             selected = current == action,
                         ) { choose(action) }
+                    }
+                    if (showTimer) item {
+                        val timer = current as? SnapAction.Timer
+                        PickRow(
+                            icon = { VectorIcon(actionIcon(SnapAction.Timer(60))) },
+                            title = stringResource(R.string.timer_pick),
+                            subtitle = timer?.label(texts) ?: stringResource(R.string.timer_description),
+                            selected = timer != null,
+                            role = Role.Button,
+                        ) { showTimerDialog = true }
                     }
                 }
             }
@@ -359,6 +375,16 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
             onConfirm = { url ->
                 showLinkDialog = false
                 choose(SnapAction.OpenLink(url))
+            },
+        )
+    }
+    if (showTimerDialog) {
+        TimerDialog(
+            initial = (current as? SnapAction.Timer)?.seconds,
+            onDismiss = { showTimerDialog = false },
+            onConfirm = { seconds ->
+                showTimerDialog = false
+                choose(SnapAction.Timer(seconds))
             },
         )
     }

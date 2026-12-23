@@ -43,5 +43,6 @@ Each feature file starts with an H1 title and one paragraph describing what the 
 - [Help and setup](./help-and-setup.md): the Help & feedback screen and "Run setup again". Setup changes the user's configuration, so it needs their consent.
 - [Try a gesture](./try-gesture.md): run a harmless assigned action from Home without a key press.
 - [Quick Settings tile](./quick-settings-tile.md): toggle the main switch and restore the original tile layout.
+- [App icon shortcuts](./app-shortcuts.md): long-press the app's icon to turn SnapKey Map on or off, or to open teaching.
 - [Back up and restore](./backup-restore.md): restore the current backup and compare all saved fields without exposing them.
 - [Bug report](./bug-report.md): clipboard feedback and the prefilled GitHub form, without submitting it.

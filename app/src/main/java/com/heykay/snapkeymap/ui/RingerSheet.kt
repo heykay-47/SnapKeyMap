@@ -91,6 +91,12 @@ internal fun RingerSheet(
     onDismiss: () -> Unit,
 ) {
     var editing by rememberSaveable(stateSaver = EditingSaver) { mutableStateOf<Editing?>(null) }
+    // The sheet is a window with its own saved state, which is lost when another page opens over this one.
+    var draft by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val edit = { preset: List<RingerMode>? ->
+        draft = preset?.map { it.name }.orEmpty()
+        editing = Editing(preset)
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -101,10 +107,12 @@ internal fun RingerSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (target == null) {
-                PresetList(presets, selected, onPick, onEdit = { editing = Editing(it) }, onNew = { editing = Editing(null) })
+                PresetList(presets, selected, onPick, onEdit = edit, onNew = { edit(null) })
             } else {
                 PresetEditor(
                     initial = target.initial,
+                    names = draft,
+                    onNamesChange = { draft = it },
                     presets = presets,
                     canDelete = target.initial != null && presets.size > 1 && target.initial !in assigned,
                     onCancel = { editing = null },
@@ -193,13 +201,14 @@ internal fun SelectableCard(
 @Composable
 private fun PresetEditor(
     initial: List<RingerMode>?,
+    names: List<String>,
+    onNamesChange: (List<String>) -> Unit,
     presets: List<List<RingerMode>>,
     canDelete: Boolean,
     onCancel: () -> Unit,
     onSave: (List<RingerMode>) -> Unit,
     onDelete: () -> Unit,
 ) {
-    var names by rememberSaveable { mutableStateOf(initial?.map { it.name }.orEmpty()) }
     val modes = names.map(RingerMode::valueOf)
     val duplicate = modes != initial && modes in presets
     val colors = MaterialTheme.colorScheme
@@ -212,7 +221,7 @@ private fun PresetEditor(
         RingerMode.entries.forEach { mode ->
             val position = modes.indexOf(mode)
             ModeTile(mode, position = position.takeIf { it >= 0 }?.plus(1), modifier = Modifier.weight(1f)) {
-                names = if (position >= 0) names - mode.name else names + mode.name
+                onNamesChange(if (position >= 0) names - mode.name else names + mode.name)
             }
         }
     }
