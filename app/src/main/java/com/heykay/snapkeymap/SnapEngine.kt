@@ -26,12 +26,8 @@ import rikka.shizuku.Shizuku
 
 enum class DetectionSource { KEY_EVENT, PRECISE_INPUT, SYSTEM_LOG }
 
-internal const val DETECTION_HISTORY_SIZE = 20
 private const val CONSENT_LAUNCH_MS = 5000L
 private const val SHIZUKU_CONNECT_MS = 5000L
-
-internal fun appendDetection(history: List<SnapEngine.Detected>, d: SnapEngine.Detected): List<SnapEngine.Detected> =
-    (history + d).takeLast(DETECTION_HISTORY_SIZE)
 
 /** While the app is asking for log access, the pop-up already tells the user what to do. */
 internal fun shouldNotifyPaused(
@@ -79,7 +75,7 @@ object SnapEngine {
     private val oplusEdges = OplusKeyEdges(
         onDown = { markKeySeen(); logGestures.down() },
         onUp = { markKeySeen(); logGestures.up() },
-        onReleaseLost = { logGestures.reset() },
+        onReleaseLost = { logGestures.drop(DetectionSource.SYSTEM_LOG, NoGesture.RELEASE_LOST) },
     )
     private val teachingLogEdges = TeachingLogEdges()
 
@@ -88,10 +84,9 @@ object SnapEngine {
     private val sourceState = MutableStateFlow(LogSource.LOCAL)
     val logSource: StateFlow<LogSource> = sourceState.asStateFlow()
 
-    private val lastDetected = MutableStateFlow<Detected?>(null)
-    val lastGesture: StateFlow<Detected?> = lastDetected.asStateFlow()
-    private val historyState = MutableStateFlow<List<Detected>>(emptyList())
-    val detections: StateFlow<List<Detected>> = historyState.asStateFlow()
+    private val history = PressHistory()
+    internal val presses: StateFlow<List<Press>> = history.presses
+    private var lastKeyEdgeMs = 0L
 
     private val lastKeySeenState = MutableStateFlow<Long?>(null)
     val lastKeySeenAt: StateFlow<Long?> = lastKeySeenState.asStateFlow()
@@ -361,7 +356,7 @@ object SnapEngine {
         refreshTeachingAccess()
         foregroundApp = null
         openOrLeave.reset()
-        keyGestures.reset()
+        keyGestures.drop(DetectionSource.KEY_EVENT)
         updateListeningSince()
     }
 
@@ -378,6 +373,7 @@ object SnapEngine {
 
     private fun markKeySeen() {
         lastKeySeenState.value = System.currentTimeMillis()
+        lastKeyEdgeMs = now()
     }
 
     private fun onInputLiveChanged(live: Boolean) {
@@ -402,6 +398,8 @@ object SnapEngine {
             val alreadyHandled = precise && logGestures.hasHandledPress
             val releasedAfterSwitch = !precise && inputPressed
             logGeneration++
+            // The key edge that turns precise input on can belong to the press the log is still following.
+            if (precise) logGestures.reset()
             resetGestures()
             oplusEdges.reset(pressed = releasedAfterSwitch)
             inputPressed = releasedAfterSwitch
@@ -449,7 +447,7 @@ object SnapEngine {
             main.removeCallbacks(logKeyUp)
             logKeyDown = false
             oplusEdges.reset(pressed = inputPressed)
-            logGestures.reset()
+            logGestures.drop(DetectionSource.SYSTEM_LOG)
             if (!uiVisible) notifyIfPaused()
         }
         main.removeCallbacks(reconnect)
@@ -527,7 +525,13 @@ object SnapEngine {
             return false
         }
         val config = store.config.value
-        if (!config.enabled || !KeyMatching.matches(config.keyBinding(), sample)) return false
+        if (!KeyMatching.matches(config.keyBinding(), sample)) return false
+        if (!config.enabled) {
+            if (sample.down && event.repeatCount == 0) {
+                history.add(null, now(), DetectionSource.KEY_EVENT, PressOutcome.NotAGesture(NoGesture.TURNED_OFF))
+            }
+            return false
+        }
         val context = pressContext()
         keyGestures.listenFor(config, context)
         when (event.action) {
@@ -557,15 +561,25 @@ object SnapEngine {
     private fun onGesture(gesture: Gesture, source: DetectionSource) {
         if (teachingSession != null) return
         markKeySeen()
-        val detected = Detected(gesture, now(), source)
-        historyState.value = appendDetection(historyState.value, detected)
-        lastDetected.value = detected
         val config = store.config.value
-        when (val resolution = config.resolve(gesture, pressContext())) {
+        val context = pressContext()
+        val resolution = config.resolve(gesture, context)
+        val press = history.add(gesture, now(), source, resolution.outcome(context.foregroundApp))
+        when (resolution) {
             Resolution.Paused -> Unit
-            is Resolution.Run ->
-                ActionRunner.runGesture(SnapAccessibilityService.instance ?: app, config, gesture, resolution.action)
+            is Resolution.Run -> ActionRunner.runGesture(
+                SnapAccessibilityService.instance ?: app, config, gesture, resolution.action,
+                onResult = { history.report(press, it) },
+            )
         }
+    }
+
+    fun clearPressHistory() = history.clear()
+
+    /** Resets the detector and lists the press it was still following, if any. */
+    private fun GestureDetector.drop(source: DetectionSource, why: NoGesture = NoGesture.INTERRUPTED) {
+        if (hasUndecidedPress) history.add(null, lastKeyEdgeMs, source, PressOutcome.NotAGesture(why))
+        reset()
     }
 
     private fun pressContext(): PressContext {
@@ -609,9 +623,9 @@ object SnapEngine {
         logKeyDown = false
         inputPressed = false
         inputDelivery.suppressUntilUp(null)
-        keyGestures.reset()
-        logGestures.reset()
-        inputGestures.reset()
+        keyGestures.drop(DetectionSource.KEY_EVENT)
+        logGestures.drop(DetectionSource.SYSTEM_LOG)
+        inputGestures.drop(DetectionSource.PRECISE_INPUT)
     }
 
     internal fun cancelTeaching(handle: TeachingHandle) {

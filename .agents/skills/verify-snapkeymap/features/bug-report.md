@@ -4,8 +4,8 @@ Details on the status card contains Copy report and Report a bug. The first writ
 
 ## Sub-features
 
-- `report-copy`: the report includes app, phone and OS versions, grant and detection state, learned-key data, timing, action kinds and recent detections.
-- `report-privacy`: configured contacts, URLs and app targets are reduced to action kinds. The report still contains device and setup information; inspect it before sharing.
+- `report-copy`: the report includes app, phone and OS versions, grant and detection state, learned-key data, timing, action kinds and the last 20 detections. Clearing [Press history](./press-history.md) clears those detections too.
+- `report-privacy`: configured contacts, URLs and app targets are reduced to action kinds. What a press did, as Press history shows it, is never included. The report still contains device and setup information; inspect it before sharing.
 - `report-form`: opens the repository's `issues/new?template=bug_report.yml` URL with version, device, access, teach and action fields prefilled.
 
 ## How to get to it (user POV)

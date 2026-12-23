@@ -4,7 +4,7 @@ Help & feedback has four groups: Getting started, Troubleshooting, Questions and
 
 ## Sub-features
 
-- `help-read`: the `Help & feedback` screen. `Getting started` has `Run setup again` and `Setup steps`. `Troubleshooting` has five questions, from `Paused after a restart?` to `Grant refused with GRANT_RUNTIME_PERMISSIONS?`. `Questions` has `Why does Silent turn on Do Not Disturb?`, `Is it safe?` and `Full help on the website`. `Contact` has `Telegram support group` (its `Join the group` button opens t.me in the browser or Telegram; don't tap it during a read-only pass) and `Report a bug`.
+- `help-read`: the `Help & feedback` screen. `Getting started` has `Run setup again` and `Setup steps`. `Troubleshooting` has the [`Press history`](./press-history.md) row and five questions, from `Paused after a restart?` to `Grant refused with GRANT_RUNTIME_PERMISSIONS?`. `Questions` has `Why does Silent turn on Do Not Disturb?`, `Is it safe?` and `Full help on the website`. `Contact` has `Telegram support group` (its `Join the group` button opens t.me in the browser or Telegram; don't tap it during a read-only pass) and `Report a bug`.
 - `setup-rerun`: `Run setup` resets setup completion, skipped steps, the grant method and the current page. It opens setup at the method choice. Actions and the taught key are kept. `Skip` and `Next` (`Finish` on the last page) sit in a bar pinned to the bottom, under the reason Next is disabled. Back is only the toolbar arrow or system back.
 - `intro`: the first-run intro with `Get started` and `Skip`, controlled by the stored `introSeen` flag. An update from a build that already finished setup skips it.
 
