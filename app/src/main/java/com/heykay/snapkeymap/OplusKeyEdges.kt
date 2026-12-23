@@ -9,16 +9,22 @@ import kotlin.math.abs
  * Unlike a repeating-key log, a held key is silent between its down and up.
  * Deduplicate using the source timestamp, not delivery time: logcat can buffer events.
  */
-class OplusKeyEdges(private val onDown: () -> Unit, private val onUp: () -> Unit) {
+class OplusKeyEdges(
+    private val onDown: () -> Unit,
+    private val onUp: () -> Unit,
+    /** Called before [onDown] when the previous press never logged its release. */
+    private val onReleaseLost: () -> Unit = {},
+) {
     private var lastEdgeMs: Long? = null
     private var pressed = false
 
-    fun accept(timestamp: String) {
+    /** [down] is the direction the log gives this edge, or null if it gives none. */
+    fun accept(timestamp: String, down: Boolean? = null) {
         if (!advance(timestamp)) return
         if (pressed) onDown() else onUp()
     }
 
-    fun observe(timestamp: String) {
+    fun observe(timestamp: String, down: Boolean? = null) {
         advance(timestamp)
     }
 

@@ -17,6 +17,8 @@ internal sealed interface KeySample {
     data class Input(val event: InputKeyEvent) : KeySample
     data class Log(
         val uid: String, val tag: String, val message: String, val threadKey: String?, val threadId: String = "",
+        /** Whether a known Oppo line is a press (true) or a release (false), or null if the log doesn't say. */
+        val down: Boolean? = null,
     ) : KeySample
 }
 
@@ -38,7 +40,10 @@ internal class LoggedKeyContext {
     private val keys = mutableMapOf<String, String>()
     private var boundary: Pair<Int, Long>? = null
 
-    fun sample(generation: Int, epoch: Long, uid: String, tid: String, tag: String, message: String): KeySample.Log {
+    /** Without a [timestamp], the sample has no direction. */
+    fun sample(
+        generation: Int, epoch: Long, uid: String, tid: String, tag: String, message: String, timestamp: String? = null,
+    ): KeySample.Log {
         val next = generation to epoch
         if (boundary != next) {
             keys.clear()
