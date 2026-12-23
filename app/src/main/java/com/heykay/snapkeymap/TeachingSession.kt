@@ -9,7 +9,8 @@ internal enum class TeachingFailure { NOT_FOUND, COLLISION, NO_DIFFERENT_KEY, AC
 
 internal sealed interface TeachingState {
     data object Capturing : TeachingState
-    data class Candidate(val result: LearnResult) : TeachingState
+    /** [seenAgain] when the key matched after the check passed, so the check has to be repeated before saving. */
+    data class Candidate(val result: LearnResult, val seenAgain: Boolean = false) : TeachingState
     data class Checking(val result: LearnResult, val startedAtMs: Long) : TeachingState
     data class Ready(val result: LearnResult) : TeachingState
     data class SaveFailed(val result: LearnResult) : TeachingState
@@ -44,7 +45,8 @@ internal class TeachingSession(private var access: TeachingAccess) {
             }
             else -> {
                 val result = validatedResult() ?: return
-                if (KeyMatching.matches(result.binding(), sample)) fail(TeachingFailure.COLLISION)
+                // Most likely the user tried the Snap Key, but another key that looks the same can't be ruled out.
+                if (KeyMatching.matches(result.binding(), sample)) state = TeachingState.Candidate(result, seenAgain = true)
             }
         }
     }

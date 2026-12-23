@@ -59,6 +59,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.heykay.snapkeymap.RingerMode
@@ -316,11 +319,14 @@ private fun ModeBadge(mode: RingerMode) {
 private fun ModeTile(mode: RingerMode, position: Int?, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val chosen = position != null
+    val shape = RoundedCornerShape(16.dp)
     Surface(
-        selected = chosen,
-        onClick = onClick,
-        modifier = modifier.height(96.dp),
-        shape = RoundedCornerShape(16.dp),
+        modifier = modifier
+            .height(96.dp)
+            .clip(shape)
+            .toggleable(value = chosen, role = Role.Checkbox, onValueChange = { onClick() })
+            .semantics { stateDescription = if (position != null) "Added, step $position" else "Not added" },
+        shape = shape,
         color = if (chosen) colors.primaryContainer else colors.surfaceContainerHighest,
         contentColor = if (chosen) colors.onPrimaryContainer else colors.onSurface,
         border = if (chosen) BorderStroke(2.dp, colors.primary) else BorderStroke(1.dp, colors.outlineVariant),
@@ -336,7 +342,12 @@ private fun ModeTile(mode: RingerMode, position: Int?, modifier: Modifier = Modi
             }
             if (position != null) {
                 Box(
-                    Modifier.align(Alignment.TopEnd).padding(8.dp).size(24.dp).background(colors.primary, CircleShape),
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .size(24.dp)
+                        .background(colors.primary, CircleShape)
+                        .clearAndSetSemantics {},
                     contentAlignment = Alignment.Center,
                 ) {
                     Text("$position", style = MaterialTheme.typography.labelMedium, color = colors.onPrimary)

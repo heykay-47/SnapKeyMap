@@ -42,8 +42,8 @@ object AccessPrompts {
         }
     }
 
-    fun dontAskAgain(need: AccessNeed) {
-        SnapEngine.store.update { it.copy(dontAskAccess = it.dontAskAccess + need) }
+    fun setDontAskAgain(need: AccessNeed, dontAsk: Boolean) {
+        if (dontAsk) SnapEngine.store.update { it.copy(dontAskAccess = it.dontAskAccess + need) } else askAgain(need)
     }
 
     fun askAgain(need: AccessNeed) {

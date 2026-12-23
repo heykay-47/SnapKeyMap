@@ -42,19 +42,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.heykay.snapkeymap.GrantMethod
 import com.heykay.snapkeymap.LogAccess
 import com.heykay.snapkeymap.ShizukuGrantResult
 import com.heykay.snapkeymap.SnapEngine
-import com.heykay.snapkeymap.canUseShizuku
 import com.heykay.snapkeymap.grantLogAccessWithShizuku
 import com.heykay.snapkeymap.logGrantMessage
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import rikka.shizuku.Shizuku
 
@@ -64,25 +59,19 @@ private const val COMPUTER_FALLBACK = "or choose the computer method."
 
 @Composable
 fun LogAccessScreen(onDone: () -> Unit) {
-    val resumes by SnapEngine.uiResumes.collectAsStateWithLifecycle()
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val currentOnDone by rememberUpdatedState(onDone)
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
-    val grantMethod by rememberUpdatedState(config.grantMethod)
-    fun isGranted() = SnapEngine.hasLogPermission() &&
-        (grantMethod != GrantMethod.SHIZUKU || canUseShizuku())
-    val grantedOnEntry = remember { isGranted() }
-    LaunchedEffect(resumes, lifecycle) {
-        if (grantedOnEntry) return@LaunchedEffect
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                if (isGranted()) {
-                    if (SnapEngine.logAccess.value == LogAccess.OFF) SnapEngine.connect()
-                    currentOnDone()
-                    break
-                }
-                delay(1000)
-            }
+    val grant by rememberAccessChecks(
+        config.grantMethod,
+        read = ::readLogGrant,
+        needsPoll = { it.needsPoll(config.grantMethod) },
+    )
+    val granted = grant.isDone(config.grantMethod)
+    val grantedOnEntry = remember { granted }
+    LaunchedEffect(granted) {
+        if (granted && !grantedOnEntry) {
+            if (SnapEngine.logAccess.value == LogAccess.OFF) SnapEngine.connect()
+            currentOnDone()
         }
     }
     SnapScaffold(title = "One-time log access", onBack = onDone) { padding ->
@@ -103,25 +92,10 @@ fun LogAccessScreen(onDone: () -> Unit) {
 @Composable
 internal fun LogAccessInstructions(method: GrantMethod? = null) {
     val context = LocalContext.current
-    val resumes by SnapEngine.uiResumes.collectAsStateWithLifecycle()
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val scope = rememberCoroutineScope()
     var shizukuRunning by remember { mutableStateOf(runCatching { Shizuku.pingBinder() }.getOrDefault(false)) }
     var busy by remember { mutableStateOf(false) }
     var message by rememberSaveable { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(resumes, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                shizukuRunning = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
-                if (!shizukuRunning && busy) {
-                    busy = false
-                    message = "Shizuku disconnected. Start Shizuku again and retry, $COMPUTER_FALLBACK"
-                }
-                delay(1000)
-            }
-        }
-    }
 
     val grant = rememberUpdatedState<() -> Unit> {
         scope.launch {
@@ -153,8 +127,22 @@ internal fun LogAccessInstructions(method: GrantMethod? = null) {
                 }
             }
         }
+        val binderReceived = Shizuku.OnBinderReceivedListener { shizukuRunning = true }
+        val binderDead = Shizuku.OnBinderDeadListener {
+            shizukuRunning = false
+            if (busy) {
+                busy = false
+                message = "Shizuku disconnected. Start Shizuku again and retry, $COMPUTER_FALLBACK"
+            }
+        }
         Shizuku.addRequestPermissionResultListener(listener)
-        onDispose { Shizuku.removeRequestPermissionResultListener(listener) }
+        Shizuku.addBinderReceivedListenerSticky(binderReceived)
+        Shizuku.addBinderDeadListener(binderDead)
+        onDispose {
+            Shizuku.removeRequestPermissionResultListener(listener)
+            Shizuku.removeBinderReceivedListener(binderReceived)
+            Shizuku.removeBinderDeadListener(binderDead)
+        }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {

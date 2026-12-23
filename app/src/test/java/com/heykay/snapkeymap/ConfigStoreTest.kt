@@ -9,6 +9,16 @@ import org.junit.Test
 
 class ConfigStoreTest {
     @Test
+    fun releaseGapIsClampedOnSaveAndLoad() {
+        val prefs = FakePreferences(mapOf("setup_complete" to true, "release_gap" to 60_000L))
+        val store = ConfigStore(prefs) { false }
+        assertEquals(450L, store.config.value.releaseGapMs)
+        store.update { it.copy(releaseGapMs = 1L) }
+        assertEquals(150L, store.config.value.releaseGapMs)
+        assertEquals(150L, ConfigStore(prefs) { false }.config.value.releaseGapMs)
+    }
+
+    @Test
     fun themeAndAccessPromptChoicesSurviveAReload() {
         val prefs = FakePreferences()
         ConfigStore(prefs) { false }.update {
@@ -55,7 +65,7 @@ class ConfigStoreTest {
     fun unknownStoredThemeColoursAndAccessNamesLoadAsDefaults() {
         val prefs = FakePreferences(mapOf(
             "setup_complete" to true,
-            "theme_colors" to "PURPLE",
+            "theme_colors" to "UNKNOWN",
             "dont_ask_access" to setOf("SERVICE", "CAMERA"),
         ))
 

@@ -100,7 +100,7 @@ Configure these repository secrets for a consistent release signing key:
 - `SIGNING_KEY_ALIAS` identifies the signing key.
 - `SIGNING_KEY_PASSWORD` holds the key password.
 
-The workflow pins the developer certificate's SHA-256 digest in `RELEASE_CERTIFICATE_SHA256`. Tag verification fails if the APK uses a different certificate. Pull request debug certificates are not compared with this pin. The verifier also runs F-Droid's binary scanner for known non-free classes.
+`scripts/check-apk-certificate` pins the developer certificate's SHA-256 digest in `RELEASE_CERTIFICATE_SHA256`. Tag verification and `scripts/phone-build` fail if the APK uses a different certificate. Pull request debug certificates are not compared with this pin. The verifier also runs F-Droid's binary scanner for known non-free classes.
 
 Back up the keystore and passwords outside Git. Non-tag builds without signing secrets use a temporary debug key. That APK may not install over an earlier build. Never commit signing keys or passwords.
 
@@ -110,7 +110,7 @@ To publish a release:
 2. Write the release notes, at most 500 characters, in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`. F-Droid shows this file.
 3. Commit the release changes and merge a PR to `main`.
 4. Check that the tests and build pass.
-5. Run `scripts/release-check` on the release commit. It checks the version code, F-Droid changelog, and `## Delivered in v<version>` heading in `ROADMAP.md`. Fix any failures before tagging.
+5. Run `scripts/release-check` on the release commit. It checks the version code, F-Droid changelog, and `## Delivered in v<version>` heading in `ROADMAP.md`. Fix any failures before tagging. Tag builds run it again and fail on any failure.
 6. Create and push a matching version tag. For example, for `1.0.15`, run:
 
 ```shell

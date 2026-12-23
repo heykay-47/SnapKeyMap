@@ -1,6 +1,8 @@
 package com.heykay.snapkeymap.ui
 
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,12 +26,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,98 +42,50 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.heykay.snapkeymap.LearnResult
 import com.heykay.snapkeymap.LogAccess
 import com.heykay.snapkeymap.SnapAccessibilityService
 import com.heykay.snapkeymap.SnapEngine
 import com.heykay.snapkeymap.TeachingFailure
-import com.heykay.snapkeymap.TeachingHandle
-import com.heykay.snapkeymap.TeachingSession
 import com.heykay.snapkeymap.TeachingState
-import kotlinx.coroutines.delay
-
-private data class LearnPrompt(val prompt: String, val detail: String)
 
 @Composable
 fun LearnScreen(onDone: () -> Unit) {
-    var handle by remember { mutableStateOf<TeachingHandle?>(null) }
-    var prompt by remember { mutableStateOf(LearnPrompt("Hands off", "Don't touch the phone for a moment…")) }
-    // Written every 50 ms but read only when the bar draws, so the screen recomposes only when the text changes.
-    var progress by remember { mutableFloatStateOf(0f) }
+    val activity = LocalActivity.current as ComponentActivity
+    val run = remember(activity) { ViewModelProvider(activity)[TeachingRun::class.java] }
+    // Saved, so the notice also shows when Android ended the app's process while the user was away.
+    var stoppedByLeaving by rememberSaveable { mutableStateOf(false) }
     val teaching by SnapEngine.teaching.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val cancel = {
-        handle?.let(SnapEngine::cancelTeaching)
-        handle = null
+        run.cancel()
+        SnapEngine.releaseTeachingLogs()
     }
     val leave = {
+        stoppedByLeaving = false
         cancel()
-        SnapEngine.releaseTeachingLogs()
         onDone()
     }
-    val retry = {
-        prompt = LearnPrompt("Hands off", "Don't touch the phone for a moment…")
-        progress = 0f
-        handle = SnapEngine.beginTeaching()
+    val start = {
+        stoppedByLeaving = false
+        run.start()
     }
 
-    LaunchedEffect(handle) {
-        val owner = handle ?: return@LaunchedEffect
-
-        suspend fun phase(title: String, detail: String, millis: Long): LongRange {
-            val start = SnapEngine.now()
-            while (true) {
-                val elapsed = SnapEngine.now() - start
-                if (elapsed >= millis) break
-                prompt = LearnPrompt(title, detail)
-                progress = elapsed / millis.toFloat()
-                delay(50)
-            }
-            return start..SnapEngine.now()
-        }
-
-        val baseline = phase("Hands off", "Don't touch the phone for a moment…", 5000)
-        SnapEngine.markKeyReleased(owner)
-        val taps = (1..3).map { round ->
-            val window = phase("Press the Snap Key once", "Press $round of 3", 3000)
-            phase("Let go", "Get ready for the next one…", 1000)
-            window
-        }
-        val hold = phase("Now press and hold it", "Keep holding until the bar is full", 3500)
-        SnapEngine.captureTeaching(owner, baseline, taps, hold)
-    }
-    val checking = teaching as? TeachingState.Checking
-    LaunchedEffect(handle, checking?.startedAtMs) {
-        val owner = handle ?: return@LaunchedEffect
-        val start = checking?.startedAtMs ?: return@LaunchedEffect
-        val duration = TeachingSession.CHECK_MS + TeachingSession.SETTLE_MS
-        while (SnapEngine.now() - start < duration) {
-            val elapsed = SnapEngine.now() - start
-            prompt = LearnPrompt(
-                if (elapsed < TeachingSession.CHECK_MS) "Press a different key once, then release it" else "Hands off",
-                if (elapsed < TeachingSession.CHECK_MS) "A volume key is recommended. Do not touch the Snap Key."
-                else "Checking the last events…",
-            )
-            progress = (elapsed / duration.toFloat()).coerceIn(0f, 1f)
-            delay(50)
-        }
-        SnapEngine.finishDifferentKeyCheck(owner)
-    }
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) {
+            // Rotation also stops the activity, but the user is still here and the run goes on.
+            if (event == Lifecycle.Event.ON_STOP && !activity.isChangingConfigurations) {
+                if (SnapEngine.teaching.value.losesProgressOnLeave) stoppedByLeaving = true
                 cancel()
-                SnapEngine.releaseTeachingLogs()
             }
         }
         lifecycle.addObserver(observer)
         onDispose {
-            cancel()
-            SnapEngine.releaseTeachingLogs()
             lifecycle.removeObserver(observer)
+            if (!activity.isChangingConfigurations) cancel()
         }
     }
     BackHandler(onBack = leave)
@@ -147,21 +99,14 @@ fun LearnScreen(onDone: () -> Unit) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            when (val current = teaching.takeIf { handle != null }) {
-                null, TeachingState.Closed -> Intro(onStart = retry)
-                TeachingState.Capturing, is TeachingState.Checking -> Running(prompt, progress = { progress }, onCancel = leave)
+            when (val current = teaching.takeIf { run.handle != null }) {
+                null, TeachingState.Closed -> Intro(stoppedByLeaving, onStart = start)
+                TeachingState.Capturing, is TeachingState.Checking -> Running(run.prompt, progress = { run.progress }, onCancel = leave)
                 else -> TeachingResult(
                     state = current,
-                    onCheck = {
-                        prompt = LearnPrompt(
-                            "Press a different key once, then release it",
-                            "A volume key is recommended. Do not touch the Snap Key.",
-                        )
-                        progress = 0f
-                        handle?.let(SnapEngine::checkDifferentKey)
-                    },
-                    onSave = { handle?.let { if (SnapEngine.saveTeaching(it)) onDone() } },
-                    onRetry = retry,
+                    onCheck = run::checkDifferentKey,
+                    onSave = { if (run.save()) onDone() },
+                    onRetry = start,
                     onBack = leave,
                 )
             }
@@ -170,23 +115,27 @@ fun LearnScreen(onDone: () -> Unit) {
 }
 
 @Composable
-private fun Intro(onStart: () -> Unit) {
+private fun Intro(stoppedByLeaving: Boolean, onStart: () -> Unit) {
     val context = LocalContext.current
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
     val access by SnapEngine.logAccess.collectAsStateWithLifecycle()
+    val logSource by SnapEngine.logSource.collectAsStateWithLifecycle()
     val serviceOn by SnapAccessibilityService.running.collectAsStateWithLifecycle()
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    // Polled, because an ADB grant from a computer arrives while this screen stays open.
-    val hasLogPermission by produceState(remember { SnapEngine.hasLogPermission() }, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                value = SnapEngine.hasLogPermission()
-                delay(1000)
-            }
-        }
-    }
+    val hasLogPermission by rememberAccessChecks(
+        config.needsLogAccess,
+        read = SnapEngine::hasLogPermission,
+        needsPoll = { config.needsLogAccess && !it },
+    )
     val logReady = !hasLogPermission || access == LogAccess.FULL
 
+    if (stoppedByLeaving) {
+        NoteCard(
+            icon = Icons.Rounded.Info,
+            title = "Teaching stopped",
+            body = "Teaching stops when you leave the app or the screen turns off. Nothing from that try was saved. " +
+                "Tap Start to try again.",
+        )
+    }
     Text(
         "You'll press the key 3 times, hold it once, then check a different key before saving. It takes about 30 seconds.",
         style = MaterialTheme.typography.bodyLarge,
@@ -221,9 +170,9 @@ private fun Intro(onStart: () -> Unit) {
             icon = Icons.Rounded.Info,
             title = "Connect to the system log",
             body = when (access) {
-                LogAccess.WAITING -> "Tap \"Allow\" on the pop-up."
+                LogAccess.WAITING -> waitingForLogsText(logSource)
                 LogAccess.LIMITED -> "Access was declined. Wait a minute, then tap Connect and choose Allow."
-                else -> "Tap Connect, then choose Allow on the pop-up."
+                else -> "Tap Connect. If Android asks, choose Allow."
             },
         ) {
             if (access != LogAccess.WAITING) {
@@ -246,13 +195,14 @@ private fun Running(state: LearnPrompt, progress: () -> Float, onCancel: () -> U
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Icon(Icons.Rounded.TouchApp, contentDescription = null, modifier = Modifier.size(64.dp))
-        Text(
-            state.prompt,
-            style = MaterialTheme.typography.headlineMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
-        Text(state.detail, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        ) {
+            Text(state.prompt, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+            Text(state.detail, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+        }
         LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth())
         OutlinedButton(onClick = onCancel) { Text("Cancel") }
     }
@@ -280,13 +230,14 @@ private fun TeachingResult(
     if (state is TeachingState.Failed) {
         val title = when (state.reason) {
             TeachingFailure.NOT_FOUND -> "Couldn't find your Snap Key"
-            TeachingFailure.COLLISION -> "Another key matched"
+            TeachingFailure.COLLISION -> "Your key was seen during the check"
             TeachingFailure.NO_DIFFERENT_KEY -> "Couldn't observe a different key"
             TeachingFailure.ACCESS_LOST -> "The check was interrupted"
         }
         val guidance = when (state.reason) {
             TeachingFailure.NOT_FOUND -> "Make sure access is connected. Press the Snap Key only when asked, then hold it at the end."
-            TeachingFailure.COLLISION -> "This candidate also matched during the different-key check. Try teaching again."
+            TeachingFailure.COLLISION -> "Either you pressed the Snap Key, or the key you pressed looks the same to the app. " +
+                "Try again, and press only a different key during the check."
             TeachingFailure.NO_DIFFERENT_KEY -> "Try again and press and release a volume key during the check. A complete press and release must be observable."
             TeachingFailure.ACCESS_LOST -> "Restore the service, full system logs and any required Shizuku input, then try again. Reconnecting alone cannot complete this check."
         }
@@ -301,6 +252,7 @@ private fun TeachingResult(
         return
     }
 
+    val seenAgain = (state as? TeachingState.Candidate)?.seenAgain == true
     val result = when (state) {
         is TeachingState.Candidate -> state.result
         is TeachingState.Ready -> state.result
@@ -319,9 +271,18 @@ private fun TeachingResult(
         LearnResult.NothingFound -> ""
     }
     NoteCard(
-        icon = Icons.Rounded.CheckCircle,
-        title = if (state is TeachingState.Ready) "Different-key check passed" else "Key found. Not saved yet.",
-        body = body + if (state is TeachingState.Ready) {
+        icon = if (seenAgain) Icons.Rounded.Info else Icons.Rounded.CheckCircle,
+        title = when {
+            state is TeachingState.Ready -> "Different-key check passed"
+            seenAgain -> "Check a different key again"
+            else -> "Key found. Not saved yet."
+        },
+        body = if (seenAgain) {
+            "The app saw your key again before you saved it, so the check no longer counts.\n\n" +
+                "If you pressed the Snap Key, run the check again and don't press the Snap Key until you've saved. " +
+                "If you pressed a different key, the app can't tell the two apart, so teach the Snap Key again.\n\n" +
+                "Nothing has been saved yet."
+        } else body + if (state is TeachingState.Ready) {
             "\n\nThis check covers the key you pressed, not every possible key. Save this key?"
         } else {
             "\n\nCheck a different key before saving. Your previous key is still unchanged."
