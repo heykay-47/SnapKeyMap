@@ -1,5 +1,24 @@
 package com.heykay.snapkeymap.ui
 
+import com.heykay.snapkeymap.ActionPlace
+import com.heykay.snapkeymap.GESTURE_PLACES
+import com.heykay.snapkeymap.Gesture
+
+private const val PICK = "pick:"
+
+/** The route of the page that sets [gesture]'s Action in [place]. */
+internal fun pickRoute(gesture: Gesture, place: ActionPlace): String = PICK + gesture.name + when (place) {
+    ActionPlace.Normal -> ""
+    ActionPlace.LockScreen -> ":lock-screen"
+}
+
+/** What a [pickRoute] sets, or null for the route of any other page. */
+internal fun pickedIn(route: String): Pair<Gesture, ActionPlace>? {
+    if (!route.startsWith(PICK)) return null
+    val gesture = Gesture.valueOf(route.removePrefix(PICK).substringBefore(':'))
+    return gesture to GESTURE_PLACES.first { pickRoute(gesture, it) == route }
+}
+
 internal fun initialAppRoute(introSeen: Boolean): String = if (introSeen) "home" else "intro"
 
 /**

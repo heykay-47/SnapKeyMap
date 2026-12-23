@@ -1,5 +1,6 @@
 package com.heykay.snapkeymap
 
+import com.heykay.snapkeymap.ui.vibrationSummary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -54,5 +55,22 @@ class VibrationsTest {
             assertTrue(mode.defaultVibrationChoice in vibrationChoices(mode.defaultVibrationChoice, VibrationChoice.Off))
         }
         assertTrue(vibrate in vibrationChoices(DEFAULT_GESTURE_VIBRATION, vibrate))
+    }
+
+    @Test
+    fun theSummaryCoversTheNormalAndTheLockScreenActionOnce() {
+        val flashlight = SnapAction.Device(DeviceAction.FLASHLIGHT)
+        val ringer = SnapAction.Ringer(listOf(RingerMode.RING, RingerMode.VIBRATE))
+        fun summary(normal: SnapAction, locked: SnapAction?) = vibrationSummary(
+            Config(gestureVibrations = mapOf(Gesture.SINGLE to VibrationChoice.Preset(VibrationPattern.TICK)))
+                .withAction(Gesture.SINGLE, normal).withAction(Gesture.SINGLE, locked, ActionPlace.LockScreen),
+            Gesture.SINGLE, EnglishTexts,
+        )
+
+        assertEquals("Tick", summary(flashlight, null))
+        assertEquals("Tick", summary(flashlight, SnapAction.Timer(60)))
+        assertEquals("Tick", summary(SnapAction.NoAction, flashlight))
+        assertEquals("Ring: Long buzz · Vibrate: Triple click", summary(ringer, SnapAction.NoAction))
+        assertEquals("Tick · Ring: Long buzz · Vibrate: Triple click", summary(flashlight, ringer))
     }
 }

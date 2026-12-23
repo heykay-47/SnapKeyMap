@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.CircularProgressIndicator
@@ -62,10 +63,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.heykay.snapkeymap.ActionPlace
 import com.heykay.snapkeymap.DeviceAction
 import com.heykay.snapkeymap.Gesture
 import com.heykay.snapkeymap.R
@@ -73,6 +76,8 @@ import com.heykay.snapkeymap.RingerMode
 import com.heykay.snapkeymap.Section
 import com.heykay.snapkeymap.SnapAction
 import com.heykay.snapkeymap.SnapEngine
+import com.heykay.snapkeymap.actionAt
+import com.heykay.snapkeymap.actionsOf
 import com.heykay.snapkeymap.canRunTaskerTasks
 import com.heykay.snapkeymap.canUseNativeSilent
 import com.heykay.snapkeymap.editRingerPreset
@@ -97,13 +102,21 @@ internal fun loadLauncherApps(pm: PackageManager, exclude: String): List<AppEntr
     loadActivities(pm, Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), exclude)
         .distinctBy { it.packageName }
 
+/** Sets what [gesture] does in [place]. The normal page also links to the Gesture's other places and its Vibration. */
 @Composable
-fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
+internal fun ActionPickerScreen(
+    gesture: Gesture,
+    place: ActionPlace,
+    onPickLockScreen: () -> Unit,
+    onDone: () -> Unit,
+) {
     val context = LocalContext.current
     val texts = context.texts
     val pm = context.packageManager
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
-    val current = config.action(gesture)
+    // Null when the place has no action of its own, so the gesture keeps its normal one there.
+    val current = config.actionAt(gesture, place)
+    val normalPage = place == ActionPlace.Normal
     var query by rememberSaveable { mutableStateOf("") }
     var showLinkDialog by rememberSaveable { mutableStateOf(false) }
     var showShortcuts by rememberSaveable { mutableStateOf(false) }
@@ -125,8 +138,8 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
         }
     }
 
-    fun choose(action: SnapAction) {
-        SnapEngine.store.update { it.withAction(gesture, action) }
+    fun choose(action: SnapAction?) {
+        SnapEngine.store.update { it.withAction(gesture, action, place) }
         val needsDnd = action is SnapAction.Ringer && RingerMode.SILENT in action.modes && !canUseNativeSilent() ||
             action == SnapAction.Device(DeviceAction.DO_NOT_DISTURB)
         if (needsDnd && !context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted) {
@@ -184,12 +197,26 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
         }
     }
 
-    SnapScaffold(title = stringResource(gesture.title), onBack = onDone) { padding ->
+    val title = when (place) {
+        ActionPlace.Normal -> gesture.title
+        ActionPlace.LockScreen -> R.string.on_lock_screen
+    }
+    SnapScaffold(title = stringResource(title), onBack = onDone) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().consumeWindowInsets(padding).imePadding(),
             contentPadding = padding,
         ) {
-            if (current != SnapAction.NoAction) {
+            if (place == ActionPlace.LockScreen) {
+                item(key = "place") {
+                    Text(
+                        stringResource(R.string.lock_screen_intro, stringResource(gesture.title)),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+            }
+            if (current != null && current != SnapAction.NoAction) {
                 item(key = "current") {
                     PickRow(
                         icon = { VectorIcon(actionIcon(current)) },
@@ -200,14 +227,26 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
                         role = Role.Button,
                     ) { onDone() }
                 }
-                item(key = "vibration") {
-                    ListItem(
-                        modifier = Modifier.clickable(role = Role.Button) { showVibrationSheet = true },
-                        leadingContent = { VectorIcon(Icons.Rounded.Vibration) },
-                        headlineContent = { Text("Vibration") },
-                        supportingContent = { Text(vibrationSummary(config, gesture, texts), maxLines = 2) },
-                        trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null) },
+            }
+            if (normalPage) {
+                item(key = "lock-screen") {
+                    val locked = config.actionAt(gesture, ActionPlace.LockScreen)
+                    LinkRow(
+                        icon = Icons.Rounded.Lock,
+                        title = stringResource(R.string.on_lock_screen),
+                        summary = locked?.label(texts) ?: stringResource(R.string.same_action),
+                        spokenSummary = locked?.spokenLabel(texts),
+                        onClick = onPickLockScreen,
                     )
+                }
+            }
+            if (normalPage && config.actionsOf(gesture).isNotEmpty()) {
+                item(key = "vibration") {
+                    LinkRow(
+                        icon = Icons.Rounded.Vibration,
+                        title = stringResource(R.string.vibration),
+                        summary = vibrationSummary(config, gesture, texts),
+                    ) { showVibrationSheet = true }
                 }
             }
             item {
@@ -219,6 +258,18 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 )
+            }
+            if (!normalPage && matches(texts.get(R.string.same_action))) {
+                item(key = "same") {
+                    val normal = config.action(gesture)
+                    PickRow(
+                        icon = { VectorIcon(actionIcon(normal)) },
+                        title = stringResource(R.string.same_action),
+                        subtitle = normal.label(texts),
+                        subtitleDescription = normal.spokenLabel(texts),
+                        selected = current == null,
+                    ) { choose(null) }
+                }
             }
             if (matches("Do nothing")) {
                 item {
@@ -358,12 +409,13 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
 
             item { SectionHeader("Open an app", Modifier.padding(horizontal = 16.dp)) }
             val currentApp = current as? SnapAction.OpenApp
-            val leaveWhenInFront = currentApp?.leaveWhenInFront ?: leaveNextPick
-            item(key = "open-or-leave") {
+            // On the lock screen no app is in front, so a press there never leaves one.
+            val leaveWhenInFront = normalPage && (currentApp?.leaveWhenInFront ?: leaveNextPick)
+            if (normalPage) item(key = "open-or-leave") {
                 ListItem(
                     modifier = Modifier.toggleable(value = leaveWhenInFront, role = Role.Switch) { on ->
                         if (currentApp == null) leaveNextPick = on
-                        else SnapEngine.store.update { it.withAction(gesture, currentApp.copy(leaveWhenInFront = on)) }
+                        else SnapEngine.store.update { it.withAction(gesture, currentApp.copy(leaveWhenInFront = on), place) }
                     },
                     headlineContent = { Text(stringResource(R.string.open_or_leave_title)) },
                     supportingContent = { Text(stringResource(R.string.open_or_leave_description)) },
@@ -427,7 +479,27 @@ fun ActionPickerScreen(gesture: Gesture, onDone: () -> Unit) {
     }
     if (showTaskerDialog) TaskerAccessDialog(onDone)
     if (showDndDialog) DndAccessDialog(onDone, forSilent = current is SnapAction.Ringer)
-    if (showVibrationSheet && current != SnapAction.NoAction) VibrationSheet(gesture, onDismiss = { showVibrationSheet = false })
+    if (showVibrationSheet && config.actionsOf(gesture).isNotEmpty()) VibrationSheet(gesture, onDismiss = { showVibrationSheet = false })
+}
+
+/** A row above the choices that opens another part of the Gesture's settings. */
+@Composable
+private fun LinkRow(icon: ImageVector, title: String, summary: String, spokenSummary: String? = null, onClick: () -> Unit) {
+    ListItem(
+        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
+        leadingContent = { VectorIcon(icon) },
+        headlineContent = { Text(title) },
+        supportingContent = {
+            Text(
+                summary,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = if (spokenSummary == null) Modifier
+                else Modifier.semantics { contentDescription = spokenSummary },
+            )
+        },
+        trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null) },
+    )
 }
 
 @Composable
