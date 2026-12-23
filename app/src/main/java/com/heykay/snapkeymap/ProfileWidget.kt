@@ -177,7 +177,9 @@ internal object ProfileWidgets {
         alarmAt = next
         val alarms = app.getSystemService(AlarmManager::class.java)
         val intent = PendingIntent.getBroadcast(
-            app, 0, Intent(app, WidgetClockReceiver::class.java), PendingIntent.FLAG_IMMUTABLE,
+            app, 0,
+            Intent(app, WidgetClockReceiver::class.java).setAction(WidgetClockReceiver.ACTION_NEXT_CHANGE),
+            PendingIntent.FLAG_IMMUTABLE,
         )
         // RTC doesn't wake the phone. Nobody sees the widget while it sleeps.
         if (next == null) alarms.cancel(intent)
@@ -226,5 +228,15 @@ class ProfileSwitchReceiver : BroadcastReceiver() {
 
 /** The alarm at the next change, and Android's own news that the clock, its format, the time zone or the language changed. */
 class WidgetClockReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) = ProfileWidgets.refresh(context.applicationContext)
+    override fun onReceive(context: Context, intent: Intent) {
+        when (intent.action) {
+            ACTION_NEXT_CHANGE, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_LOCALE_CHANGED ->
+                ProfileWidgets.refresh(context.applicationContext)
+        }
+    }
+
+    companion object {
+        /** The alarm's own action. It isn't in the manifest, so only an Intent that names this receiver brings it. */
+        const val ACTION_NEXT_CHANGE = "com.heykay.snapkeymap.WIDGET_NEXT_CHANGE"
+    }
 }
