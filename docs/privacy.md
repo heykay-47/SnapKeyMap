@@ -16,6 +16,8 @@ The accessibility service can receive hardware key events from other apps when A
 
 The Timer action sends only the length you chose to your phone's clock app. It needs the `com.android.alarm.permission.SET_ALARM` permission, which Android grants at install. The app can't read your alarms or timers. The stopwatch saves its start time and Android's boot count on the phone until you stop it. Backups don't include them.
 
+Run a Tasker task sends the task's name only to the Tasker app on your phone. It needs the `net.dinglisch.android.tasker.PERMISSION_RUN_TASKS` permission, which Tasker defines and you allow in Android's prompt. To check that Tasker will accept the task, SnapKey Map reads whether Tasker is on, whether it allows external access, and its list of task names. The list isn't saved. The name you pick is saved in your settings and backups and shows in Press history, but bug reports leave it out.
+
 Keep these limits in mind:
 
 - A double-press, triple-press or tap-then-hold assignment adds a wait after release before the single-press action runs: 350 ms by default, adjustable from 200 to 600 ms in **Timing**. The hold threshold defaults to 650 ms and can be set from 300 to 1200 ms. If the phone's log lines don't report the release, the shortest hold is higher, up to 475 ms.

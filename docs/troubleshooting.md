@@ -54,6 +54,10 @@ Your phone's log doesn't show when you let go of the key. Teach the key again wh
 
 Open SnapKey Map once, then try again. If **On / off** opens the app instead, the message says what is missing.
 
+## A Tasker task doesn't run
+
+Turn on **Allow External Access** in Tasker › Preferences › Misc. "Sent to Tasker" means Tasker was asked to run the task. If nothing happens, check the task in Tasker. If Android no longer asks for the permission, allow it in App info › Permissions, possibly under Additional permissions.
+
 ## The timer doesn't start
 
 SnapKey Map asks your clock app to run it. Check that a clock app is installed and turned on. On the lock screen, it depends on the clock app.

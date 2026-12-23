@@ -73,7 +73,7 @@ Tap the lock next to a gesture to run it only when your phone is unlocked.
 | Screen & navigation | Screenshot, Circle to Search, lock screen, notifications, quick settings, recent apps, home, back, power menu |
 | Music & video | Play / pause, next and previous track, media volume up and down, mute / unmute media, volume slider |
 | Open | Camera, video camera, voice assistant, Wi-Fi panel, Bluetooth settings, NFC panel, internet and mobile data panel |
-| More | Call a contact (opens the dialer with their number), open a link (including `sms:` and `wa.me` links with a message filled in), run a supported app shortcut |
+| More | Call a contact (opens the dialer with their number), open a link (including `sms:` and `wa.me` links with a message filled in), run a supported app shortcut, run a Tasker task |
 | Open an app | Any installed app. Turn on **Open or leave** to go back to the home screen when the app is already in front |
 
 In **Settings** you can pause the key in chosen apps, such as the camera, and hide confirmation pop-ups. Errors still show.
