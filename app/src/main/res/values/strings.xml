@@ -150,7 +150,7 @@
     <string name="gesture_delay_hint">With a double press or tap, then hold set, a single press waits a split second to see if a second press follows.</string>
     <string name="tips_heading">Tips</string>
     <string name="oppo_action_title">Set Oppo\'s own Snap Key action to None</string>
-    <string name="oppo_action_body">Settings › Snap Key. Otherwise Oppo\'s action runs as well as yours.</string>
+    <string name="oppo_action_body">Your phone\'s Settings › Snap Key. Otherwise Oppo\'s action runs as well as yours.</string>
     <string name="open_phone_settings">Open phone settings</string>
     <string name="allow_notifications_title">Allow notifications</string>
     <string name="allow_notifications_body">Only to tell you when detection pauses. Your actions work without them.</string>
