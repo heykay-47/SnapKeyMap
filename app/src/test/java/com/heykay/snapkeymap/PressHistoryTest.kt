@@ -25,8 +25,11 @@ class PressHistoryTest {
 
     private fun shown() = history.presses.value.newestFirst()
 
+    private fun Config.outcome(context: PressContext) = resolve(Gesture.SINGLE, context)
+        .outcome(context.foregroundApp, scheduledProfile(context.minuteOfDay)?.name)
+
     private fun Config.press(context: PressContext) =
-        resolve(Gesture.SINGLE, context).outcome(context.foregroundApp).text()
+        outcome(context).text()
 
     @Test
     fun saysWhyTheSettingsRanNothing() {
@@ -45,7 +48,7 @@ class PressHistoryTest {
             config.withPaused(maps.packageName, true).press(inUse) to "SnapKey Map was paused in Maps",
             config.copy(appRules = mapOf(maps.packageName to AppRule.Use(nothing))).press(inUse) to
                 "This gesture was set to do nothing in Maps",
-            scheduled.press(inUse) to "This gesture was set to do nothing in the scheduled Profile",
+            scheduled.press(inUse) to "This gesture was set to do nothing in Night, the scheduled Profile",
         ).forEach { (actual, reason) -> assertEquals(listOf("Nothing ran", reason), actual) }
     }
 
@@ -53,7 +56,7 @@ class PressHistoryTest {
     fun saysWhenALockScreenActionRan() {
         val config = Config().withActions(mapOf(Gesture.SINGLE to maps))
             .withAction(Gesture.SINGLE, ringer, ActionPlace.LockScreen)
-        val locked = config.resolve(Gesture.SINGLE, inUse.copy(locked = true)).outcome(maps.packageName)
+        val locked = config.outcome(inUse.copy(locked = true))
 
         assertEquals("Lock screen: Ring → Vibrate", locked.text().first())
         assertEquals("Lock screen: Ring, then Vibrate", locked.lines(EnglishTexts, spoken = true) { null }.first())
@@ -67,7 +70,7 @@ class PressHistoryTest {
     fun saysWhenAnAppRuleDecidedWhatRan() {
         val config = Config().withActions(mapOf(Gesture.SINGLE to flashlight))
             .withAction(Gesture.SINGLE, ringer, ActionPlace.App(maps.packageName))
-        val ran = config.resolve(Gesture.SINGLE, inUse).outcome(maps.packageName)
+        val ran = config.outcome(inUse)
 
         assertEquals("App rule for Maps: Ring → Vibrate", ran.text().first())
         assertEquals("App rule for Maps: Ring, then Vibrate", ran.lines(EnglishTexts, spoken = true) { "Maps" }.first())
@@ -76,6 +79,23 @@ class PressHistoryTest {
 
         history.report(press(ran), ActionResult.Done("Vibrate"))
         assertEquals(listOf("App rule for Maps: Ring → Vibrate", "Vibrate"), shown().single().outcome.text())
+    }
+
+    @Test
+    fun saysWhenTheScheduledProfileDecidedWhatRan() {
+        val config = Config(
+            profiles = listOf(
+                Profile("default", "Default", mapOf(Gesture.SINGLE to flashlight)),
+                Profile("night", "Night", mapOf(Gesture.SINGLE to ringer)),
+            ),
+            schedule = ProfileSchedule("night", 22 * 60, 7 * 60),
+        )
+        val night = config.outcome(inUse.copy(minuteOfDay = 0))
+        assertEquals("Scheduled Profile Night: Ring → Vibrate", night.text().first())
+        assertEquals("Scheduled Profile Night: Ring, then Vibrate", night.lines(EnglishTexts, spoken = true) { null }.first())
+        assertEquals("Flashlight on / off", config.press(inUse).first())
+        val locked = config.withAction(Gesture.SINGLE, flashlight, ActionPlace.LockScreen)
+        assertEquals("Lock screen: Flashlight on / off", locked.press(inUse.copy(minuteOfDay = 0, locked = true)).first())
     }
 
     @Test
@@ -183,6 +203,7 @@ class PressHistoryTest {
             ran(SnapAction.CallContact("+15551234567", "Mum"), ActionResult.NotRun("Secret failure")),
             ran(SnapAction.OpenApp("com.secret.chat", "Secret chat"), ActionResult.Started("Secret reminder")),
             ran(flashlight, ActionResult.Done("Secret state")),
+            PressOutcome.Ran(flashlight, ActionSource.SCHEDULED_PROFILE, ActionResult.Started(), profile = "Secret Profile"),
         )
         outcomes.forEach { press(it) }
         press(PressOutcome.NotAGesture(NoGesture.INTERRUPTED), gesture = null)

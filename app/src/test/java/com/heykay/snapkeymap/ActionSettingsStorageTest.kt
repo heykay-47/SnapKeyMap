@@ -110,7 +110,7 @@ class ActionSettingsStorageTest {
             it.copy(
                 profiles = it.profiles + Profile("night", "Night", mapOf(Gesture.TRIPLE to SnapAction.NoAction)),
                 activeProfileId = "night",
-                schedule = ProfileSchedule("default", 22 * 60, 7 * 60),
+                schedule = ProfileSchedule("default", 22 * 60, 7 * 60, enabled = false),
                 lockScreenActions = mapOf(
                     Gesture.SINGLE to SnapAction.Device(DeviceAction.STOPWATCH), Gesture.DOUBLE to SnapAction.Timer(90),
                     Gesture.TRIPLE to SnapAction.TaskerTask("Lights on"), Gesture.LONG to SnapAction.Flashlight(25),
@@ -244,11 +244,11 @@ class ActionSettingsStorageTest {
             assertEquals(action, locked.actionAt(Gesture.SINGLE, ActionPlace.LockScreen))
             assertOnlyChanged(before, locked.withAction(Gesture.SINGLE, null, ActionPlace.LockScreen))
 
-            val normal = afterSetting(action, ActionPlace.Normal)
+            val normal = afterSetting(action, ActionPlace.InProfile("default"))
             assertOnlyChanged(before.withActions(mapOf(Gesture.SINGLE to action, Gesture.LONG to camera)), normal)
             assertEquals(null, normal.actionAt(Gesture.SINGLE, ActionPlace.LockScreen))
         }
-        assertEquals(SnapAction.NoAction, afterSetting(null, ActionPlace.Normal).actionAt(Gesture.SINGLE, ActionPlace.Normal))
+        assertEquals(SnapAction.NoAction, afterSetting(null, ActionPlace.InProfile("default")).actionAt(Gesture.SINGLE, ActionPlace.InProfile("default")))
     }
 
     @Test

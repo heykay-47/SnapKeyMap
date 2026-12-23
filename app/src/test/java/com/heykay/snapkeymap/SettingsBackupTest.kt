@@ -400,6 +400,17 @@ class SettingsBackupTest {
     }
 
     @Test
+    fun theProfileSummarySaysWhichIsActiveAndWhenAnotherTakesOver() {
+        fun summary(config: Config) = parsed(backupToJson(config)).profileSummary(EnglishTexts) { "minute $it" }
+        assertEquals(
+            listOf("Active Profile" to "Default", "Schedule" to "Night, minute 1320 to minute 420"), summary(source),
+        )
+        assertEquals("Off", summary(source.withScheduleOn(false)).last().second)
+        assertEquals(emptyList<Pair<String, String>>(), summary(source.withoutProfile("night")))
+        assertEquals(emptyList<Pair<String, String>>(), parsed(FORMAT_1).profileSummary(EnglishTexts) { "$it" })
+    }
+
+    @Test
     fun anAppToOpenOrLeaveIsRestoredAndListedInEveryPlace() {
         val actions = mapOf<Gesture, SnapAction>(
             Gesture.SINGLE to SnapAction.OpenApp("com.example.maps", "Maps", leaveWhenInFront = true),
@@ -622,11 +633,13 @@ class SettingsBackupTest {
 
     @Test
     fun refusesSchedulesOutsideTheDayOrForAMissingProfile() {
-        fun withSchedule(profile: String, start: Any, end: Any) = json().put(
-            "schedule", JSONObject().put("profile", profile).put("startMinute", start).put("endMinute", end),
+        fun withSchedule(profile: String, start: Any, end: Any, enabled: Any = true) = json().put(
+            "schedule", JSONObject().put("profile", profile).put("startMinute", start).put("endMinute", end).put("enabled", enabled),
         ).toString()
 
         assertEquals(ProfileSchedule("night", 0, 1439), parsed(withSchedule("night", 0, 1439)).schedule)
+        assertEquals(ProfileSchedule("night", 0, 60, enabled = false), parsed(withSchedule("night", 0, 60, false)).schedule)
+        assertRejected(withSchedule("night", 0, 60, "yes"))
         assertRejected(withSchedule("night", -1, 60))
         assertRejected(withSchedule("night", 0, 1440))
         assertRejected(withSchedule("night", "22:00", 60))

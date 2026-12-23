@@ -33,21 +33,27 @@ internal sealed interface PressOutcome {
     /** [app] is the package name of the paused app. */
     data class Paused(val app: String?) : PressOutcome
 
-    /** The Gesture was set to Do nothing, or had no Action, in [source]. [app] is set when that is an App rule. */
-    data class DoNothing(val source: ActionSource, val app: String?) : PressOutcome
+    /**
+     * The Gesture was set to Do nothing, or had no Action, in [source]. [app] is set when that is an App rule, and
+     * [profile], a name, when it is the scheduled Profile.
+     */
+    data class DoNothing(val source: ActionSource, val app: String?, val profile: String? = null) : PressOutcome
 
-    /** [source] is the setting that [action] came from. [app] is set when that is an App rule. */
+    /** [source] is the setting that [action] came from. [app] and [profile] are set as in [DoNothing]. */
     data class Ran(
         val action: SnapAction, val source: ActionSource, val result: ActionResult, val app: String? = null,
+        val profile: String? = null,
     ) : PressOutcome
 }
 
-internal fun Resolution.outcome(foregroundApp: String?): PressOutcome = when (this) {
+/** [scheduledProfile] is the name of the Profile whose schedule applied. */
+internal fun Resolution.outcome(foregroundApp: String?, scheduledProfile: String?): PressOutcome = when (this) {
     Resolution.Paused -> PressOutcome.Paused(foregroundApp)
     is Resolution.Run -> {
         val app = foregroundApp.takeIf { source == ActionSource.APP_RULE }
-        if (action == SnapAction.NoAction) PressOutcome.DoNothing(source, app)
-        else PressOutcome.Ran(action, source, ActionResult.Started(), app)
+        val profile = scheduledProfile.takeIf { source == ActionSource.SCHEDULED_PROFILE }
+        if (action == SnapAction.NoAction) PressOutcome.DoNothing(source, app, profile)
+        else PressOutcome.Ran(action, source, ActionResult.Started(), app, profile)
     }
 }
 
@@ -118,7 +124,7 @@ internal fun PressOutcome.lines(texts: Texts, spoken: Boolean = false, appName: 
                 ActionSource.LOCK_SCREEN -> texts.get(R.string.press_nothing_locked)
                 ActionSource.APP_RULE -> app?.let(appName)?.let { texts.get(R.string.press_nothing_in, it) }
                     ?: texts.get(R.string.press_nothing_in_app)
-                ActionSource.SCHEDULED_PROFILE -> texts.get(R.string.press_nothing_scheduled)
+                ActionSource.SCHEDULED_PROFILE -> texts.get(R.string.press_nothing_scheduled, profile.orEmpty())
                 ActionSource.ACTIVE_PROFILE -> texts.get(R.string.press_no_action)
             },
         )
@@ -129,7 +135,8 @@ internal fun PressOutcome.lines(texts: Texts, spoken: Boolean = false, appName: 
                 ActionSource.LOCK_SCREEN -> texts.get(R.string.lock_screen_line, label)
                 ActionSource.APP_RULE -> app?.let(appName)?.let { texts.get(R.string.press_app_rule_in, it, label) }
                     ?: texts.get(R.string.press_app_rule, label)
-                else -> label
+                ActionSource.SCHEDULED_PROFILE -> texts.get(R.string.press_scheduled, profile.orEmpty(), label)
+                ActionSource.SCREEN_OFF, ActionSource.ACTIVE_PROFILE -> label
             }
             listOf(ran) + when (result) {
                 is ActionResult.Started -> listOfNotNull(texts.get(R.string.press_started), result.reminder)

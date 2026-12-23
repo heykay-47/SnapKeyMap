@@ -121,4 +121,38 @@ class FlashlightTest {
         }
         assertNull(SnapAction.fromJson("""{"type":"flashlight"}"""))
     }
+
+    @Test
+    fun aBrightnessThePhoneReplacesWhileTurningOnIsSetAgain() {
+        val hold = TorchLevelHold()
+        hold.start(level = 1, nowMs = 1_000)
+        assertNull("its own change", hold.repair(reported = 1, nowMs = 1_005))
+        assertEquals(1, hold.repair(reported = 4, nowMs = 1_010))
+        assertNull(hold.repair(reported = 1, nowMs = 1_015))
+    }
+
+    @Test
+    fun aLaterBrightnessChangeIsLeftAlone() {
+        val hold = TorchLevelHold()
+        assertNull("the phone's default was asked for", hold.repair(reported = 4, nowMs = 0))
+        hold.start(level = 1, nowMs = 0)
+        assertNull("changed in quick settings", hold.repair(reported = 3, nowMs = 1_001))
+    }
+
+    @Test
+    fun aLightTurnedOffIsNotTurnedOnAgain() {
+        val hold = TorchLevelHold()
+        hold.start(level = 1, nowMs = 0)
+        hold.stop()
+        assertNull(hold.repair(reported = 4, nowMs = 10))
+    }
+
+    @Test
+    fun aPhoneThatKeepsReplacingTheBrightnessWins() {
+        val hold = TorchLevelHold()
+        hold.start(level = 1, nowMs = 0)
+        assertEquals(listOf(1, 1, 1, null, null), List(5) { hold.repair(reported = 4, nowMs = 10L * it) })
+        hold.start(level = 2, nowMs = 100)
+        assertEquals(2, hold.repair(reported = 4, nowMs = 110))
+    }
 }

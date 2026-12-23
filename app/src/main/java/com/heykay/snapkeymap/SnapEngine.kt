@@ -564,7 +564,8 @@ object SnapEngine {
         val config = store.config.value
         val context = pressContext()
         val resolution = config.resolve(gesture, context)
-        val press = history.add(gesture, now(), source, resolution.outcome(context.foregroundApp))
+        val outcome = resolution.outcome(context.foregroundApp, config.scheduledProfile(context.minuteOfDay)?.name)
+        val press = history.add(gesture, now(), source, outcome)
         when (resolution) {
             Resolution.Paused -> Unit
             is Resolution.Run -> ActionRunner.runGesture(
@@ -583,12 +584,11 @@ object SnapEngine {
     }
 
     private fun pressContext(): PressContext {
-        val time = LocalTime.now()
         return PressContext(
             screenOn = app.getSystemService(PowerManager::class.java).isInteractive,
             locked = app.getSystemService(KeyguardManager::class.java).isKeyguardLocked,
             foregroundApp = foregroundApp,
-            minuteOfDay = time.hour * 60 + time.minute,
+            minuteOfDay = LocalTime.now().minuteOfDay,
         )
     }
 

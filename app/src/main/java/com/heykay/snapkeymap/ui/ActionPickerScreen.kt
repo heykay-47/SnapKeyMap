@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Search
@@ -72,6 +73,7 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.heykay.snapkeymap.ActionPlace
 import com.heykay.snapkeymap.ActionRunner
+import com.heykay.snapkeymap.Config
 import com.heykay.snapkeymap.DeviceAction
 import com.heykay.snapkeymap.Gesture
 import com.heykay.snapkeymap.R
@@ -85,6 +87,7 @@ import com.heykay.snapkeymap.canRunTaskerTasks
 import com.heykay.snapkeymap.canUseNativeSilent
 import com.heykay.snapkeymap.editRingerPreset
 import com.heykay.snapkeymap.opensOwnPackage
+import com.heykay.snapkeymap.sameInEveryProfile
 import com.heykay.snapkeymap.texts
 import com.heykay.snapkeymap.usedRingerPresets
 import com.heykay.snapkeymap.withAction
@@ -105,7 +108,12 @@ internal fun loadLauncherApps(pm: PackageManager, exclude: String): List<AppEntr
     loadActivities(pm, Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), exclude)
         .distinctBy { it.packageName }
 
-/** Sets what [gesture] does in [place]. The normal page also links to the Gesture's other places and its Vibration. */
+/** [text], and that it holds for every Profile when there are several. */
+@Composable
+internal fun inEveryProfile(text: String, config: Config): String =
+    if (config.profiles.size == 1) text else text + " " + stringResource(R.string.in_every_profile)
+
+/** Sets what [gesture] does in [place]. A Profile's page also links to the Gesture's other places and its Vibration. */
 @Composable
 internal fun ActionPickerScreen(
     gesture: Gesture,
@@ -119,7 +127,7 @@ internal fun ActionPickerScreen(
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
     // Null when the place has no action of its own, so the gesture keeps its normal one there.
     val current = config.actionAt(gesture, place)
-    val normalPage = place == ActionPlace.Normal
+    val normalPage = place is ActionPlace.InProfile
     val ruleApp = (place as? ActionPlace.App)?.packageName
     var query by rememberSaveable { mutableStateOf("") }
     var showLinkDialog by rememberSaveable { mutableStateOf(false) }
@@ -207,16 +215,19 @@ internal fun ActionPickerScreen(
     }
 
     val title = when (place) {
-        ActionPlace.Normal -> gesture.title
+        is ActionPlace.InProfile -> gesture.title
         ActionPlace.LockScreen -> R.string.on_lock_screen
         is ActionPlace.App -> R.string.in_this_app
     }
     // Empty while the app's name loads. The row is there from the start, or it would appear above what is on screen.
     val intro = when (place) {
-        ActionPlace.Normal -> null
-        ActionPlace.LockScreen -> stringResource(R.string.lock_screen_intro, stringResource(gesture.title))
+        is ActionPlace.InProfile -> config.profiles.takeIf { it.size > 1 }?.firstOrNull { it.id == place.id }?.let {
+            stringResource(R.string.in_profile_intro, stringResource(gesture.title), it.name)
+        }
+        ActionPlace.LockScreen ->
+            inEveryProfile(stringResource(R.string.lock_screen_intro, stringResource(gesture.title)), config)
         is ActionPlace.App -> rememberRuleApps(setOf(place.packageName))?.single()?.let {
-            stringResource(R.string.in_this_app_intro, stringResource(gesture.title), it.shownName)
+            inEveryProfile(stringResource(R.string.in_this_app_intro, stringResource(gesture.title), it.shownName), config)
         }.orEmpty()
     }
     // Remembered here, so the list is where it was after the user chose an app for a broadcast.
@@ -290,12 +301,12 @@ internal fun ActionPickerScreen(
             }
             if (!normalPage && matches(texts.get(R.string.same_action))) {
                 item(key = "same") {
-                    val normal = config.action(gesture)
+                    val normal = config.sameInEveryProfile(gesture)
                     PickRow(
-                        icon = { VectorIcon(actionIcon(normal)) },
+                        icon = { VectorIcon(if (normal == null) Icons.Rounded.Layers else actionIcon(normal)) },
                         title = stringResource(R.string.same_action),
-                        subtitle = normal.label(texts),
-                        subtitleDescription = normal.spokenLabel(texts),
+                        subtitle = normal?.label(texts) ?: stringResource(R.string.depends_on_profile),
+                        subtitleDescription = normal?.spokenLabel(texts),
                         selected = current == null,
                     ) { choose(null) }
                 }

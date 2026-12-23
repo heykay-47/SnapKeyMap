@@ -82,13 +82,16 @@ private fun SnapKeyMapApp() {
     val route = pages.last()
     val picked = pickedIn(route)
     val ruleApp = appRuleIn(route)
+    val profile = profileIn(route)
     var setupPage by rememberSaveable { mutableStateOf<String?>(null) }
     // Keeps each screen's saved state, such as Home's scroll and Help's open sections, while another screen shows.
     val screens = rememberSaveableStateHolder()
     val open = { page: String -> pages = pages.opened(from = route, page = page) }
     val close = {
         // These open fresh each time, without the last search, message or dialog.
-        if (picked != null || ruleApp != null || route == "add-app-rule" || route == "log-access") screens.removeState(route)
+        if (picked != null || ruleApp != null || profile != null || route == "add-app-rule" || route == "log-access") {
+            screens.removeState(route)
+        }
         pages = pages.closed(route)
     }
     if (pages.size > 1) BackHandler(onBack = close)
@@ -114,10 +117,22 @@ private fun SnapKeyMapApp() {
             route == "settings" -> SettingsScreen(
                 onDone = close,
                 onLearn = { open("learn") },
+                onProfiles = { open("profiles") },
                 onAppRules = { open("app-rules") },
                 onLogAccess = { open("log-access") },
                 onThemes = { open("themes") },
                 onAbout = { open("about") },
+            )
+            route == "profiles" -> ProfilesScreen(
+                onDone = close,
+                onOpen = { open(profileRoute(it)) },
+                onSchedule = { open("profile-schedule") },
+            )
+            route == "profile-schedule" -> ScheduleScreen(onDone = close)
+            profile != null -> ProfileScreen(
+                id = profile,
+                onPick = { open(pickRoute(it, ActionPlace.InProfile(profile))) },
+                onDone = close,
             )
             route == "app-rules" -> AppRulesScreen(
                 onDone = close,
@@ -145,10 +160,13 @@ private fun SnapKeyMapApp() {
                 pageName = setupPage,
                 onPageChange = { setupPage = it },
                 onLearn = { open("learn") },
-                onPick = { open(pickRoute(it, ActionPlace.Normal)) },
+                onPick = { open(pickRoute(it, ActionPlace.InProfile(config.activeProfileId))) },
             )
             else -> HomeScreen(
-                onPick = { open(pickRoute(it, ActionPlace.Normal)) },
+                onPick = { open(pickRoute(it, ActionPlace.InProfile(config.activeProfileId))) },
+                onProfiles = { open("profiles") },
+                onProfile = { open(profileRoute(it)) },
+                onSchedule = { open("profile-schedule") },
                 onLearn = { open("learn") },
                 onLogAccess = { open("log-access") },
                 onSettings = { open("settings") },

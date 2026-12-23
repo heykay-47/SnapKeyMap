@@ -75,6 +75,16 @@ class VibrationsTest {
     }
 
     @Test
+    fun theSummaryCoversEveryProfile() {
+        val config = Config().withNewProfile("night", "Night")
+            .withAction(Gesture.SINGLE, SnapAction.Ringer(listOf(RingerMode.RING, RingerMode.VIBRATE)), ActionPlace.InProfile("night"))
+        assertEquals("Heavy click · Ring: Long buzz · Vibrate: Triple click", vibrationSummary(
+            config.copy(gestureVibrations = mapOf(Gesture.SINGLE to VibrationChoice.Preset(VibrationPattern.HEAVY_CLICK))),
+            Gesture.SINGLE, EnglishTexts,
+        ))
+    }
+
+    @Test
     fun theSummaryCoversAppRules() {
         val ringer = SnapAction.Ringer(listOf(RingerMode.RING, RingerMode.VIBRATE))
         val nothing = Config().withActions(emptyMap())
