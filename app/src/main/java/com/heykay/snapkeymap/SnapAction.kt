@@ -53,7 +53,14 @@ sealed interface SnapAction {
     data class OpenApp(val packageName: String, val appName: String) : SnapAction
     /** An app shortcut (direct dial, a Tasker task, a Maps route...) stored as an intent URI. */
     data class OpenShortcut(val intentUri: String, val name: String) : SnapAction
-    data class OpenLink(val url: String) : SnapAction
+    data class OpenLink(val url: String) : SnapAction {
+        companion object {
+            private val link = Regex("""^[a-zA-Z][a-zA-Z0-9+.-]*:(//)?[^/\s].*""")
+
+            /** A scheme and something after it, so the `https://` placeholder alone doesn't count. */
+            fun isLink(text: String): Boolean = link.matches(text.trim())
+        }
+    }
     data class CallContact(val number: String, val name: String) : SnapAction
     data class Device(val action: DeviceAction) : SnapAction
     data class Ringer(val modes: List<RingerMode>) : SnapAction {
