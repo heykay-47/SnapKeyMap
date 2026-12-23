@@ -55,7 +55,7 @@ internal fun FlashlightDialog(levels: TorchLevels, initial: Int?, onDismiss: () 
         // Paused, nothing would turn the light off again.
         if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
         lit = true
-        failed = !ActionRunner.previewTorch(context, levels.percent(next ?: levels.defaultChoice))
+        failed = !ActionRunner.previewTorch(context, next?.let(levels::percent))
     }
     // Covers closing the dialog, leaving the app, locking the phone and rotating it. If the app's process ends, Android
     // turns the light off.

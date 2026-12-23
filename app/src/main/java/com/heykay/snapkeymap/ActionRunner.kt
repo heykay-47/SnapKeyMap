@@ -19,6 +19,7 @@ import android.provider.MediaStore
 import android.provider.Settings
 import android.view.KeyEvent
 import android.widget.Toast
+import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -43,6 +44,7 @@ object ActionRunner {
     private var torchSearch: Job? = null
     private var torchOn: Boolean? = null
     private var torchUnavailable = false
+    private val torchLevel = TorchLevelHold()
     private class TorchToggle(val action: SnapAction, val alwaysConfirm: Boolean, val onResult: (ActionResult) -> Unit)
     /** A toggle that waits for Android to say whether the flashlight is on. */
     private var pendingTorchToggle: TorchToggle? = null
@@ -363,14 +365,23 @@ object ActionRunner {
                 if (cameraId != id) return
                 torchUnavailable = false
                 torchOn = enabled
+                if (!enabled) torchLevel.stop()
                 pendingTorchToggle?.let { pending ->
                     pendingTorchToggle = null
                     run(app, pending.action, pending.alwaysConfirm, pending.onResult)
                 }
             }
 
+            @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+            override fun onTorchStrengthLevelChanged(cameraId: String, newStrengthLevel: Int) {
+                if (cameraId != id) return
+                val level = torchLevel.repair(newStrengthLevel, SystemClock.elapsedRealtime()) ?: return
+                runCatching { cameras.turnOnTorchWithStrengthLevel(id, level) }
+            }
+
             override fun onTorchModeUnavailable(cameraId: String) {
                 if (cameraId != id) return
+                torchLevel.stop()
                 torchUnavailable = true
                 torchOn = null
                 refusePendingTorchToggle(app) { app.texts.get(R.string.flashlight_in_use) }
@@ -406,7 +417,7 @@ object ActionRunner {
             return cancelled
         }
         when (val step = torchStep(current, percent, torch.levels)) {
-            TorchStep.TurnOff -> context.getSystemService(CameraManager::class.java).setTorchMode(torch.cameraId, false)
+            TorchStep.TurnOff -> darkenTorch(context, torch.cameraId)
             is TorchStep.TurnOn -> lightTorch(context, torch.cameraId, step.level)
         }
         torchOn = !current
@@ -414,22 +425,37 @@ object ActionRunner {
         return if (alwaysConfirm) confirm(context, text, alwaysConfirm) else ActionResult.Done(context.texts.get(text))
     }
 
+    private fun darkenTorch(context: Context, id: String) {
+        torchLevel.stop()
+        context.getSystemService(CameraManager::class.java).setTorchMode(id, false)
+    }
+
     private fun lightTorch(context: Context, id: String, level: Int?) {
         val cameras = context.getSystemService(CameraManager::class.java)
+        torchLevel.stop()
         turnTorchOn(
             level,
             atLevel = {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) cameras.turnOnTorchWithStrengthLevel(id, it)
-                else error("Brightness levels need Android 13")
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) error("Brightness levels need Android 13")
+                cameras.turnOnTorchWithStrengthLevel(id, it)
+                torchLevel.start(it, SystemClock.elapsedRealtime())
             },
             atDefault = { cameras.setTorchMode(id, true) },
         )
     }
 
-    /** Lights the flashlight as a press would, so the user sees [percent]. False if it can't. End it with [endTorchPreview]. */
-    internal fun previewTorch(context: Context, percent: Int): Boolean {
+    /**
+     * Lights the flashlight as a press would, so the user sees [percent], or the phone's default for null. False if it
+     * can't. End it with [endTorchPreview].
+     */
+    internal fun previewTorch(context: Context, percent: Int?): Boolean {
         val torch = torch.value ?: return false
-        if (runCatching { lightTorch(context, torch.cameraId, torch.levels?.level(percent)) }.isFailure) return false
+        val lit = runCatching {
+            // The phone picks its default only when the light comes on, so a light that is on goes off first.
+            if (percent == null) darkenTorch(context, torch.cameraId)
+            lightTorch(context, torch.cameraId, percent?.let { torch.levels?.level(it) })
+        }
+        if (lit.isFailure) return false
         if (torchOn != null) torchOn = true
         return true
     }
@@ -437,7 +463,7 @@ object ActionRunner {
     /** Turns the light off. An error isn't shown, because a camera in use has already turned the light off itself. */
     internal fun endTorchPreview(context: Context) {
         val torch = torch.value ?: return
-        runCatching { context.getSystemService(CameraManager::class.java).setTorchMode(torch.cameraId, false) }
+        runCatching { darkenTorch(context, torch.cameraId) }
         if (torchOn != null) torchOn = false
     }
 
