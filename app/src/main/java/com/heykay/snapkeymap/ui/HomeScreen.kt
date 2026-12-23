@@ -337,7 +337,7 @@ fun HomeScreen(
                         GestureRow(
                             gesture = gesture,
                             action = config.action(gesture),
-                            available = (gesture != Gesture.LONG && gesture != Gesture.TAP_HOLD) || config.canDetectHold,
+                            available = config.canDetect(gesture),
                             unlockedOnly = gesture in config.unlockedOnly,
                             onUnlockedOnlyChange = { on ->
                                 SnapEngine.store.update {
@@ -674,7 +674,7 @@ private fun StatusCard(
         warning != null -> "Needs attention" to warning
         !enabled -> "Turned off" to "The Snap Key does what Oppo set it to."
         !listening -> "Paused" to when (access) {
-            LogAccess.WAITING -> "Tap \"Allow\" on the pop-up."
+            LogAccess.WAITING -> waitingForLogsText(logSource)
             LogAccess.LIMITED -> "Log access was declined. Wait a minute, then tap Connect and choose Allow."
             else -> "Tap Connect to start listening for the Snap Key again."
         }

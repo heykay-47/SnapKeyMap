@@ -217,15 +217,33 @@ class TeachingSessionTest {
     }
 
     @Test
-    fun collisionDuringSettlingOrReadyInvalidatesProofBeforeSave() {
-        for (ready in listOf(false, true)) {
-            val session = logged()
-            session.beginCheck(checkStart)
-            differentAccessibility(session)
-            if (ready) session.finishCheck(checkEnd)
-            session.observe(stylus("9900", "22"), if (ready) checkEnd + 100 else checkStart + 5200)
-            failed(session, TeachingFailure.COLLISION)
-        }
+    fun collisionDuringSettlingInvalidatesProofBeforeSave() {
+        val session = logged()
+        session.beginCheck(checkStart)
+        differentAccessibility(session)
+        session.observe(stylus("9900", "22"), checkStart + 5200)
+        failed(session, TeachingFailure.COLLISION)
+    }
+
+    @Test
+    fun pressingTheSnapKeyBeforeSaveKeepsTheCandidateButNeedsANewCheck() {
+        val session = direct()
+        val found = (session.state as TeachingState.Candidate).result
+        session.beginCheck(checkStart)
+        differentAccessibility(session)
+        session.finishCheck(checkEnd)
+        session.observe(KeySample.Accessibility(142, 88, true), checkEnd + 100)
+        session.observe(KeySample.Accessibility(142, 88, false), checkEnd + 200)
+        assertEquals(TeachingState.Candidate(found, seenAgain = true), session.state)
+        assertFalse(session.save { true })
+
+        val again = checkEnd + 5000
+        session.beginCheck(again)
+        session.observe(KeySample.Accessibility(25, 114, true), again + 100)
+        session.observe(KeySample.Accessibility(25, 114, false), again + 200)
+        session.finishCheck(again + TeachingSession.CHECK_MS + TeachingSession.SETTLE_MS)
+        assertEquals(TeachingState.Ready(found), session.state)
+        assertTrue(session.save { true })
     }
 
     @Test
