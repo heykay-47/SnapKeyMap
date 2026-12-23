@@ -65,7 +65,7 @@
 
 Assign one action each to **Press**, **Double press**, **Triple press**, **Press & hold**, and **Tap, then hold**. For the last gesture, tap once, then hold the second press. When it is assigned, a quick double press runs on release instead of on the second press down. When Triple press has an action, a press or double press waits a split second to see if another press follows. Two quick presses then count as a double press, even if Double press does nothing.
 
-Tap the lock next to a gesture to run it only when your phone is unlocked.
+To make a gesture do something else, or nothing, on the lock screen, tap it and then **On the lock screen**.
 
 | Category | Actions |
 | --- | --- |
