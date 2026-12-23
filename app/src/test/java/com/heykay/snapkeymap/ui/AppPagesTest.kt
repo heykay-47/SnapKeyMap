@@ -37,7 +37,7 @@ class AppPagesTest {
 
     @Test fun eachGestureAndPlaceHasItsOwnPage() {
         val places = listOf(
-            ActionPlace.Normal, ActionPlace.LockScreen,
+            ActionPlace.InProfile("default"), ActionPlace.InProfile("app:lock-screen"), ActionPlace.LockScreen,
             ActionPlace.App("com.example.camera"), ActionPlace.App("com.example.lock_screen"),
         )
         val picks = Gesture.entries.flatMap { gesture -> places.map { gesture to it } }
@@ -45,6 +45,7 @@ class AppPagesTest {
         assertEquals(picks, routes.map(::pickedIn))
         assertEquals(picks.size, routes.toSet().size)
         for (route in listOf("home", "settings", "log-access")) assertNull(pickedIn(route))
+        assertNull("Saved by version 1.3", pickedIn("pick:SINGLE"))
     }
 
     @Test fun eachAppRuleHasItsOwnPage() {
@@ -53,6 +54,13 @@ class AppPagesTest {
             assertNull(route, appRuleIn(route))
         }
         assertNull(pickedIn(appRuleRoute("com.example.camera")))
+    }
+
+    @Test fun eachProfileHasItsOwnPage() {
+        assertEquals("night", profileIn(profileRoute("night")))
+        for (route in listOf("profiles", "profile-schedule", pickRoute(Gesture.SINGLE, ActionPlace.InProfile("night")))) {
+            assertNull(route, profileIn(route))
+        }
     }
 
     @Test fun teachingOpensOverThePageOnScreenAndBackReturnsToIt() {

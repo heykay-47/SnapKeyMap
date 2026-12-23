@@ -1,6 +1,6 @@
 # Back up and restore settings
 
-The Backup & restore group in Settings saves the current configuration to a JSON file or restores a chosen backup. After confirmation, a valid restore replaces gesture actions, ringer presets, Lock-screen actions, App rules, timing, theme, Show confirmations and the learned key.
+The Backup & restore group in Settings saves the current configuration to a JSON file or restores a chosen backup. After confirmation, a valid restore replaces gesture actions, Profiles and their schedule, ringer presets, Lock-screen actions, App rules, timing, theme, Show confirmations and the learned key.
 
 ## Sub-features
 
@@ -31,6 +31,7 @@ Preconditions:
 ## Gotchas
 
 - Restoring replaces the learned key. Do not test with a hand-edited or older file on the daily phone.
+- With several Profiles, the Restore dialog starts with `Active Profile` and `Schedule`, and lists the other Profiles' actions as `<gesture> in the <name> Profile`.
 - The Restore dialog lists each action in an App rule as `<gesture> in <package>` and paused apps under `Paused in`.
 - The backup excludes the main switch, setup state, the `Mark as done` mark and the one-time lock note. Check those separately.
 - A toast may disappear before a dump finishes. File existence and the round-trip equality prove more than a toast alone.

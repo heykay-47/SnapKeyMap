@@ -298,6 +298,9 @@ fun SetupScreen(
                     SetupPage.ACTIONS -> {
                         Text("Tap a gesture to choose what it does. At least one action is needed. " +
                             "After finishing, try the key and check Last: on the home screen.")
+                        if (config.profiles.size > 1) {
+                            Text(stringResource(R.string.setup_actions_profile, config.activeProfile.name))
+                        }
                         SettingsCard {
                             Gesture.entries.forEachIndexed { index, gesture ->
                                 if (index > 0) HorizontalDivider()

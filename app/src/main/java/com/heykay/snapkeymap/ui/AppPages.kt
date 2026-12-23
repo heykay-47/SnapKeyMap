@@ -7,6 +7,7 @@ private const val PICK = "pick:"
 private const val PICK_LOCK_SCREEN = "lock-screen"
 private const val PICK_APP = "app:"
 private const val APP_RULE = "app-rule:"
+private const val PROFILE = "profile:"
 
 /** The route of the page that sets one app's App rule. */
 internal fun appRuleRoute(packageName: String): String = APP_RULE + packageName
@@ -14,11 +15,17 @@ internal fun appRuleRoute(packageName: String): String = APP_RULE + packageName
 /** The app of an [appRuleRoute], or null for the route of any other page. */
 internal fun appRuleIn(route: String): String? = if (route.startsWith(APP_RULE)) route.removePrefix(APP_RULE) else null
 
+/** The route of the page of one Profile. */
+internal fun profileRoute(id: String): String = PROFILE + id
+
+/** The id of a [profileRoute]'s Profile, or null for the route of any other page. */
+internal fun profileIn(route: String): String? = if (route.startsWith(PROFILE)) route.removePrefix(PROFILE) else null
+
 /** The route of the page that sets [gesture]'s Action in [place]. */
-internal fun pickRoute(gesture: Gesture, place: ActionPlace): String = PICK + gesture.name + when (place) {
-    ActionPlace.Normal -> ""
-    ActionPlace.LockScreen -> ":$PICK_LOCK_SCREEN"
-    is ActionPlace.App -> ":$PICK_APP${place.packageName}"
+internal fun pickRoute(gesture: Gesture, place: ActionPlace): String = PICK + gesture.name + ":" + when (place) {
+    is ActionPlace.InProfile -> PROFILE + place.id
+    ActionPlace.LockScreen -> PICK_LOCK_SCREEN
+    is ActionPlace.App -> PICK_APP + place.packageName
 }
 
 /** What a [pickRoute] sets, or null for the route of any other page. */
@@ -27,9 +34,11 @@ internal fun pickedIn(route: String): Pair<Gesture, ActionPlace>? {
     val picked = route.removePrefix(PICK)
     val place = picked.substringAfter(':', "")
     return Gesture.valueOf(picked.substringBefore(':')) to when {
-        place.isEmpty() -> ActionPlace.Normal
+        place.startsWith(PROFILE) -> ActionPlace.InProfile(place.removePrefix(PROFILE))
         place == PICK_LOCK_SCREEN -> ActionPlace.LockScreen
-        else -> ActionPlace.App(place.removePrefix(PICK_APP))
+        place.startsWith(PICK_APP) -> ActionPlace.App(place.removePrefix(PICK_APP))
+        // Version 1.3 named no place, and Android can bring its open pages back after an update.
+        else -> return null
     }
 }
 

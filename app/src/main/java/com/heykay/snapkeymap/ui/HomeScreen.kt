@@ -18,7 +18,6 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,14 +38,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.heykay.snapkeymap.ActionRunner
 import com.heykay.snapkeymap.Gesture
 import com.heykay.snapkeymap.LogAccess
 import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.SnapAccessibilityService
 import com.heykay.snapkeymap.SnapEngine
 import com.heykay.snapkeymap.detections
-import com.heykay.snapkeymap.differentLockScreenAction
 import rikka.shizuku.Shizuku
 
 private fun readHomeChecks(context: Context) = HomeChecks(
@@ -63,6 +60,9 @@ private fun readHomeChecks(context: Context) = HomeChecks(
 @Composable
 fun HomeScreen(
     onPick: (Gesture) -> Unit,
+    onProfiles: () -> Unit,
+    onProfile: (String) -> Unit,
+    onSchedule: () -> Unit,
     onLearn: () -> Unit,
     onLogAccess: () -> Unit,
     onSettings: () -> Unit,
@@ -142,30 +142,17 @@ fun HomeScreen(
                 )
             }
 
-            item { SectionHeader(stringResource(R.string.gestures_heading)) }
-            item {
-                SettingsCard {
-                    Gesture.entries.forEachIndexed { index, gesture ->
-                        if (index > 0) HorizontalDivider()
-                        GestureRow(
-                            gesture = gesture,
-                            action = config.action(gesture),
-                            available = config.canDetect(gesture),
-                            lockScreenAction = config.differentLockScreenAction(gesture),
-                            onClick = { onPick(gesture) },
-                            onTry = {
-                                ActionRunner.runGesture(
-                                    SnapAccessibilityService.instance ?: context,
-                                    config,
-                                    gesture,
-                                    config.action(gesture),
-                                    alwaysConfirm = true,
-                                )
-                            },
-                        )
-                    }
-                }
+            val severalProfiles = config.profiles.size > 1
+            if (severalProfiles) item {
+                ActiveProfileCard(config, onProfiles = onProfiles, onProfile = onProfile, onSchedule = onSchedule)
             }
+            item {
+                SectionHeader(
+                    if (severalProfiles) stringResource(R.string.gestures_heading_profile, config.activeProfile.name)
+                    else stringResource(R.string.gestures_heading),
+                )
+            }
+            item { GesturesCard(config, onPick) }
             if (inEffect.appRules.isNotEmpty()) item {
                 val count = inEffect.appRules.size
                 HintText(pluralStringResource(R.plurals.app_rules_hint, count, count))
@@ -177,7 +164,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HintText(text: String) {
+internal fun HintText(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 

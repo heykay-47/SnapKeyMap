@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.DoNotDisturbOn
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material3.HorizontalDivider
@@ -49,12 +50,15 @@ import com.heykay.snapkeymap.LogAccessNeed
 import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.SnapAccessibilityService
 import com.heykay.snapkeymap.SnapEngine
+import com.heykay.snapkeymap.scheduleSummary
 import com.heykay.snapkeymap.shownHoldMs
+import com.heykay.snapkeymap.texts
 
 @Composable
 fun SettingsScreen(
     onDone: () -> Unit,
     onLearn: () -> Unit,
+    onProfiles: () -> Unit,
     onAppRules: () -> Unit,
     onLogAccess: () -> Unit,
     onThemes: () -> Unit,
@@ -94,6 +98,13 @@ fun SettingsScreen(
                     headlineContent = { Text(stringResource(R.string.show_confirmations)) },
                     supportingContent = { Text(stringResource(R.string.show_confirmations_summary)) },
                     trailingContent = { Switch(checked = config.showConfirmations, onCheckedChange = null) },
+                )
+                HorizontalDivider()
+                SettingsRow(
+                    Icons.Rounded.Layers,
+                    stringResource(R.string.profiles),
+                    profilesSummary(config),
+                    onClick = onProfiles,
                 )
                 HorizontalDivider()
                 SettingsRow(
@@ -211,6 +222,17 @@ private fun AccessGroup(config: Config, onLogAccess: () -> Unit) {
 
 @StringRes
 private fun allowedText(allowed: Boolean): Int = if (allowed) R.string.access_allowed else R.string.access_not_allowed
+
+@Composable
+private fun profilesSummary(config: Config): String {
+    if (config.profiles.size == 1) return stringResource(R.string.profiles_summary_one)
+    val context = LocalContext.current
+    return listOfNotNull(
+        stringResource(R.string.profiles_summary, config.activeProfile.name),
+        if (config.schedule?.enabled != true) null
+        else stringResource(R.string.profiles_summary_schedule, config.scheduleSummary(context.texts, rememberPhoneTime())),
+    ).joinToString("\n")
+}
 
 /** The names of the apps that have a rule, or how many there are while the names load or if none is installed. */
 @Composable

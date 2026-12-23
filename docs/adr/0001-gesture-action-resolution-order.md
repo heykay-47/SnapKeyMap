@@ -14,6 +14,10 @@ The screen being off comes before the lock screen because the phone is usually l
 
 A press waits for another press or a hold only when a setting that applies at that moment has an action for it. A Double press set for one app doesn't slow down Press in other apps. A gesture that is paused or set to Do nothing in one place, but has an action in a setting below it, is still recognised there. Otherwise a Double press that should do nothing on the lock screen would run Press twice.
 
+A scheduled Profile has an entry for every gesture, so it never falls through to the active Profile. The app fills in Do nothing when it saves the schedule. Otherwise a gesture that the Profile's page shows as Do nothing would run the active Profile's action at night.
+
+The active Profile isn't a setting below the scheduled one, because one replaces the other. A press then waits only for what the scheduled Profile needs, just as if it were the active one. If it has nothing on Double press, two quick presses run its Press action twice, even if the active Profile has a Double press.
+
 The active Profile's actions are the normal actions. They are stored only in the Profile.
 
 Existing settings move to the new model without changing behaviour. The normal actions become one Profile. A gesture marked Only when unlocked gets the Lock-screen action Do nothing. Each Paused app becomes an App rule that pauses. This changes the saved data, so the backup format moves from 1 to 2. Version 1.4.0 restores both formats. Version 1.3 refuses a format-2 backup and asks to update the app first.

@@ -187,6 +187,16 @@ fun SettingsBackup.actionSummary(texts: Texts): List<Pair<String, String>> {
         config.profiles.filter { it.id != config.activeProfileId }.flatMap { rows(it.actions, inProfile(it.name)) }
 }
 
+/** Which Profile is active and when another takes over. Empty for a backup with one Profile. */
+fun SettingsBackup.profileSummary(texts: Texts, time: (Int) -> String): List<Pair<String, String>> {
+    val config = applyTo(Config()).withValidProfiles()
+    if (config.profiles.size == 1) return emptyList()
+    return listOf(
+        texts.get(R.string.active_profile) to config.activeProfile.name,
+        texts.get(R.string.profile_schedule) to config.scheduleSummary(texts, time),
+    )
+}
+
 private fun SnapAction.withTarget(texts: Texts): String = when (this) {
     is SnapAction.OpenApp -> "${label(texts)} ($packageName)"
     is SnapAction.OpenShortcut -> "$name (${shortcutTarget(intentUri) ?: intentUri})"
@@ -227,7 +237,9 @@ private fun JSONObject.format2ActionSettings(): Config {
         profiles = profiles,
         activeProfileId = backupString("activeProfile").also(::checkProfile),
         schedule = backupNullableObject("schedule")?.let {
-            ProfileSchedule(it.backupString("profile"), it.backupInt("startMinute"), it.backupInt("endMinute"))
+            ProfileSchedule(
+                it.backupString("profile"), it.backupInt("startMinute"), it.backupInt("endMinute"), it.backupBoolean("enabled"),
+            )
         }?.also { checkProfile(it.profileId) },
         lockScreenActions = getJSONObject("lockScreenActions").backupActions(ON_LOCK_SCREEN),
         screenOffActions = getJSONObject("screenOffActions").backupActions(WITH_SCREEN_OFF),

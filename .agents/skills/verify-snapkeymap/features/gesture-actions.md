@@ -17,7 +17,7 @@ For each gesture (`Press`, `Double press`, `Triple press`, `Press & hold`, `Tap,
 - `pick-broadcast`: `Send a broadcast…` opens a dialog with an `Action` field, an `App: Any app` button, `Cancel` and `Save`. The button opens `Choose an app`, a page with `Any app`, a search and the launcher apps. A choice there, or Back, returns to the dialog with the typed text. The row on Home then reads `Broadcast: <action>` or `Broadcast to <app>: <action>`.
 - `pick-nothing`: `Do nothing`, at the top outside the sections.
 - `pick-lock-screen`: near the top, the `On the lock screen` row shows `Same action`, `Do nothing` or another action. It opens a page titled `On the lock screen` with the same list plus `Same action`, and without `Vibration` and the `Open or leave` switch. A choice returns to the gesture's picker, not to Home. Home's row then adds `Lock screen: <action>` if it differs from the normal action.
-- `pick-vibration`: near the top, the `Vibration` row opens a sheet of choices: `Off`, `Tick`, `Click`, `Heavy click`, `Double click` and `Long buzz`, with the default marked `Default` and a `Preview <pattern>` button on each. Picking one saves it at once and plays it. For a Ringer action the sheet lists each of its modes instead (Vibrate also offers its default, `Triple click`). All Ringer actions share these. One choice covers the normal action, the Lock-screen action and App rules. If only some of them are Ringer actions, the sheet shows both parts. The row is hidden while the gesture does nothing in all of these places.
+- `pick-vibration`: near the top, the `Vibration` row opens a sheet of choices: `Off`, `Tick`, `Click`, `Heavy click`, `Double click` and `Long buzz`, with the default marked `Default` and a `Preview <pattern>` button on each. Picking one saves it at once and plays it. For a Ringer action the sheet lists each of its modes instead (Vibrate also offers its default, `Triple click`). All Ringer actions share these. One choice covers the actions in every Profile, the Lock-screen action and App rules. If only some of them are Ringer actions, the sheet shows both parts. The row is hidden while the gesture does nothing in all of these places.
 - `pick-in-app`: the same list for one app, opened from its App rule. See [Timing and settings](./timing-and-settings.md).
 - `run-action`: a real key press runs the chosen action.
 - `try-action`: [Try a gesture](./try-gesture.md) runs an assigned action without proving key detection.
@@ -33,7 +33,7 @@ Preconditions:
 
 - Baseline from the README.
 - Write down the current action under each gesture row from `sk ui home`. Scroll the status card offscreen before tapping a gesture row.
-- For `run-action`: the status card reads `Ready`, and the user is there to press the key.
+- For `run-action`: the status card reads `Ready`, no schedule applies now (Home would say that another Profile is in use), and the user is there to press the key.
 
 - **Open the picker.** Run `sk tap Press --expect "Search actions and apps"`, then `sk ui picker`. `Current` shows the existing action when one is set (not for Do nothing), and the selected row has the `Selected` check.
 - **Choose an action.** Run `sk tap "Flashlight on / off" --expect "Use phone default"`, then `sk tap Save --expect "What the Snap Key does"`. Choosing an action returns to Home, and the `Press` row now reads `Flashlight on / off`. Save `sk ui after-pick`.
