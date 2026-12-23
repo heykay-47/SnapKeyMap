@@ -78,5 +78,9 @@ if [[ -z "$version" ]]; then
   echo "The APK filename has no versionName: $filename" >&2
   exit 1
 fi
+if ! python3 scripts/check-apk-certificate "${apks[0]}"; then
+  echo "Refusing to copy the APK from $url. Add the signing secrets to $repo, then run phone-build again." >&2
+  exit 1
+fi
 cp -- "${apks[0]}" "$destination/$filename"
 printf 'APK: %s/%s\nversionName: %s\n' "$(cd "$destination" && pwd)" "$filename" "$version"

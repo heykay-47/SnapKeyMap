@@ -40,6 +40,10 @@ jobs:
           python3 scripts/test-license-notices.py
           python3 scripts/test-lint-summary.py
           python3 scripts/test-release-check.py
+          python3 scripts/test-apk-certificate.py
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            python3 scripts/release-check
+          fi
 
       - name: Set up signing key
         if: github.event_name != 'pull_request'
@@ -81,15 +85,9 @@ jobs:
       - name: Rename APK
         run: |
           VERSION=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' app/build.gradle.kts)
-          CODE=$(sed -n 's/^ *versionCode = \([0-9]*\)$/\1/p' app/build.gradle.kts)
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             if [[ "$GITHUB_REF_NAME" != "v$VERSION" ]]; then
               echo "::error::Release tag does not match versionName $VERSION"
-              exit 1
-            fi
-            # F-Droid shows this file as the release notes.
-            if [[ ! -s "fastlane/metadata/android/en-US/changelogs/$CODE.txt" ]]; then
-              echo "::error::Add fastlane/metadata/android/en-US/changelogs/$CODE.txt before tagging"
               exit 1
             fi
           fi
@@ -145,8 +143,6 @@ jobs:
   reproducibility:
     needs: build
     runs-on: ubuntu-latest
-    env:
-      RELEASE_CERTIFICATE_SHA256: ba44c0072299525318cab39f3f30725339251bca7a612ab8cc92a95c554531f2
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -195,9 +191,7 @@ jobs:
           sha256sum "$ORIGINAL" "$UNSIGNED" | tee verification/SHA256SUMS
           "$APKSIGNER" verify --verbose --print-certs "$ORIGINAL" | tee verification/original-signature.txt
           if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/tags/v* ]]; then
-            test -n "$RELEASE_CERTIFICATE_SHA256"
-            CERTIFICATE=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' verification/original-signature.txt)
-            test "${CERTIFICATE,,}" = "${RELEASE_CERTIFICATE_SHA256,,}"
+            python3 rebuild/scripts/check-apk-certificate "$ORIGINAL"
           fi
           "$RUNNER_TEMP/reproducibility-tools/bin/apksigcopier" copy "$ORIGINAL" "$UNSIGNED" verification/signature-copied.apk
           sha256sum verification/signature-copied.apk | tee -a verification/SHA256SUMS

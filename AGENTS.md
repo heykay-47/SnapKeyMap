@@ -9,7 +9,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before you change code. Its "Find the re
 Do not install a JDK or the Android SDK on the host. The [Build APK workflow](.github/workflows/build.yml) runs `./gradlew testReleaseUnitTest assembleRelease`, checks the APK permissions and proves the build is reproducible.
 
 - A pull request build uses a temporary debug key. Its APK does not install over a release build.
-- To get a release-signed APK for the phone, push the branch and run `scripts/phone-build`. It runs the workflow on that branch and copies the APK to the maintainer's Downloads folder.
+- To get a release-signed APK for the phone, push the branch and run `scripts/phone-build`. It runs the workflow on that branch and copies the APK to the maintainer's Downloads folder. It refuses an APK that is not signed with the release certificate.
 
 ## Follow these conventions
 
