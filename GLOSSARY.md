@@ -79,7 +79,7 @@ _Avoid_: Fake Silent, DND mode
 ## Detection
 
 **Log access**:
-Permission to read device logs (`READ_LOGS`), granted once over ADB or with Shizuku. **Log detection** needs it.
+Being able to read the device logs. It comes from the `READ_LOGS` permission, granted once over ADB or with Shizuku, or from Shizuku itself while it runs and SnapKey Map is allowed in it. **Log detection** needs it.
 _Avoid_: ADB permission, log grant
 
 **Log detection**:
