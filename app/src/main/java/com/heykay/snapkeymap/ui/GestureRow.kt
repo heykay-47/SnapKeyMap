@@ -122,7 +122,8 @@ private fun ActionLine(icon: ImageVector, label: String, spokenLabel: String) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
         Text(
             label,
-            maxLines = 3,
+            // Enough for "Lock screen: Flashlight on / off, 25%" at the largest text size.
+            maxLines = 5,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.semantics { contentDescription = spokenLabel },
         )
