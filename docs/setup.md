@@ -12,10 +12,10 @@ To install manually, download `SnapKeyMap-*.apk` from [GitHub Releases](https://
 
 Use the F-Droid app when it offers an update, or install the latest APK from GitHub Releases over the existing app. Both sources use the same developer signing key, so you can switch when the other source offers a newer version. Do not uninstall first. An in-place update keeps your mappings and the granted log permission.
 
-With Shizuku running and allowed, run **Teach the Snap Key again** after updating to enable precise press and release detection. Your mappings stay unchanged. Without Shizuku, the app keeps using the system log.
+With Shizuku running and allowed, run **Teach the Snap Key again** in SnapKey Map's Settings after updating to enable precise press and release detection. Your mappings stay unchanged. Without Shizuku, the app keeps using the system log.
 
 > [!IMPORTANT]
-> After updating from v1.0.3 or earlier, run **Teach the Snap Key again** once before you test your mappings. Older calibration can pick a log line that matches only key-down events and merges double presses. Your action assignments stay unchanged.
+> After updating from v1.0.3 or earlier, run **Teach the Snap Key again** in SnapKey Map's Settings once before you test your mappings. Older calibration can pick a log line that matches only key-down events and merges double presses. Your action assignments stay unchanged.
 
 ## Setup wizard
 
@@ -31,7 +31,7 @@ Open SnapKey Map. The wizard has seven steps. It saves your progress and resumes
 6. **Teach the key.** Set Oppo's own Snap Key action to **None** in phone Settings. Then follow the prompts: press three times and hold once.
 7. **Choose actions.** Tap **Press**, **Double press**, **Press & hold**, or **Tap, then hold**. Assign at least one action, then tap **Finish**.
 
-Test each gesture and check **Last:** in the Ready card. You can change actions on the home screen at any time. To repeat setup without clearing your mappings, choose **Run setup again** in Help.
+Test each gesture and check **Last:** in the Ready card. You can change actions on the home screen at any time. To repeat setup without clearing your mappings, choose **Run setup again** in Help & feedback.
 
 ## Log access (Shizuku & ADB)
 

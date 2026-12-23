@@ -56,7 +56,7 @@
         <li><h3>Teach the key</h3><p>Set your phone's built-in Snap Key or Plus Key action to <strong>None</strong> or <strong>No action</strong> in Settings. Start teaching, press three times when asked, then hold once.</p></li>
         <li><h3>Choose actions</h3><p>Tap <strong>Press</strong>, <strong>Double press</strong>, or <strong>Press &amp; hold</strong> and keep at least one action assigned. Tap <strong>Finish</strong>, test each gesture, and check <strong>Last:</strong> on the home screen.</p></li>
       </ol>
-      <p>Use <strong>Help &gt; Run setup again</strong> to revisit the wizard without clearing mappings. Existing installations with a taught key and granted log permission go straight to the home screen.</p>
+      <p>Open <strong>⋮ &gt; Help &amp; feedback</strong> on the home screen and use <strong>Run setup again</strong> to revisit the wizard without clearing mappings. Existing installations with a taught key and granted log permission go straight to the home screen.</p>
     </section>
 
     <section id="computer" aria-labelledby="computer-heading">
@@ -94,20 +94,21 @@
       <p>First find <strong>Snap Key</strong> (OPPO) or <strong>Plus Key</strong> (OnePlus) in phone Settings and set its action to <strong>None</strong> or <strong>No action</strong>. Otherwise the built-in action may run as well as yours. Menu names vary by model and firmware.</p>
       <p>The app calls both buttons <strong>Snap Key</strong>. On OnePlus, use your Plus Key whenever a setup prompt asks for the Snap Key.</p>
       <p>In SnapKey Map, start <strong>Teach the app your Snap Key</strong>. Follow the hands-off prompt, press the key three times when asked, then hold it once. Keep the app open throughout.</p>
-      <p>To repeat teaching, choose <strong>Teach the Snap Key again</strong> on the home screen; to revisit the full wizard, choose <strong>Run setup again</strong> in Help. Your action assignments stay unchanged. After updating from v1.0.3 or earlier, teach it again before testing. Older calibration can select a message that matches only key-down events and merges double presses. Current learning prefers the known Oppo press-and-release source when present.</p>
+      <p>To repeat teaching, choose <strong>Teach the Snap Key again</strong> in SnapKey Map's Settings; to revisit the full wizard, choose <strong>Run setup again</strong> in Help &amp; feedback. Your action assignments stay unchanged. After updating from v1.0.3 or earlier, teach it again before testing. Older calibration can select a message that matches only key-down events and merges double presses. Current learning prefers the known Oppo press-and-release source when present.</p>
     </section>
 
     <section id="actions" aria-labelledby="actions-heading">
       <h2 id="actions-heading">Choosing actions</h2>
       <p>Tap <strong>Press</strong>, <strong>Double press</strong>, <strong>Press &amp; hold</strong>, or <strong>Tap, then hold</strong> on the home screen. Choose an app, supported shortcut, link, or device action. Test it and check the <strong>Last:</strong> text in the Ready card.</p>
+      <p>To change the vibration that plays before an action, open the gesture again and tap <strong>Vibration</strong>. Choose a pattern or <strong>Off</strong>, and tap the play button to feel it first. For a ringer mode action, choose a vibration for each mode instead. All ringer mode actions share these.</p>
       <p>Tap the lock next to a gesture to run it only when your phone is unlocked.</p>
-      <p>Use <strong>Pause in apps</strong> on the home screen to keep the key's normal behaviour in chosen apps, such as the camera. Turn off <strong>Show confirmations</strong> to hide ringer and Do Not Disturb pop-ups. Errors and permission reminders still show. Each ringer mode has its own vibration even when confirmations are hidden.</p>
+      <p>Use <strong>Pause in apps</strong> in SnapKey Map's Settings to keep the key's normal behaviour in chosen apps, such as the camera. Turn off <strong>Show confirmations</strong> there to hide ringer and Do Not Disturb pop-ups. Errors and permission reminders still show. Each ringer mode has its own vibration even when confirmations are hidden.</p>
       <ul>
         <li>A double-press or tap-then-hold assignment adds a 350 ms wait after release before the single-press action runs.</li>
         <li>For Tap, then hold, tap once, then hold the second press. When assigned, a quick double press runs on release instead of on the second press down.</li>
         <li>The known Find X9 log reports press and release edges. Other learned log formats need repeated events while held to detect a hold.</li>
         <li>The shortcut picker supports apps that offer <code>ACTION_CREATE_SHORTCUT</code>, not every pinned shortcut. Try a deep link instead. Direct-dial shortcuts are not supported because the app has no calling permission.</li>
-        <li>Do Not Disturb needs notification policy access. On Android 15 or later, Silent can work without this access when Shizuku is running, SnapKey Map is allowed in it, and the ringer command succeeds. Otherwise, Silent needs notification policy access and may turn on Do Not Disturb. Without that access, the fallback skips Silent. Open <strong>Home > Do Not Disturb access > Open settings</strong> to allow access. Settings may call this <strong>Modes access</strong>. If ColorOS hides the access switch, connect SnapKey Map to Shizuku and choose <strong>Allow with Shizuku</strong> in the dialog.</li>
+        <li>Do Not Disturb needs notification policy access. On Android 15 or later, Silent can work without this access when Shizuku is running, SnapKey Map is allowed in it, and the ringer command succeeds. Otherwise, Silent needs notification policy access and may turn on Do Not Disturb. Without that access, the fallback skips Silent. In SnapKey Map, open <strong>Settings &gt; Do Not Disturb access &gt; Open settings</strong> to allow access. Settings may call this <strong>Modes access</strong>. If ColorOS hides the access switch, connect SnapKey Map to Shizuku and choose <strong>Allow with Shizuku</strong> in the dialog.</li>
         <li>Android permissions, device support, and the lock screen still apply. The app cannot bypass the lock screen. Screen-off detection and background reliability depend on ColorOS / OxygenOS and your settings.</li>
       </ul>
     </section>
@@ -121,7 +122,7 @@
       </details>
       <details>
         <summary>The key is not detected</summary>
-        <p>Set your phone's built-in Snap Key / Plus Key action to <strong>None</strong> or <strong>No action</strong>, then choose <strong>Teach the Snap Key again</strong>. Confirm that the service is enabled and device logs are allowed. Test with the app open and check <strong>Last:</strong>.</p>
+        <p>Set your phone's built-in Snap Key / Plus Key action to <strong>None</strong> or <strong>No action</strong>, then choose <strong>Teach the Snap Key again</strong> in SnapKey Map's Settings. Confirm that the service is enabled and device logs are allowed. Test with the app open and check <strong>Last:</strong>.</p>
       </details>
       <details>
         <summary>A double press is read as two singles</summary>
@@ -130,7 +131,7 @@
       </details>
       <details>
         <summary>ColorOS / OxygenOS keeps closing the app</summary>
-        <p>Open <strong>App info > Battery</strong> and allow background activity. Turn off battery optimisation for SnapKey Map, or revisit the wizard's background operation step using <strong>Help > Run setup again</strong>. Allow notifications so you can see when detection pauses. These settings reduce interruptions, but do not guarantee background or screen-off detection.</p>
+        <p>Open <strong>App info > Battery</strong> and allow background activity. Turn off battery optimisation for SnapKey Map, or revisit the wizard's background operation step using <strong>⋮ &gt; Help &amp; feedback &gt; Run setup again</strong>. Allow notifications so you can see when detection pauses. These settings reduce interruptions, but do not guarantee background or screen-off detection.</p>
       </details>
       <details>
         <summary>A banking app refuses to open while SnapKey Map is on</summary>
