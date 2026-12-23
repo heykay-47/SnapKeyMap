@@ -181,7 +181,7 @@ private fun Intro(stoppedByLeaving: Boolean, onStart: () -> Unit) {
             icon = Icons.Rounded.Info,
             title = "Connect to the system log",
             body = when (access) {
-                LogAccess.WAITING -> waitingForLogsText(logSource)
+                LogAccess.WAITING -> stringResource(waitingForLogsText(logSource))
                 LogAccess.LIMITED -> "Access was declined. Wait a minute, then tap Connect and choose Allow."
                 else -> "Tap Connect. If Android asks, choose Allow."
             },

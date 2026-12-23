@@ -29,7 +29,7 @@ Preconditions:
 
 - **Open the picker.** Run `sk tap Press --expect "Search actions and apps"`, then `sk ui picker`. `Current` shows the existing action when one is set (not for Do nothing), and the selected row has the `Selected` check.
 - **Choose an action.** Run `sk tap "Flashlight on / off" --expect "What the Snap Key does"`. Choosing an action returns to Home, and the `Press` row now reads `Flashlight on / off`. Save `sk ui after-pick`.
-- **Confirm it persists.** Run `sk tap About --expect Back`, then `sk back`, then `sk ui persisted`. The row still reads `Flashlight on / off`.
+- **Confirm it persists.** Run `sk tap Settings --expect Back`, then `sk back`, then `sk ui persisted`. The row still reads `Flashlight on / off`.
 - **Choose a vibration.** Open `Press` again, then `sk tap Vibration --expect Default` and `sk ui vibration`. Record the selected choice, tap another one, and capture `sk state after-vibration`; `dumpsys vibrator_manager` should show the new pattern. Leave with `sk back` twice, reopen, and show the choice persisted. Restore the recorded choice.
 - **Run it.** Run `sk state before-press`, then ask the user for one single press. Run `sk state after-press` and `sk shot after-press`. Proof requires torch lines with the app's PID and a recent `Last: press` on the card. Ask for a second press and verify the torch returns to its starting state.
 - **Open or leave.** Turn on `Open or leave`, pick a harmless app that has no App rule, and start from the home screen. Ask for one press: the app opens. Ask for another once it shows: the home screen returns. `sk doctor` prints the foreground window after each press.
