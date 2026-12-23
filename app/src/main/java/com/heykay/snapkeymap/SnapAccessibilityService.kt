@@ -56,7 +56,7 @@ class SnapAccessibilityService : AccessibilityService() {
 
     override fun onInterrupt() = Unit
 
-    fun showMessage(text: CharSequence) {
+    fun showMessage(text: CharSequence, durationMs: Int = 2000) {
         messageHandler.removeCallbacks(hideMessage)
         val current = messageView
         if (current != null) {
@@ -99,7 +99,7 @@ class SnapAccessibilityService : AccessibilityService() {
         }
         val accessibility = getSystemService(AccessibilityManager::class.java)
         announce(accessibility, text)
-        val timeout = accessibility.getRecommendedTimeoutMillis(2000, AccessibilityManager.FLAG_CONTENT_TEXT)
+        val timeout = accessibility.getRecommendedTimeoutMillis(durationMs, AccessibilityManager.FLAG_CONTENT_TEXT)
         messageHandler.postDelayed(hideMessage, timeout.toLong())
     }
 

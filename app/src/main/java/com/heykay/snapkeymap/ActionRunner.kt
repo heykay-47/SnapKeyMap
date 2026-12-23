@@ -14,6 +14,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Settings
 import android.view.KeyEvent
@@ -74,6 +76,7 @@ object ActionRunner {
                     context,
                     Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(action.number))),
                 )
+                is SnapAction.Timer -> startTimer(context, action, alwaysConfirm)
                 is SnapAction.Device -> runDevice(context, action.action, alwaysConfirm)
                 is SnapAction.Ringer -> cycleRinger(context, action, alwaysConfirm)
             }
@@ -108,6 +111,7 @@ object ActionRunner {
         when (action) {
             DeviceAction.FLASHLIGHT -> toggleTorch(context, alwaysConfirm)
             DeviceAction.DO_NOT_DISTURB -> toggleDoNotDisturb(context, alwaysConfirm)
+            DeviceAction.STOPWATCH -> if (!stopStopwatch(context)) startStopwatch(context, alwaysConfirm)
             DeviceAction.SCREENSHOT -> global(context, AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT)
             DeviceAction.CIRCLE_TO_SEARCH -> if (!CircleToSearch.start()) {
                 toast(context, R.string.circle_to_search_unavailable)
@@ -152,6 +156,41 @@ object ActionRunner {
             DeviceAction.INTERNET_PANEL -> start(context, Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY))
         }
     }
+
+    private fun startTimer(context: Context, action: SnapAction.Timer, alwaysConfirm: Boolean) {
+        start(
+            context,
+            Intent(AlarmClock.ACTION_SET_TIMER)
+                .putExtra(AlarmClock.EXTRA_LENGTH, action.seconds)
+                .putExtra(AlarmClock.EXTRA_SKIP_UI, true),
+        )
+        // Without the service, Android can block the clock app from opening and not say so. Try runs from an open screen.
+        if (alwaysConfirm || SnapAccessibilityService.instance != null) {
+            val texts = context.texts
+            confirm(context, texts.get(R.string.timer_sent, durationText(texts, action.seconds)), alwaysConfirm)
+        }
+    }
+
+    private fun startStopwatch(context: Context, alwaysConfirm: Boolean) {
+        val now = SystemClock.elapsedRealtime()
+        Stopwatch(context).start(now, bootCount(context))
+        Notifications.showStopwatchRunning(context, now)
+        confirm(context, R.string.stopwatch_started, alwaysConfirm)
+    }
+
+    /** Shows the time even with confirmations off, since it is the point of the action. False if none was running. */
+    internal fun stopStopwatch(context: Context): Boolean {
+        val ms = Stopwatch(context).stop(SystemClock.elapsedRealtime(), bootCount(context)) ?: return false
+        val texts = context.texts
+        val result = texts.get(R.string.stopwatch_result, stopwatchTime(texts, ms))
+        Notifications.showStopwatchResult(context, result)
+        toast(context, result, long = true)
+        return true
+    }
+
+    /** Android raises it at every start, before other apps run. Without it a reboot can't be told, so this throws. */
+    private fun bootCount(context: Context): Int =
+        Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT)
 
     private fun start(context: Context, intent: Intent) {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -314,6 +353,10 @@ object ActionRunner {
     }
 
     private fun confirm(context: Context, @StringRes text: Int, alwaysConfirm: Boolean) {
+        confirm(context, context.texts.get(text), alwaysConfirm)
+    }
+
+    private fun confirm(context: Context, text: String, alwaysConfirm: Boolean) {
         if (alwaysConfirm || SnapEngine.store.config.value.showConfirmations) toast(context, text)
     }
 
@@ -325,10 +368,10 @@ object ActionRunner {
         toast(context, context.texts.get(text, *args))
     }
 
-    private fun toast(context: Context, text: String) {
+    private fun toast(context: Context, text: String, long: Boolean = false) {
         val service = SnapAccessibilityService.instance
-        if (service != null) service.showMessage(text)
-        else Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+        if (service != null) service.showMessage(text, if (long) 5000 else 2000)
+        else Toast.makeText(context, text, if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
     }
 }
 

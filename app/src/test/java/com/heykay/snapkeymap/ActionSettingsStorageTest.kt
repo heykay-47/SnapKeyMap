@@ -110,7 +110,9 @@ class ActionSettingsStorageTest {
                 profiles = it.profiles + Profile("night", "Night", mapOf(Gesture.TRIPLE to SnapAction.NoAction)),
                 activeProfileId = "night",
                 schedule = ProfileSchedule("default", 22 * 60, 7 * 60),
-                lockScreenActions = mapOf(Gesture.SINGLE to SnapAction.Device(DeviceAction.FLASHLIGHT)),
+                lockScreenActions = mapOf(
+                    Gesture.SINGLE to SnapAction.Device(DeviceAction.STOPWATCH), Gesture.DOUBLE to SnapAction.Timer(90),
+                ),
                 screenOffActions = mapOf(Gesture.LONG to SnapAction.OpenApp("com.example.maps", "Maps", leaveWhenInFront = true)),
                 appRules = mapOf(
                     "com.example.camera" to AppRule.Use(mapOf(Gesture.DOUBLE to SnapAction.OpenLink("https://example.com"))),
