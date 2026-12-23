@@ -354,6 +354,7 @@ class SettingsBackupTest {
             listOf(
                 "Press" to "Open Example app (com.example.app)",
                 "Double press" to "Call Example contact (+123456789)",
+                "Triple press" to "Do nothing",
                 "Press & hold" to "Route home (com.example.maps/.RouteActivity)",
                 "Tap, then hold" to "Open sms:+123456789",
             ),
@@ -367,6 +368,7 @@ class SettingsBackupTest {
             listOf(
                 "Press" to "Task (com.example.tasker)",
                 "Double press" to "Example (intent:#Intent;action=example;end)",
+                "Triple press" to "Do nothing",
                 "Press & hold" to "Do nothing",
                 "Tap, then hold" to "Do nothing",
             ),
@@ -383,7 +385,7 @@ class SettingsBackupTest {
                 "Press in com.example.camera" to "Take a screenshot",
                 "Triple press in the Night Profile" to "Do Not Disturb on / off",
             ),
-            parsed(backupToJson(source)).actionSummary(EnglishTexts).drop(Gesture.DETECTED.size),
+            parsed(backupToJson(source)).actionSummary(EnglishTexts).drop(Gesture.entries.size),
         )
         val triple = source.withAction(Gesture.TRIPLE, SnapAction.OpenLink("https://example.com/3"))
         assertTrue(("Triple press" to "Open https://example.com/3") in parsed(backupToJson(triple)).actionSummary(EnglishTexts))

@@ -10,12 +10,7 @@ enum class Gesture(val englishName: String, @StringRes val title: Int) {
     DOUBLE("Double press", R.string.gesture_double),
     TRIPLE("Triple press", R.string.gesture_triple),
     LONG("Press & hold", R.string.gesture_long),
-    TAP_HOLD("Tap, then hold", R.string.gesture_tap_hold);
-
-    companion object {
-        /** The Gestures [GestureDetector] can report. Screens offer only these. */
-        val DETECTED = entries - TRIPLE
-    }
+    TAP_HOLD("Tap, then hold", R.string.gesture_tap_hold),
 }
 
 enum class Section(@StringRes val title: Int) {

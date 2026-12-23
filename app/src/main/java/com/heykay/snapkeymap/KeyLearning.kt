@@ -75,6 +75,7 @@ sealed interface LearnResult {
         val logKeyCode: String? = null,
     ) : LearnResult {
         val canDetectHold: Boolean get() = inputKey != null || signature.hasExplicitKeyEdges || holdRepeats
+        val canDetectTriple: Boolean get() = inputKey != null || signature.hasExplicitKeyEdges
     }
     data object NothingFound : LearnResult
 }

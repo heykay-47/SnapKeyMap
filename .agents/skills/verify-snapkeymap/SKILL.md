@@ -73,8 +73,8 @@ Stable handles in the app (see `features/` for each journey):
 
 - Home toolbar: `Settings` (the gear) and `More options` (⋮), both content descriptions. `More options` opens a menu with `Help & feedback`.
 - Status card: title `Ready`, `Turned off`, `Paused` or `Needs attention`, followed by the body text. The switch next to the title is the master toggle, labelled `Use SnapKey Map`. Also `Details`/`Hide details`, `Fix` and `Connect`.
-- Gesture rows: `Press`, `Double press`, `Press & hold`, `Tap, then hold`, each followed by its current action's label. Each row has a lock toggle labelled `Only when unlocked`, marked `checked` when on.
-- Try buttons: `Try Press`, `Try Double press`, `Try Press & hold`, `Try Tap, then hold`, when the gesture is available and has an action.
+- Gesture rows: `Press`, `Double press`, `Triple press`, `Press & hold`, `Tap, then hold`, each followed by its current action's label. Each row has a lock toggle labelled `Only when unlocked`, marked `checked` when on.
+- Try buttons: `Try Press`, `Try Double press`, `Try Triple press`, `Try Press & hold`, `Try Tap, then hold`, when the gesture is available and has an action.
 - Settings rows: `Teach the Snap Key again`, `Timing`, `Show confirmations`, `Pause in apps`, `SnapKey Map service`, `Log access`, `Do Not Disturb access`, `Notifications`, `Background operation`, `Theme`, `Back up settings`, `Restore settings`, `About SnapKey Map`.
 - Bug reports: `Copy report` and `Report a bug` in Home's Details, and `Open the bug form` in Help & feedback. See [Bug report](features/bug-report.md) before using the clipboard or browser.
 - Back arrow on every inner screen: `Back`.
