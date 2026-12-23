@@ -669,8 +669,7 @@ private fun StatusCard(
             else -> "Tap Connect to start listening for the Snap Key again."
         }
         else -> "Ready" to (last?.let { detected ->
-            val seconds = (now - detected.atMs).coerceAtLeast(0) / 1000
-            "Last: ${detected.gesture.title.lowercase()} · " + if (seconds < 2) "just now" else "${seconds}s ago"
+            "Last: ${detected.gesture.title.lowercase()} · ${lastGestureAge(now - detected.atMs)}"
         } ?: "Press the Snap Key to try it.")
     }
 
