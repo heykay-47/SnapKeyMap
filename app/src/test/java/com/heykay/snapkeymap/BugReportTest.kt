@@ -46,12 +46,12 @@ class BugReportTest {
             }
         }
         listOf(report, decodedUrl).forEach { text ->
-            listOf("Call a contact", "Open a link", "Open an app", "Open a shortcut", "unlocked-only: on",
+            listOf("Call a contact", "Open a link", "Open an app", "Open a shortcut", "lock screen: Do nothing",
                 "tag=KeyTag", "time-123", "PRECISE_INPUT").forEach { expected ->
                 assertTrue("Missing $expected", text.contains(expected))
             }
         }
-        assertTrue(decodedUrl.contains("Last: Press"))
+        assertTrue(decodedUrl.contains("Last: Press at time-123"))
     }
 
     @Test
@@ -92,7 +92,7 @@ class BugReportTest {
             "Grant method: Shizuku", "Running and allowed", "Precise input via Shizuku",
             "keyEvent: code=42, scan=24", "inputKey: 02ab", "logSignature: not set", "logKeyCode: 999",
             "Double-press window: 350 ms", "Hold threshold: 650 ms", "Take a screenshot",
-            "Ringer: Ring → Vibrate", "Do nothing", "unlocked-only: off", "time-24 [SYSTEM_LOG]",
+            "Ringer: Ring → Vibrate", "Do nothing", "lock screen: same", "time-24 [SYSTEM_LOG]",
             "Take a screenshot; vibration: Off;", "vibration: Ring Long buzz, Vibrate Triple click;").forEach {
             assertTrue("Missing $it", report.contains(it))
         }
@@ -102,15 +102,43 @@ class BugReportTest {
     }
 
     @Test
-    fun urlKeepsTheLastDetectionWhenEveryGestureHasALongAction() {
-        val config = Config().withActions(
-            Gesture.entries.associateWith { SnapAction.Device(DeviceAction.INTERNET_PANEL) } +
-                (Gesture.SINGLE to SnapAction.Ringer(RingerMode.entries.toList())),
-        )
+    fun urlKeepsTheLastDetectionWhenEveryGestureHasLongActions() {
+        val ringer = Gesture.entries.associateWith { SnapAction.Ringer(RingerMode.entries.toList()) }
+        val config = Config(lockScreenActions = Gesture.entries.associateWith { SnapAction.Device(DeviceAction.INTERNET_PANEL) })
+            .withActions(ringer)
         val last = SnapEngine.Detected(Gesture.TAP_HOLD, 123L, DetectionSource.PRECISE_INPUT)
 
-        assertTrue(queryFields(bugReportUrl(info, config, last, timeFormat)).getValue("actions")
-            .endsWith("Last: Tap, then hold at time-123 [PRECISE_INPUT]"))
+        val url = bugReportUrl(info, config, last, timeFormat)
+        assertTrue(url.length < 2000)
+        assertTrue(queryFields(url).getValue("actions")
+            .startsWith("Last: Tap, then hold at time-123 [PRECISE_INPUT]\nPress: Ringer: "))
+    }
+
+    @Test
+    fun everyGestureFitsInTheUrlWithDoNothingOnTheLockScreen() {
+        val config = Config(lockScreenActions = Gesture.entries.associateWith { SnapAction.NoAction })
+            .withActions(Gesture.entries.associateWith { SnapAction.Device(DeviceAction.SCREENSHOT) })
+        val last = SnapEngine.Detected(Gesture.TAP_HOLD, 123L, DetectionSource.PRECISE_INPUT)
+        val actions = queryFields(bugReportUrl(info, config, last, timeFormat)).getValue("actions")
+        assertEquals(5, actions.lines().count { it.endsWith("lock screen: Do nothing") })
+    }
+
+    @Test
+    fun theLockScreenActionIsReportedByKindOnly() {
+        val config = Config(lockScreenActions = mapOf(
+            Gesture.SINGLE to SnapAction.OpenLink("https://secret.example/x"),
+            Gesture.DOUBLE to SnapAction.CallContact("+15551234567", "Mum"),
+            Gesture.LONG to SnapAction.Device(DeviceAction.FLASHLIGHT),
+        )).withActions(mapOf(Gesture.LONG to SnapAction.Device(DeviceAction.FLASHLIGHT)))
+        val report = buildReport(info, config, emptyList(), timeFormat)
+        val url = URLDecoder.decode(bugReportUrl(info, config, null, timeFormat), "UTF-8")
+        for (text in listOf(report, url)) {
+            assertEquals(
+                listOf("Open a link", "Call a contact", "same", "same", "same"),
+                text.lines().filter { "; lock screen: " in it }.map { it.substringAfter("; lock screen: ").substringBefore("&") },
+            )
+            listOf("secret.example", "+15551234567", "Mum").forEach { assertFalse(it, it in text) }
+        }
     }
 
     @Test
@@ -154,11 +182,11 @@ class BugReportTest {
             Double-press window: 350 ms
             Hold threshold: 650 ms
 
-            Press: Flashlight on / off; vibration: Off; unlocked-only: off
-            Double press: Ringer: Ring → Vibrate → Silent; vibration: Ring Long buzz, Vibrate Triple click, Silent Heavy click; unlocked-only: off
-            Triple press: Open an app; vibration: Tick; unlocked-only: off
-            Press & hold: Open a link; vibration: Click; unlocked-only: off
-            Tap, then hold: Open or leave an app; vibration: Double click; unlocked-only: off
+            Press: Flashlight on / off; vibration: Off; lock screen: same
+            Double press: Ringer: Ring → Vibrate → Silent; vibration: Ring Long buzz, Vibrate Triple click, Silent Heavy click; lock screen: same
+            Triple press: Open an app; vibration: Tick; lock screen: same
+            Press & hold: Open a link; vibration: Click; lock screen: same
+            Tap, then hold: Open or leave an app; vibration: Double click; lock screen: same
 
             Last 20 detections:
             Press at time-0 [SYSTEM_LOG]

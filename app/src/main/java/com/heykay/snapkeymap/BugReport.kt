@@ -80,7 +80,7 @@ private fun vibrationSummary(config: Config, gesture: Gesture): String = when (v
 
 private fun actionsSummary(config: Config): String = Gesture.entries.joinToString("\n") { gesture ->
     "${gesture.englishName}: ${actionKind(config.action(gesture))}; vibration: ${vibrationSummary(config, gesture)}; " +
-        "unlocked-only: ${if (gesture in config.unlockedOnly) "on" else "off"}"
+        "lock screen: ${config.differentLockScreenAction(gesture)?.let(::actionKind) ?: "same"}"
 }
 
 private fun detectionText(detected: SnapEngine.Detected, timeFormat: (Long) -> String): String =
@@ -134,8 +134,9 @@ fun bugReportUrl(
         "device" to encodeReportField("${info.phoneModel}, ColorOS ${info.colorOsVersion}, Android ${info.androidRelease} (SDK ${info.sdk})", 300),
         "log-access" to encodeReportField(logAccess, 100),
         "teach" to encodeReportField(learnedKeySummary(config), 400),
-        "actions" to encodeReportField(actionsSummary(config) + "\nLast: " +
-            (last?.let { detectionText(it, timeFormat) } ?: "None yet"), 800),
+        // Last comes first, because a field that is too long loses its end.
+        "actions" to encodeReportField("Last: " + (last?.let { detectionText(it, timeFormat) } ?: "None yet") + "\n" +
+            actionsSummary(config), 800),
     )
     return "https://github.com/heykay-47/SnapKeyMap/issues/new?template=bug_report.yml&" +
         fields.joinToString("&") { (key, value) -> "$key=$value" }

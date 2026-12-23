@@ -44,7 +44,7 @@ import com.heykay.snapkeymap.LogAccess
 import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.SnapAccessibilityService
 import com.heykay.snapkeymap.SnapEngine
-import com.heykay.snapkeymap.withUnlockedOnly
+import com.heykay.snapkeymap.differentLockScreenAction
 import rikka.shizuku.Shizuku
 
 private fun readHomeChecks(context: Context) = HomeChecks(
@@ -78,7 +78,6 @@ fun HomeScreen(
     val logSource by SnapEngine.logSource.collectAsStateWithLifecycle()
     val inputLive by SnapEngine.inputLive.collectAsStateWithLifecycle()
     val layoutDirection = LocalLayoutDirection.current
-    var showUnlockHint by rememberSaveable { mutableStateOf(false) }
     val checks by rememberAccessChecks(
         serviceOn, config.needsLogAccess, config.enabled, config.isTaught,
         read = { readHomeChecks(context) },
@@ -148,11 +147,7 @@ fun HomeScreen(
                             gesture = gesture,
                             action = config.action(gesture),
                             available = config.canDetect(gesture),
-                            unlockedOnly = gesture in config.unlockedOnly,
-                            onUnlockedOnlyChange = { on ->
-                                SnapEngine.store.update { it.withUnlockedOnly(gesture, on) }
-                                if (on && !config.unlockHintShown) showUnlockHint = true
-                            },
+                            lockScreenAction = config.differentLockScreenAction(gesture),
                             onClick = { onPick(gesture) },
                             onTry = {
                                 ActionRunner.runGesture(
@@ -167,7 +162,7 @@ fun HomeScreen(
                     }
                 }
             }
-            config.delayHint()?.let { hint ->
+            config.delayHints().forEach { hint ->
                 item {
                     Text(
                         stringResource(hint),
@@ -178,10 +173,6 @@ fun HomeScreen(
             }
         }
     }
-    if (showUnlockHint) UnlockHintDialog(onDismiss = {
-        SnapEngine.store.update { it.copy(unlockHintShown = true) }
-        showUnlockHint = false
-    })
     OneTimeHomeDialogs(config, onAbout)
 }
 

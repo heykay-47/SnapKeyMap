@@ -18,7 +18,6 @@ enum class SetupPage { METHOD, LOG_ACCESS, ACCESSIBILITY, BATTERY, NOTIFICATIONS
 data class Config(
     val enabled: Boolean = true,
     val showConfirmations: Boolean = true,
-    val unlockHintShown: Boolean = false,
     /** Never empty, with unique ids. [ConfigStore] and backups keep it valid. */
     val profiles: List<Profile> = listOf(Profile(
         DEFAULT_PROFILE_ID, DEFAULT_PROFILE_NAME, mapOf(Gesture.SINGLE to SnapAction.Device(DeviceAction.FLASHLIGHT)),
@@ -58,6 +57,11 @@ data class Config(
     val oppoActionMarkedDone: Boolean = false,
     /** Local to this phone, so backups leave it out. */
     val whatsNewSeenVersionCode: Int = 0,
+    /**
+     * The user had used version 1.3's lock next to a Gesture, and hasn't been told yet where it went. Local to this
+     * phone, so backups leave it out.
+     */
+    val lockNoteDue: Boolean = false,
     /** Null until the user confirms a method, so an interrupted first run starts with the choice. */
     val grantMethod: GrantMethod? = null,
     val setupSkipped: Set<SetupPage> = emptySet(),
@@ -74,8 +78,6 @@ data class Config(
     val activeProfile get() = profiles.first { it.id == activeProfileId }
     val actions get() = activeProfile.actions
     val pausedApps get() = appRules.filterValues { it == AppRule.Pause }.keys
-    /** The Gestures that do nothing on the lock screen. */
-    val unlockedOnly get() = lockScreenActions.filterValues { it == SnapAction.NoAction }.keys
 
     /** The active Profile's Action. [resolve] says what a press runs. */
     fun action(gesture: Gesture): SnapAction = actions[gesture] ?: SnapAction.NoAction
@@ -202,7 +204,6 @@ class ConfigStore internal constructor(
         val config = bounded(actionSettings.copy(
             enabled = prefs.getBoolean("enabled", true),
             showConfirmations = prefs.getBoolean("show_confirmations", true),
-            unlockHintShown = prefs.getBoolean("unlock_hint_shown", false),
             ringerPresets = loadRingerPresets(prefs.getString("ringer_presets", null), actionSettings.allActions()),
             gestureVibrations = Gesture.entries.associateWith {
                 VibrationChoice.fromJson(prefs.getString("vibration_${it.name}", null)) ?: defaults.vibration(it)
@@ -237,6 +238,12 @@ class ConfigStore internal constructor(
                 "whats_new_seen_version_code",
                 if (prefs.contains("setup_complete")) 0 else installedVersionCode,
             ),
+            // Version 1.3 set unlock_hint_shown once the lock had been used. A lock can also come from a restored backup.
+            lockNoteDue = prefs.getBoolean(
+                "lock_note_due",
+                prefs.getBoolean("unlock_hint_shown", false) ||
+                    prefs.getStringSet("unlocked_only", emptySet()).orEmpty().isNotEmpty(),
+            ),
             grantMethod = GrantMethod.entries.firstOrNull { it.name == prefs.getString("grant_method", null) },
             setupSkipped = setOf(SetupPage.BATTERY, SetupPage.NOTIFICATIONS).filter {
                 it.name in prefs.getStringSet("setup_skipped", emptySet()).orEmpty()
@@ -263,7 +270,6 @@ class ConfigStore internal constructor(
         prefs.edit().apply {
             putBoolean("enabled", config.enabled)
             putBoolean("show_confirmations", config.showConfirmations)
-            putBoolean("unlock_hint_shown", config.unlockHintShown)
             putString("theme", config.theme.name)
             putString("theme_colors", config.themeColors.name)
             putBoolean("pure_black", config.pureBlack)
@@ -272,6 +278,8 @@ class ConfigStore internal constructor(
             putBoolean("play_fee_ask_seen", config.playFeeAskSeen)
             putBoolean("oppo_action_marked_done", config.oppoActionMarkedDone)
             putInt("whats_new_seen_version_code", config.whatsNewSeenVersionCode)
+            putBoolean("lock_note_due", config.lockNoteDue)
+            remove("unlock_hint_shown")
             putString("grant_method", config.grantMethod?.name)
             putStringSet("setup_skipped", config.setupSkipped.map { it.name }.toSet())
             putStringSet("dont_ask_access", config.dontAskAccess.map { it.name }.toSet())

@@ -31,25 +31,36 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.heykay.snapkeymap.Config
 import com.heykay.snapkeymap.DEFAULT_GESTURE_VIBRATION
 import com.heykay.snapkeymap.Gesture
+import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.Texts
 import com.heykay.snapkeymap.VibrationChoice
 import com.heykay.snapkeymap.SnapAction
 import com.heykay.snapkeymap.SnapEngine
+import com.heykay.snapkeymap.actionsOf
 import com.heykay.snapkeymap.defaultVibrationChoice
 import com.heykay.snapkeymap.vibrationChoices
 import com.heykay.snapkeymap.vibrate
 
-/** A Ringer action vibrates for the mode it switches to, so it shows the shared ringer mode choices instead. */
-internal fun vibrationSummary(config: Config, gesture: Gesture, texts: Texts): String = when (val action = config.action(gesture)) {
-    is SnapAction.Ringer -> action.modes.joinToString(" · ") { "${texts.get(it.label)}: ${texts.get(config.vibration(it).label)}" }
-    else -> texts.get(config.vibration(gesture).label)
+/**
+ * The Vibrations [gesture] plays, wherever its Actions are set. A Ringer action vibrates for the mode it switches to, so
+ * it uses the shared [ringerModes] choices. Every other Action uses the Gesture's own.
+ */
+private class UsedVibrations(actions: List<SnapAction>) {
+    val ringerModes = actions.filterIsInstance<SnapAction.Ringer>().flatMap { it.modes }.distinct()
+    val gestureOwn = actions.any { it !is SnapAction.Ringer }
+}
+
+internal fun vibrationSummary(config: Config, gesture: Gesture, texts: Texts): String {
+    val used = UsedVibrations(config.actionsOf(gesture))
+    return (listOfNotNull(texts.get(config.vibration(gesture).label).takeIf { used.gestureOwn }) +
+        used.ringerModes.map { "${texts.get(it.label)}: ${texts.get(config.vibration(it).label)}" }).joinToString(" · ")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun VibrationSheet(gesture: Gesture, onDismiss: () -> Unit) {
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
-    val action = config.action(gesture)
+    val used = UsedVibrations(config.actionsOf(gesture))
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -58,21 +69,25 @@ internal fun VibrationSheet(gesture: Gesture, onDismiss: () -> Unit) {
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 8.dp, end = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (action is SnapAction.Ringer) {
+            if (used.gestureOwn) {
                 Column(Modifier.padding(horizontal = 16.dp)) {
-                    SheetTitle("Vibration", "Plays when the ringer switches to each mode. All ringer mode actions share these.")
-                }
-                action.modes.forEach { mode ->
-                    VibrationChoiceChoices(title = stringResource(mode.label), default = mode.defaultVibrationChoice, current = config.vibration(mode)) { vibration ->
-                        SnapEngine.store.update { it.copy(ringerVibrations = it.ringerVibrations + (mode to vibration)) }
-                    }
-                }
-            } else {
-                Column(Modifier.padding(horizontal = 16.dp)) {
-                    SheetTitle("Vibration", "Plays just before the action runs.")
+                    SheetTitle(stringResource(R.string.vibration), stringResource(R.string.vibration_gesture_help))
                 }
                 VibrationChoiceChoices(title = null, default = DEFAULT_GESTURE_VIBRATION, current = config.vibration(gesture)) { vibration ->
                     SnapEngine.store.update { it.copy(gestureVibrations = it.gestureVibrations + (gesture to vibration)) }
+                }
+            }
+            if (used.ringerModes.isNotEmpty()) {
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    SheetTitle(
+                        stringResource(if (used.gestureOwn) R.string.vibration_ringer else R.string.vibration),
+                        stringResource(R.string.vibration_ringer_help),
+                    )
+                }
+                used.ringerModes.forEach { mode ->
+                    VibrationChoiceChoices(title = stringResource(mode.label), default = mode.defaultVibrationChoice, current = config.vibration(mode)) { vibration ->
+                        SnapEngine.store.update { it.copy(ringerVibrations = it.ringerVibrations + (mode to vibration)) }
+                    }
                 }
             }
         }

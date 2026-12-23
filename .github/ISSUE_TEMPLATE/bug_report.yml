@@ -46,4 +46,4 @@ body:
     id: actions
     attributes:
       label: Assigned actions and the "Last:" text
-      description: Your Press, Double press, and Press & hold actions, and the text under Last after you press the key.
+      description: What each gesture does, also on the lock screen if that differs, and the text under Last after you press the key.

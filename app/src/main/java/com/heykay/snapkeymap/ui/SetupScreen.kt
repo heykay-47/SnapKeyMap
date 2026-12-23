@@ -67,7 +67,7 @@ import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.SetupPage
 import com.heykay.snapkeymap.SnapAccessibilityService
 import com.heykay.snapkeymap.SnapEngine
-import com.heykay.snapkeymap.withUnlockedOnly
+import com.heykay.snapkeymap.differentLockScreenAction
 
 private data class SetupChecks(
     val logGrant: LogGrant,
@@ -87,7 +87,6 @@ fun SetupScreen(
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
     val serviceOn by SnapAccessibilityService.running.collectAsStateWithLifecycle()
     val animate = ValueAnimator.areAnimatorsEnabled()
-    var showUnlockHint by rememberSaveable { mutableStateOf(false) }
     val granting = remember { mutableStateOf(false) }
     val checks by rememberAccessChecks(
         pageName, config.grantMethod,
@@ -306,11 +305,7 @@ fun SetupScreen(
                                     gesture = gesture,
                                     action = config.action(gesture),
                                     available = config.canDetect(gesture),
-                                    unlockedOnly = gesture in config.unlockedOnly,
-                                    onUnlockedOnlyChange = { on ->
-                                        SnapEngine.store.update { it.withUnlockedOnly(gesture, on) }
-                                        if (on && !config.unlockHintShown) showUnlockHint = true
-                                    },
+                                    lockScreenAction = config.differentLockScreenAction(gesture),
                                     onClick = { onPick(gesture) },
                                 )
                             }
@@ -325,10 +320,6 @@ fun SetupScreen(
             }
         }
     }
-    if (showUnlockHint) UnlockHintDialog(onDismiss = {
-        SnapEngine.store.update { it.copy(unlockHintShown = true) }
-        showUnlockHint = false
-    })
 }
 
 @Composable

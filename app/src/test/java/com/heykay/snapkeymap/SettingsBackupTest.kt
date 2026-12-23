@@ -13,7 +13,7 @@ class SettingsBackupTest {
     private val source = Config(
         enabled = false,
         showConfirmations = false,
-        unlockHintShown = true,
+        lockNoteDue = true,
         profiles = listOf(
             Profile("default", "Default", mapOf(
                 Gesture.SINGLE to SnapAction.OpenApp("com.example.app", "Example app"),
@@ -71,7 +71,7 @@ class SettingsBackupTest {
             introSeen = true,
             grantMethod = GrantMethod.ADB,
             setupSkipped = setOf(SetupPage.NOTIFICATIONS),
-            unlockHintShown = true,
+            lockNoteDue = true,
             dontAskAccess = setOf(AccessNeed.SERVICE),
             playFeeAskSeen = false,
             whatsNewSeenVersionCode = 10200,
@@ -96,7 +96,7 @@ class SettingsBackupTest {
                     introSeen = destination.introSeen,
                     grantMethod = destination.grantMethod,
                     setupSkipped = destination.setupSkipped,
-                    unlockHintShown = destination.unlockHintShown,
+                    lockNoteDue = destination.lockNoteDue,
                     dontAskAccess = destination.dontAskAccess,
                     playFeeAskSeen = destination.playFeeAskSeen,
                     oppoActionMarkedDone = destination.oppoActionMarkedDone,
@@ -115,7 +115,7 @@ class SettingsBackupTest {
             introSeen = defaults.introSeen,
             grantMethod = defaults.grantMethod,
             setupSkipped = defaults.setupSkipped,
-            unlockHintShown = defaults.unlockHintShown,
+            lockNoteDue = defaults.lockNoteDue,
             dontAskAccess = defaults.dontAskAccess,
             playFeeAskSeen = defaults.playFeeAskSeen,
             oppoActionMarkedDone = defaults.oppoActionMarkedDone,
@@ -268,7 +268,7 @@ class SettingsBackupTest {
         val json = json()
         assertTrue(json.activeActions().get("SINGLE") is JSONObject)
         assertTrue(json.get("ringerPresets") is JSONArray)
-        listOf("enabled", "setupComplete", "introSeen", "grantMethod", "setupSkipped", "unlockHintShown", "playFeeAskSeen", "oppoActionMarkedDone", "whatsNewSeenVersionCode", "dontAskAccess").forEach {
+        listOf("enabled", "setupComplete", "introSeen", "grantMethod", "setupSkipped", "lockNoteDue", "playFeeAskSeen", "oppoActionMarkedDone", "whatsNewSeenVersionCode", "dontAskAccess").forEach {
             assertFalse("Backup must not contain $it", json.has(it))
             assertFalse("Key must not contain $it", json.getJSONObject("key").has(it))
         }

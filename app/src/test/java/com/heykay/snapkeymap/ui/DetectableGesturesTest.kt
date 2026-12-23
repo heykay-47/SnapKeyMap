@@ -1,5 +1,6 @@
 package com.heykay.snapkeymap.ui
 
+import com.heykay.snapkeymap.ActionPlace
 import com.heykay.snapkeymap.Config
 import com.heykay.snapkeymap.DeviceAction
 import com.heykay.snapkeymap.Gesture
@@ -8,6 +9,7 @@ import com.heykay.snapkeymap.KeySignature
 import com.heykay.snapkeymap.LearnedKey
 import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.SnapAction
+import com.heykay.snapkeymap.withAction
 import com.heykay.snapkeymap.withActions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -38,6 +40,38 @@ class DetectableGesturesTest {
         assertFalse(Config().withActions(mapOf(Gesture.SINGLE to SnapAction.NoAction)).hasDetectableAction())
     }
 
+    @Test fun aGestureWithOnlyALockScreenActionFinishesSetup() {
+        val nothing = noHold.withActions(emptyMap())
+        fun locked(gesture: Gesture, action: SnapAction) =
+            nothing.withAction(gesture, action, ActionPlace.LockScreen).hasDetectableAction()
+
+        assertTrue(locked(Gesture.SINGLE, flashlight))
+        assertFalse(locked(Gesture.SINGLE, SnapAction.NoAction))
+        assertFalse("The phone can't report it", locked(Gesture.LONG, flashlight))
+    }
+
+    @Test fun theDelayHintSaysWhenALockScreenActionMakesAPressWaitOnlyThere() {
+        fun hints(normal: Set<Gesture>, locked: Map<Gesture, SnapAction>, config: Config = Config()) =
+            config.copy(lockScreenActions = locked)
+                .withActions((normal + Gesture.SINGLE).associateWith { flashlight }).delayHints()
+        val lockScreen = R.string.lock_screen_delay_hint
+
+        for (gesture in listOf(Gesture.DOUBLE, Gesture.TRIPLE, Gesture.TAP_HOLD)) {
+            assertEquals(listOf(lockScreen), hints(emptySet(), mapOf(gesture to flashlight)))
+            assertEquals(emptyList<Int>(), hints(emptySet(), mapOf(gesture to SnapAction.NoAction)))
+        }
+        assertEquals(emptyList<Int>(), hints(emptySet(), mapOf(Gesture.LONG to flashlight)))
+        assertEquals(
+            listOf(R.string.gesture_delay_hint, lockScreen), hints(setOf(Gesture.DOUBLE), mapOf(Gesture.TRIPLE to flashlight)),
+        )
+        // Double press has an action after all, so the hint can't say that it has none.
+        assertEquals(listOf(R.string.triple_delay_hint), hints(setOf(Gesture.TRIPLE), mapOf(Gesture.DOUBLE to flashlight)))
+        // The wait is already as long everywhere.
+        assertEquals(listOf(R.string.gesture_delay_hint), hints(setOf(Gesture.DOUBLE), mapOf(Gesture.TAP_HOLD to flashlight)))
+        assertEquals(listOf(R.string.gesture_delay_hint), hints(setOf(Gesture.DOUBLE), mapOf(Gesture.DOUBLE to SnapAction.NoAction)))
+        assertEquals(emptyList<Int>(), hints(emptySet(), mapOf(Gesture.TRIPLE to flashlight), noHold))
+    }
+
     @Test fun aTriplePressNeedsAKeyThatReportsItsRelease() {
         val triple = mapOf<Gesture, SnapAction>(Gesture.TRIPLE to flashlight)
         val oplus = KeySignature(
@@ -58,7 +92,7 @@ class DetectableGesturesTest {
 
     @Test fun theDelayHintNamesOnlyTheGesturesThatWait() {
         fun hint(vararg gestures: Gesture, config: Config = Config()) =
-            config.withActions((gestures.toList() + Gesture.SINGLE).associateWith { flashlight }).delayHint()
+            config.withActions((gestures.toList() + Gesture.SINGLE).associateWith { flashlight }).delayHints().also { assertTrue(it.size <= 1) }.firstOrNull()
 
         assertNull(hint())
         assertNull(hint(Gesture.LONG))

@@ -36,7 +36,7 @@ Paths below are relative to [`app/src/main/java/com/heykay/snapkeymap`](app/src/
 - `OpenOrLeave.kt` decides whether a press opens an app or leaves it, from the window events the SnapKey Map service receives.
 - `Texts.kt` looks up [`strings.xml`](app/src/main/res/values/strings.xml) outside Compose. Labels, messages and notification text go in that file. `englishName` is for bug reports and backup errors, which stay in English.
 - `AccessNeed.kt` decides whether a missing permission gets a toast or the `ui/AccessActivity.kt` dialog.
-- `ActionSettings.kt` defines Profiles, App rules and the other places an action can live. Use `mapActions` and `allActions` to reach all of them.
+- `ActionSettings.kt` defines Profiles, App rules and the other places an action can live. Use `mapActions` and `allActions` to reach all of them. `ActionPlace` names one place, and only `withAction` writes an action to it. `ui/ActionPickerScreen.kt` edits the place it is given, so a new place needs an `ActionPlace`, a route in `ui/AppPages.kt` and a row that opens it.
 - `PressResolution.kt` decides which action a press runs. [ADR 0001](docs/adr/0001-gesture-action-resolution-order.md) explains the order.
 - `ConfigStore.kt` saves all settings in SharedPreferences and reads the ones version 1.3 saved.
 - `SettingsBackup.kt` writes backup files and checks every field of a file before it is restored.

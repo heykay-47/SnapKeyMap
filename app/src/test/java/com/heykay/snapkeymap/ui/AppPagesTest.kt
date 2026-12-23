@@ -1,6 +1,9 @@
 package com.heykay.snapkeymap.ui
 
+import com.heykay.snapkeymap.GESTURE_PLACES
+import com.heykay.snapkeymap.Gesture
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class AppPagesTest {
@@ -30,6 +33,14 @@ class AppPagesTest {
         val pages = listOf("home", "settings", "themes").closed("themes")
         assertEquals(listOf("home", "settings"), pages)
         assertEquals(pages, pages.closed("themes"))
+    }
+
+    @Test fun eachGestureAndPlaceHasItsOwnPage() {
+        val picks = Gesture.entries.flatMap { gesture -> GESTURE_PLACES.map { gesture to it } }
+        val routes = picks.map { (gesture, place) -> pickRoute(gesture, place) }
+        assertEquals(picks, routes.map(::pickedIn))
+        assertEquals(picks.size, routes.toSet().size)
+        for (route in listOf("home", "settings", "log-access")) assertNull(pickedIn(route))
     }
 
     @Test fun homeNeverCloses() {

@@ -103,6 +103,14 @@
     <string name="action_internet_panel">Internet / mobile data panel</string>
 
     <!-- Action picker -->
+    <string name="on_lock_screen">On the lock screen</string>
+    <string name="same_action">Same action</string>
+    <!-- %1$s is a gesture, such as Double press. -->
+    <string name="lock_screen_intro">What %1$s does while the lock screen is showing. Actions that open an app, a link or a settings screen may need you to unlock the phone first. Some others may do nothing there.</string>
+    <string name="vibration">Vibration</string>
+    <string name="vibration_gesture_help">Plays just before this gesture\'s action runs, on the lock screen too.</string>
+    <string name="vibration_ringer">Ringer mode vibration</string>
+    <string name="vibration_ringer_help">Plays when the ringer switches to each mode. All ringer mode actions share these.</string>
     <string name="open_or_leave_title">Open or leave</string>
     <string name="open_or_leave_description">If the app you pick is already in front, go to the home screen instead.</string>
 
@@ -198,6 +206,7 @@
     <string name="gesture_delay_hint">With a double press or tap, then hold set, a single press waits a split second to see if a second press follows.</string>
     <string name="triple_delay_hint">With a triple press set, a single or double press waits a split second to see if another press follows.</string>
     <string name="triple_without_double_delay_hint">With a triple press set, a single press waits a split second to see if another press follows. Two quick presses count as a double press, which has no action.</string>
+    <string name="lock_screen_delay_hint">On the lock screen, a press can wait longer, because a gesture has an action only there.</string>
     <string name="use_app">Use SnapKey Map</string>
 
     <!-- Checklist in Home's status card -->
@@ -219,8 +228,8 @@
     <string name="hold_not_reported">Your phone doesn\'t report holding the key, so this can\'t be detected.</string>
     <string name="release_not_reported">Your phone doesn\'t report when you let go of the key, so this can\'t be detected.</string>
     <string name="try_gesture">Try %1$s</string>
-    <string name="only_when_unlocked">Only when unlocked</string>
-    <string name="only_when_unlocked_body">With the lock on, this action won\'t run while your phone is locked, so presses in a pocket or bag do nothing. Tap the lock again to turn it off.</string>
+    <!-- %1$s is an action, such as Do nothing. -->
+    <string name="lock_screen_line">Lock screen: %1$s</string>
 
     <!-- Status card -->
     <string name="status_ready">Ready</string>
@@ -274,6 +283,8 @@
 
     <!-- One-time dialogs on Home -->
     <string name="whats_new_title">What\'s new in %1$s</string>
+    <!-- For people who used the lock that version 1.3 had next to each gesture -->
+    <string name="lock_note">The lock next to each gesture is gone. You can now choose what a gesture does on the lock screen: the same action, nothing, or a different action. Gestures you had locked still do nothing there. To change one, tap the gesture, then On the lock screen.</string>
     <string name="play_fee_title">Help bring SnapKey Map to the Play Store</string>
     <string name="play_fee_body">Google charges a one-time $25 fee to publish an app on the Play Store. If SnapKey Map is useful to you, any amount helps cover it. The app stays free and open source either way.</string>
     <string name="not_now">Not now</string>
@@ -372,7 +383,7 @@
     <string name="run_setup">Run setup</string>
     <string name="help_setup_title">Setup steps</string>
     <string name="help_setup_summary">Grant access, teach the key and choose your actions.</string>
-    <string name="help_setup_body">The setup wizard saves your progress and resumes at the first unfinished step.\n\n1. Choose Shizuku or Computer (ADB).\n\n2. Grant log access. Shizuku must be running and allowed for prompt-free reading; otherwise allow device logs when Android asks.\n\n3. Enable accessibility to run actions and open apps from the background. It cannot read screen content.\n\n4. Optionally allow background operation to reduce ColorOS interruptions.\n\n5. Optionally allow notifications for detection paused alerts and a running stopwatch.\n\n6. Set Oppo\'s Snap Key action to None. Teach the key: press three times, hold once, then check a different key and save.\n\n7. Choose Press, Double press, Triple press, Press &amp; hold and Tap, then hold actions, then tap Finish. Test them and check Last:.\n\nTap the lock next to a gesture to run it only when your phone is unlocked.</string>
+    <string name="help_setup_body">The setup wizard saves your progress and resumes at the first unfinished step.\n\n1. Choose Shizuku or Computer (ADB).\n\n2. Grant log access. Shizuku must be running and allowed for prompt-free reading; otherwise allow device logs when Android asks.\n\n3. Enable accessibility to run actions and open apps from the background. It cannot read screen content.\n\n4. Optionally allow background operation to reduce ColorOS interruptions.\n\n5. Optionally allow notifications for detection paused alerts and a running stopwatch.\n\n6. Set Oppo\'s Snap Key action to None. Teach the key: press three times, hold once, then check a different key and save.\n\n7. Choose Press, Double press, Triple press, Press &amp; hold and Tap, then hold actions, then tap Finish. Test them and check Last:.\n\nTo make a gesture do something else, or nothing, on the lock screen, tap it and then On the lock screen.</string>
     <string name="help_troubleshooting">Troubleshooting</string>
     <string name="help_paused_title">Paused after a restart?</string>
     <string name="help_paused_body">Reopen the app, tap Connect if needed and allow device logs. The one-time grant does not need repeating. While Shizuku runs and SnapKey Map is allowed in it, no device-logs prompt is needed. Otherwise Android asks for one-time access after each app or phone restart and may ask again on reconnect.</string>

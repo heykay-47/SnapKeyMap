@@ -19,10 +19,19 @@ internal enum class HomeDialog { PLAY_FEE, WHATS_NEW }
 
 internal fun homeDialogs(config: Config, installedVersionCode: Int, hasNotes: Boolean): List<HomeDialog> = buildList {
     if (!config.playFeeAskSeen) add(HomeDialog.PLAY_FEE)
-    if (hasNotes && installedVersionCode > config.whatsNewSeenVersionCode) add(HomeDialog.WHATS_NEW)
+    if (config.lockNoteDue || hasNotes && hasNewNotes(config, installedVersionCode)) add(HomeDialog.WHATS_NEW)
 }
 
-/** The dialogs that open by themselves, each only once: the Play Store fee, then the release notes after an update. */
+private fun hasNewNotes(config: Config, installedVersionCode: Int) = installedVersionCode > config.whatsNewSeenVersionCode
+
+/** What the What's new dialog says. The lock note comes first, because it is about something the user misses on Home. */
+internal fun whatsNewText(config: Config, installedVersionCode: Int, notes: String?, lockNote: String): String =
+    listOfNotNull(
+        lockNote.takeIf { config.lockNoteDue },
+        notes?.takeIf { hasNewNotes(config, installedVersionCode) },
+    ).joinToString("\n\n")
+
+/** The dialogs that open by themselves, each only once: the Play Store fee, then what's new after an update. */
 @Composable
 internal fun OneTimeHomeDialogs(config: Config, onAbout: () -> Unit) {
     val context = LocalContext.current
@@ -34,6 +43,11 @@ internal fun OneTimeHomeDialogs(config: Config, onAbout: () -> Unit) {
     var dialogs by rememberSaveable {
         mutableStateOf(homeDialogs(config, installed.longVersionCode.toInt(), whatsNew != null))
     }
+    val lockNote = stringResource(R.string.lock_note)
+    // Saved, because opening the dialog marks both of its parts as seen.
+    val whatsNewBody = rememberSaveable {
+        whatsNewText(config, installed.longVersionCode.toInt(), whatsNew, lockNote)
+    }
     when (dialogs.firstOrNull()) {
         HomeDialog.PLAY_FEE -> {
             LaunchedEffect(Unit) { SnapEngine.store.update { it.copy(playFeeAskSeen = true) } }
@@ -41,11 +55,13 @@ internal fun OneTimeHomeDialogs(config: Config, onAbout: () -> Unit) {
         }
         HomeDialog.WHATS_NEW -> {
             LaunchedEffect(Unit) {
-                SnapEngine.store.update { it.copy(whatsNewSeenVersionCode = installed.longVersionCode.toInt()) }
+                SnapEngine.store.update {
+                    it.copy(whatsNewSeenVersionCode = installed.longVersionCode.toInt(), lockNoteDue = false)
+                }
             }
             WhatsNewDialog(
                 versionName = installed.versionName.orEmpty(),
-                notes = whatsNew.orEmpty(),
+                notes = whatsNewBody,
                 onDismiss = { dialogs = dialogs.drop(1) },
                 onGetUpdates = {
                     dialogs = dialogs.drop(1)
