@@ -94,7 +94,7 @@ fun buildReport(
     appendLine("Detection mode: ${info.detectionMode}")
     appendLine(learnedKeySummary(config))
     appendLine("Double-press window: ${config.doublePressWindowMs} ms")
-    appendLine("Hold threshold: ${config.holdMs} ms")
+    appendLine("Hold threshold: ${config.shownHoldMs} ms")
     appendLine()
     appendLine(actionsSummary(config))
     appendLine()

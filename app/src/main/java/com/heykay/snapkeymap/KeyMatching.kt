@@ -17,6 +17,8 @@ internal sealed interface KeySample {
     data class Input(val event: InputKeyEvent) : KeySample
     data class Log(
         val uid: String, val tag: String, val message: String, val threadKey: String?, val threadId: String = "",
+        /** Whether a known Oppo line is a press (true) or a release (false), or null if the log doesn't say. */
+        val down: Boolean? = null,
     ) : KeySample
 }
 
@@ -34,17 +36,30 @@ internal object KeyMatching {
     }
 }
 
+/**
+ * A known Oppo line names neither its key nor its direction. ColorOS writes a line with both on the same thread just
+ * before it. [SAME_EDGE_MS] keeps an older one from lending its direction when that line is missing.
+ */
 internal class LoggedKeyContext {
-    private val keys = mutableMapOf<String, String>()
+    private class LoggedKey(val code: String, val down: Boolean?, val timestamp: String?)
+
+    private val keys = mutableMapOf<String, LoggedKey>()
     private var boundary: Pair<Int, Long>? = null
 
-    fun sample(generation: Int, epoch: Long, uid: String, tid: String, tag: String, message: String): KeySample.Log {
+    /** Without a [timestamp], the sample has no direction. */
+    fun sample(
+        generation: Int, epoch: Long, uid: String, tid: String, tag: String, message: String, timestamp: String? = null,
+    ): KeySample.Log {
         val next = generation to epoch
         if (boundary != next) {
             keys.clear()
             boundary = next
         }
-        loggedKeyCode(uid, tag, message)?.let { keys[tid] = it }
-        return KeySample.Log(uid, tag, message, keys[tid], tid)
+        loggedKeyCode(uid, tag, message)?.let { keys[tid] = LoggedKey(it, loggedKeyDown(message), timestamp) }
+        val key = keys[tid]
+        val down = key?.down?.takeIf {
+            isKnownOplusKeyLine(uid, tag, message) && logTimesWithin(key.timestamp, timestamp, SAME_EDGE_MS)
+        }
+        return KeySample.Log(uid, tag, message, key?.code, tid, down)
     }
 }

@@ -28,6 +28,7 @@ Paths below are relative to [`app/src/main/java/com/heykay/snapkeymap`](app/src/
 - `InputReader.kt` reads shell input through Shizuku; `InputKey.kt` parses explicit `getevent -lt` edges.
 - `KeyLearning.kt` identifies the key during setup.
 - `OplusKeyEdges.kt` removes duplicate log events and separates presses from releases.
+- `HoldTiming.kt` keeps the hold time long enough for log lines that don't report the release.
 - `GestureDetector.kt` recognises single press, double press, and hold.
 - `SnapAction.kt` defines the actions. `ActionRunner.kt` executes them.
 - `AccessNeed.kt` decides whether a missing permission gets a toast or the `ui/AccessActivity.kt` dialog.
@@ -42,6 +43,7 @@ These facts were checked on a Find X9 with ColorOS 16 (`CPH2797_16.0.10.600`). T
 
 - The Snap Key writes `KEYLOG_OplusKeyEventUtil: should not notify undefined keys in restrict listen mode` on every press and every release. Each edge appears two or three times within the same millisecond or the next. Real edges are at least 60 ms apart.
 - The line comes from UID 1000 (system). Run `adb logcat -v threadtime,uid -s KEYLOG_OplusKeyEventUtil` to see it.
+- That line names neither the key nor the direction. At most 2 ms before it, the same thread writes `KEYLOG_PhoneWindowManagerExtImpl: overrideInterceptKeyBeforeQueueing:KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_ACTION_BUTTON_CLICK, ... }`, or `ACTION_UP` for a release. This held for all 58 Snap Key edges in the captures from October and November 2026. The app reads the direction from it and counts edges only when it is missing.
 - The shell can also read the Snap Key on `/dev/input/event0` as `BTN_TRIGGER_HAPPY32` with `adb shell getevent -lt`. Normal apps cannot read these devices. The app learns the input code alongside the log signature through Shizuku, without pinning the device path. Confirm this on other firmware before relying on it.
 - The home status says **Precise input via Shizuku** only after the input reader has received a valid key edge and a key was learned. **Logs via Shizuku** or **System logs** means log fallback is in use. Stopping Shizuku resets gestures and reconnects the local log reader; Android may require device-log consent again.
 - With **Permission monitoring** on, ColorOS blocks `pm grant` and `pm revoke` from the shell, for both ADB and Shizuku. Turning on **Disable permission monitoring** takes effect only after a restart.

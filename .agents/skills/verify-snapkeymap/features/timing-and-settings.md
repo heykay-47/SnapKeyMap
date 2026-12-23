@@ -36,7 +36,7 @@ Preconditions:
 
 - `Wallpaper` shows the system's Material You palette, not the wallpaper itself. ColorOS can keep an old palette after a new wallpaper, especially a live one, so the app stays blue. Before calling it an app bug, read `adb shell settings get secure theme_customization_overlay_packages` (the `system_palette` seed and `color_source`) and `adb shell cmd overlay lookup android android:color/system_accent1_500` (the colour every app gets). If those are blue, the app is right.
 - Slider positions come from the slider's bounds, which shift when the dialog scrolls. Read the bounds from a fresh `sk ui` before every swipe.
-- Values outside the range are clamped (200–600 and 300–1200), so a long swipe lands on the end of the range.
+- Values outside the range are clamped (200–600 and 300–1200), so a long swipe lands on the end of the range. A learned log line without explicit edges raises the hold minimum to the next 25 ms step above its release gap, up to 475. The Find X9's Oppo line keeps 300.
 - A swipe moves the thumb to its start point first, so start on the thumb: x = left + (value − min) / (max − min) × width. A swipe that starts elsewhere jumps the value before it drags.
 - `Reset to defaults` sets 350 / 650 at once. On 2026-12-09, leaving Home for About and coming back kept a changed value; that proves persistence.
 - `Show confirmations` changes only pop-ups for success. Errors still show, so an error toast doesn't prove the switch is broken.
