@@ -134,6 +134,12 @@ sealed interface SnapAction {
         }
     }
     data class Device(val action: DeviceAction) : SnapAction
+    /** The flashlight at a brightness the user chose. [DeviceAction.FLASHLIGHT] uses the phone's default instead. */
+    data class Flashlight(val percent: Int) : SnapAction {
+        init {
+            require(percent in BRIGHTNESS_PERCENT)
+        }
+    }
     data class Ringer(val modes: List<RingerMode>) : SnapAction {
         init {
             require(modes.size in 2..3 && modes.distinct().size == modes.size)
@@ -158,6 +164,7 @@ sealed interface SnapAction {
         is Timer -> texts.get(R.string.action_timer, durationText(texts, seconds))
         is TaskerTask -> texts.get(R.string.action_tasker, task)
         is Device -> texts.get(action.label)
+        is Flashlight -> texts.get(R.string.action_flashlight_at, percent)
         is Ringer -> modeSequence(texts, R.string.ringer_then)
     }
 
@@ -179,6 +186,7 @@ sealed interface SnapAction {
             is Timer -> json.put("type", "timer").put("seconds", seconds)
             is TaskerTask -> json.put("type", "tasker").put("task", task)
             is Device -> json.put("type", "device").put("action", action.name)
+            is Flashlight -> json.put("type", "flashlight").put("percent", percent)
             is Ringer -> json.put("type", "ringer").put("modes", JSONArray(modes.map { it.name }))
         }
         return json.toString()
@@ -207,6 +215,7 @@ sealed interface SnapAction {
                         "SPLIT_SCREEN" -> NoAction
                         else -> Device(DeviceAction.valueOf(name))
                     }
+                    "flashlight" -> Flashlight(json.get("percent") as Int)
                     "ringer" -> {
                         val modes = json.getJSONArray("modes")
                         Ringer(List(modes.length()) { RingerMode.valueOf(modes.getString(it)) })

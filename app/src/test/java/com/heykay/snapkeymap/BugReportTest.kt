@@ -61,6 +61,14 @@ class BugReportTest {
     }
 
     @Test
+    fun aFlashlightIsReportedWithoutItsBrightness() {
+        val config = Config().withActions(mapOf(Gesture.SINGLE to SnapAction.Flashlight(75)))
+        val report = buildReport(info, config, emptyList(), timeFormat)
+        assertTrue(report.contains("Press: Flashlight on / off, chosen brightness; vibration:"))
+        assertFalse(report.contains("75"))
+    }
+
+    @Test
     fun aTaskerTaskIsReportedWithoutItsName() {
         val config = Config().withActions(mapOf(Gesture.SINGLE to SnapAction.TaskerTask("Private task")))
         val report = buildReport(info, config, emptyList(), timeFormat)

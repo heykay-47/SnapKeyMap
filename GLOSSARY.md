@@ -34,6 +34,10 @@ _Avoid_: Test, preview
 The short message after an **Action** runs, such as "Vibrate". The user can hide confirmations. Errors and permission reminders still show.
 _Avoid_: Toast, pop-up
 
+**Flashlight brightness**:
+How bright a Flashlight **Action** turns the light on, as a percentage of the phone's brightest level, or the phone default. Each Flashlight **Action** has its own. Only phones that can change the brightness offer it.
+_Avoid_: Torch strength, light level, intensity
+
 **Stopwatch**:
 The **Action** that starts counting on one press and shows the time on the next. All **Gestures** share one stopwatch, which a restart of the phone clears.
 _Avoid_: Timer, chronometer

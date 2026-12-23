@@ -113,7 +113,7 @@ class ActionSettingsStorageTest {
                 schedule = ProfileSchedule("default", 22 * 60, 7 * 60, enabled = false),
                 lockScreenActions = mapOf(
                     Gesture.SINGLE to SnapAction.Device(DeviceAction.STOPWATCH), Gesture.DOUBLE to SnapAction.Timer(90),
-                    Gesture.TRIPLE to SnapAction.TaskerTask("Lights on"),
+                    Gesture.TRIPLE to SnapAction.TaskerTask("Lights on"), Gesture.LONG to SnapAction.Flashlight(25),
                 ),
                 screenOffActions = mapOf(Gesture.LONG to SnapAction.OpenApp("com.example.maps", "Maps", leaveWhenInFront = true)),
                 appRules = mapOf(
