@@ -6,6 +6,20 @@
     <string name="snap_tile_off">Off</string>
     <string name="snap_tile_setup">Set up in app</string>
     <string name="snap_tile_service_off">Service off</string>
+    <string name="snap_tile_on_service_off">On, service off</string>
+
+    <!-- SnapKey Map service: its tile and Home's warning -->
+    <string name="service_tile_label">SnapKey service</string>
+    <string name="service_tile_on">On</string>
+    <string name="service_tile_off">Off</string>
+    <string name="service_tile_turning_on">Turning on…</string>
+    <string name="service_tile_turning_off">Turning off…</string>
+    <string name="service_tile_failed">Couldn’t turn on</string>
+    <string name="service_tile_failed_message">Couldn’t turn on the SnapKey Map service. Turn it on in Accessibility settings.</string>
+    <string name="service_off_key_event">The SnapKey Map service is off. Turn it on so the app can detect the Snap Key.</string>
+    <string name="service_off_logs">The SnapKey Map service is off. Until you turn it on, some actions can’t run and the Snap Key may stop working.</string>
+
+    <!-- Shizuku in place of the log permission -->
     <string name="shizuku_waiting_title">Waiting for Shizuku</string>
     <string name="shizuku_waiting_body">Start Shizuku to use your gestures again. On most phones it stops when the phone restarts.</string>
     <string name="shizuku_open">Open Shizuku</string>
@@ -14,6 +28,7 @@
     <string name="log_only_shizuku">SnapKey Map can read the log through Shizuku. On most phones Shizuku stops when the phone restarts. Gestures then stop until you start it again.</string>
     <string name="log_grant_too">Grant the permission too, and the app can also read the log without Shizuku.</string>
     <string name="help_grant_refused">If the grant is still refused, use Shizuku instead. SnapKey Map can read the log through Shizuku without the permission. Gestures work only while Shizuku runs, so start it again after a phone restart.</string>
+
     <string name="about_title">About</string>
     <string name="open_source_licences">Open-source licences</string>
     <string name="back">Back</string>
@@ -157,7 +172,6 @@
     <string name="status_needs_attention">Needs attention</string>
     <string name="status_turned_off">Turned off</string>
     <string name="status_paused">Paused</string>
-    <string name="warning_service_off">Accessibility is off. Turn it on to run your actions.</string>
     <string name="warning_log_access">Log access is missing. Grant it again to detect the key.</string>
     <string name="warning_not_taught">Teach the Snap Key again so it can be detected.</string>
     <string name="status_off_body">The Snap Key does what Oppo set it to.</string>
@@ -316,7 +330,7 @@
     <string name="silent_dnd_explanation">Android lets ordinary apps reach Silent only by turning on Do Not Disturb. Shizuku lets SnapKey Map switch the ringer the way the system does, so Silent stays plain Silent and Do Not Disturb stays off. This needs Shizuku running and Android 15 or later. The one-time ADB grant only lets the app read logs, so it can\'t do this.</string>
     <string name="help_safe_title">Is it safe?</string>
     <string name="help_safe_summary">Logs stay on your phone; learn what each permission does.</string>
-    <string name="help_safe_body">The app has no INTERNET permission. It does not send your logs or settings off the phone. Apps and websites you open handle their own data.\n\nLog access can see the whole live system log. Lines are checked in memory, not saved as a log. While teaching, observations stay in memory with message digits replaced by #. One learned signature is saved: tag, shortened message and source UID, plus hold timing. Key lines must match that source UID, so other apps cannot fake presses by copying a line.\n\nAccessibility cannot read window content. Settings are private to the app; Android backup is off.\n\nIf you allow SnapKey Map in Shizuku, the app also uses Shizuku to run logcat as the shell user. Shizuku must be running for this. Lines are still checked in memory and discarded, not saved as a log, with the teaching exception above. Through Shizuku the app also reads key input events to detect the Snap Key precisely, and switches the ringer mode so Silent doesn\'t turn on Do Not Disturb. Circle to Search uses Shizuku when it\'s available. Other mapped actions don\'t use Shizuku.\n\nPermissions: read device logs; vibrate; show notifications; access Do Not Disturb controls; ask to ignore battery optimisation; ask Shizuku for the one-time log grant and shell log reading.\n\nThe code is open source. Provided as is, without warranty. READ_LOGS granted over adb is powerful. Give it only to apps you trust.</string>
+    <string name="help_safe_body">The app has no INTERNET permission. It does not send your logs or settings off the phone. Apps and websites you open handle their own data.\n\nLog access can see the whole live system log. Lines are checked in memory, not saved as a log. While teaching, observations stay in memory with message digits replaced by #. One learned signature is saved: tag, shortened message and source UID, plus hold timing. Key lines must match that source UID, so other apps cannot fake presses by copying a line.\n\nAccessibility cannot read window content. Settings are private to the app; Android backup is off.\n\nIf you allow SnapKey Map in Shizuku, the app also uses Shizuku to run logcat as the shell user. Shizuku must be running for this. Lines are still checked in memory and discarded, not saved as a log, with the teaching exception above. Through Shizuku the app also reads key input events to detect the Snap Key precisely, and switches the ringer mode so Silent doesn\'t turn on Do Not Disturb. Circle to Search uses Shizuku when it\'s available. Other mapped actions don\'t use Shizuku. The SnapKey service tile uses it to turn the accessibility service on, and leaves your other accessibility services as they are.\n\nPermissions: read device logs; vibrate; show notifications; access Do Not Disturb controls; ask to ignore battery optimisation; ask Shizuku for the one-time log grant and shell log reading.\n\nThe code is open source. Provided as is, without warranty. READ_LOGS granted over adb is powerful. Give it only to apps you trust.</string>
     <string name="help_website">Full help on the website</string>
     <string name="help_contact">Contact</string>
     <string name="telegram_body">Ask questions, share setups and hear about new releases. Bugs still go to GitHub so they can be tracked.</string>

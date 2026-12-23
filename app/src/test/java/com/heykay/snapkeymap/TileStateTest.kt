@@ -50,8 +50,10 @@ class TileStateTest {
     }
 
     @Test
-    fun taughtLogKeyDoesNotNeedTheService() {
-        assertEquals(TileState.ON, tileState(logKey.copy(enabled = true), LogAccessNeed.NONE, false))
+    fun taughtLogKeyStillTogglesWhileTheServiceIsOffAndSaysSo() {
+        assertEquals(TileState.ON_SERVICE_OFF, tileState(logKey.copy(enabled = true), LogAccessNeed.NONE, false))
+        assertEquals(Tile.STATE_ACTIVE, TileState.ON_SERVICE_OFF.state)
+        assertFalse(TileState.ON_SERVICE_OFF.opensApp)
         assertEquals(TileState.OFF, tileState(logKey.copy(enabled = false), LogAccessNeed.NONE, false))
     }
 

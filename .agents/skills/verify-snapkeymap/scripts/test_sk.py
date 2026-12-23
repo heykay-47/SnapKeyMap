@@ -215,7 +215,7 @@ class HelperTests(unittest.TestCase):
 
     def test_status_card_guard_and_scrolled_safe_tap(self):
         self.responses["settings get secure enabled_accessibility_services"] = sk.SERVICE
-        self.xml = hierarchy(node(sk.DUMP_ONLY_WARNING), node("Press", bounds="[0,200][500,300]"))
+        self.xml = hierarchy(node(sk.DUMP_ONLY_WARNING + " Turn it on so the app can detect the Snap Key."), node("Press", bounds="[0,200][500,300]"))
         _, err = self.run_cli("tap", "Press", rejected=True)
         self.assertIn("scroll down --px", err)
         self.assertEqual(self.inputs, [])
