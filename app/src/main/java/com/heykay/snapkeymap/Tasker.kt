@@ -66,7 +66,7 @@ internal class TaskerRequest(val packageName: String, task: String, id: Long = R
     val extras = mapOf("version_number" to "1.1", "task_name" to task)
 
     fun toIntent(): Intent = Intent(action, Uri.parse(data)).setPackage(packageName)
-        .apply { extras.forEach { (name, value) -> putExtra(name, value) } }
+        .also { intent -> extras.forEach { (name, value) -> intent.putExtra(name, value) } }
 }
 
 internal fun Context.taskerPackage(): String? = TASKER_PACKAGES.firstOrNull {
