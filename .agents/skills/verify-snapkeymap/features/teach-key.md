@@ -19,6 +19,7 @@ The teach wizard learns how the phone reports the Snap Key. That's either a norm
 - Home → `Settings` → `Teach the Snap Key again`.
 - Home status card → `Fix` when it reads `Teach the Snap Key again so it can be detected.`
 - Setup → the teach page.
+- Launcher → long-press the app's icon → `Teach the Snap Key again`. See [App icon shortcuts](./app-shortcuts.md).
 
 ## Driving it with sk
 
