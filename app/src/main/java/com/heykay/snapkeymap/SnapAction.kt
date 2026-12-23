@@ -97,6 +97,15 @@ internal fun durationText(texts: Texts, seconds: Int): String = listOf(
 /** Far longer than a real task name, and short enough to show. */
 private const val MAX_TASKER_NAME_LENGTH = 200
 
+/** The same limit for a broadcast's action and the name of its app. Real ones are far shorter. */
+private const val MAX_BROADCAST_TEXT_LENGTH = 200
+
+/** Control characters, line breaks and invisible ones, which could make the Restore dialog show something else. */
+private val HIDDEN_CHARACTERS = Regex("""[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]""")
+
+private fun isBroadcastText(text: String): Boolean =
+    text.length in 1..MAX_BROADCAST_TEXT_LENGTH && text == text.trim() && !HIDDEN_CHARACTERS.containsMatchIn(text)
+
 sealed interface SnapAction {
     data object NoAction : SnapAction
     /** With [leaveWhenInFront], it goes to the home screen instead when the app is already in front. */
@@ -133,6 +142,36 @@ sealed interface SnapAction {
             fun named(name: String?): TaskerTask? = name?.let { runCatching { TaskerTask(it) }.getOrNull() }
         }
     }
+    /**
+     * A broadcast without extras, for an app that listens for [intentAction]. Without [app], any app can receive it, but
+     * Android usually delivers it only to apps that are already running.
+     */
+    data class SendBroadcast(val intentAction: String, val app: App? = null) : SnapAction {
+        init {
+            require(isBroadcastText(intentAction))
+        }
+
+        /** Never SnapKey Map itself, because Android would let it reach even its own receivers that aren't exported. */
+        data class App(val packageName: String, val name: String) {
+            init {
+                require(isPackageName(packageName) && !isOwnPackage(packageName) && isBroadcastText(name))
+            }
+
+            companion object {
+                /** [label] is the app's own name, which can contain invisible characters. Null if it can't be chosen. */
+                fun of(packageName: String, label: String): App? {
+                    val name = label.replace(HIDDEN_CHARACTERS, "").trim().take(MAX_BROADCAST_TEXT_LENGTH)
+                        .dropLastWhile(Char::isHighSurrogate).trimEnd().ifEmpty { packageName }
+                    return runCatching { App(packageName, name) }.getOrNull()
+                }
+            }
+        }
+
+        companion object {
+            /** Null if [text] can't be a broadcast's action. */
+            fun typed(text: String, app: App?): SendBroadcast? = runCatching { SendBroadcast(text.trim(), app) }.getOrNull()
+        }
+    }
     data class Device(val action: DeviceAction) : SnapAction
     /** The flashlight at a brightness the user chose. [DeviceAction.FLASHLIGHT] uses the phone's default instead. */
     data class Flashlight(val percent: Int) : SnapAction {
@@ -163,6 +202,9 @@ sealed interface SnapAction {
         is CallContact -> texts.get(R.string.action_call, name)
         is Timer -> texts.get(R.string.action_timer, durationText(texts, seconds))
         is TaskerTask -> texts.get(R.string.action_tasker, task)
+        is SendBroadcast ->
+            if (app == null) texts.get(R.string.action_broadcast, intentAction)
+            else texts.get(R.string.action_broadcast_to, app.name, intentAction)
         is Device -> texts.get(action.label)
         is Flashlight -> texts.get(R.string.action_flashlight_at, percent)
         is Ringer -> modeSequence(texts, R.string.ringer_then)
@@ -185,6 +227,10 @@ sealed interface SnapAction {
             is CallContact -> json.put("type", "contact").put("number", number).put("name", name)
             is Timer -> json.put("type", "timer").put("seconds", seconds)
             is TaskerTask -> json.put("type", "tasker").put("task", task)
+            is SendBroadcast -> {
+                json.put("type", "broadcast").put("action", intentAction)
+                if (app != null) json.put("package", app.packageName).put("name", app.name)
+            }
             is Device -> json.put("type", "device").put("action", action.name)
             is Flashlight -> json.put("type", "flashlight").put("percent", percent)
             is Ringer -> json.put("type", "ringer").put("modes", JSONArray(modes.map { it.name }))
@@ -209,6 +255,11 @@ sealed interface SnapAction {
                     "contact" -> CallContact(json.getString("number"), json.getString("name"))
                     "timer" -> Timer(json.get("seconds") as Int)
                     "tasker" -> TaskerTask(json.get("task") as String)
+                    "broadcast" -> SendBroadcast(
+                        json.get("action") as String,
+                        if (json.has("package")) SendBroadcast.App(json.get("package") as String, json.get("name") as String)
+                        else null,
+                    )
                     "device" -> when (val name = json.getString("action")) {
                         "RINGER_CYCLE" -> Ringer(RingerMode.entries.toList())
                         // Android 13+ ignores the split screen global action, so the action was removed.

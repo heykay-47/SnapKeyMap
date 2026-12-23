@@ -50,6 +50,10 @@ _Avoid_: Alarm, stopwatch
 The **Action** that asks the Tasker app to run one of the user's tasks. SnapKey Map sends the request and doesn't know whether the task ran.
 _Avoid_: Tasker action, Tasker shortcut, macro
 
+**Broadcast**:
+The **Action** that sends a message other apps can wait for, such as an automation app. Its action string must match the one the other app waits for. It goes to one chosen app or to any app. SnapKey Map doesn't know whether an app received it.
+_Avoid_: Intent, event, signal
+
 **Phone switch**:
 An **Action** that turns Wi-Fi, Bluetooth, mobile data, auto-rotate, location or airplane mode on or off. It needs Shizuku. Without it, the Action opens the matching settings instead.
 _Avoid_: Direct toggle, quick toggle, panel

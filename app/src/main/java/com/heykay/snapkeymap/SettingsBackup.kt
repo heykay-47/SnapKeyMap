@@ -201,6 +201,7 @@ private fun SnapAction.withTarget(texts: Texts): String = when (this) {
     is SnapAction.OpenApp -> "${label(texts)} ($packageName)"
     is SnapAction.OpenShortcut -> "$name (${shortcutTarget(intentUri) ?: intentUri})"
     is SnapAction.CallContact -> "${label(texts)} ($number)"
+    is SnapAction.SendBroadcast -> label(texts) + app?.let { " (${it.packageName})" }.orEmpty()
     else -> label(texts)
 }
 
@@ -293,6 +294,10 @@ private fun checkKeyText(text: String) =
     require(text.length <= MAX_KEY_TEXT_LENGTH) { "The learned key in the backup is too long." }
 
 private const val OWN_PACKAGE = "com.heykay.snapkeymap"
+
+/** SnapKey Map, or a build of it with another application ID. */
+internal fun isOwnPackage(packageName: String): Boolean =
+    packageName == OWN_PACKAGE || packageName.startsWith("$OWN_PACKAGE.")
 
 /** The `key=value` fields of an `intent:` URI's `#Intent;...;end` part, decoded. */
 private fun intentFields(intentUri: String): List<Pair<String, String>> =

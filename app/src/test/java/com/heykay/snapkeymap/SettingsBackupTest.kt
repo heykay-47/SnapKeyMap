@@ -491,6 +491,49 @@ class SettingsBackupTest {
     }
 
     @Test
+    fun aBroadcastIsRestoredAndListedWithItsPackageInEveryPlace() {
+        val actions = mapOf<Gesture, SnapAction>(
+            Gesture.SINGLE to SnapAction.SendBroadcast(
+                "com.example.LIGHTS_ON", SnapAction.SendBroadcast.App("com.arlosoft.macrodroid", "MacroDroid"),
+            ),
+            Gesture.DOUBLE to SnapAction.SendBroadcast("com.example.LIGHTS_OFF"),
+        )
+        val original = Config(
+            profiles = listOf(Profile("default", "Default", actions), Profile("night", "Night", actions)),
+            lockScreenActions = actions,
+            screenOffActions = actions,
+            appRules = mapOf("com.example.camera" to AppRule.Use(actions)),
+        )
+        val backup = parsed(backupToJson(original))
+        assertEquals(original, backup.applyTo(Config()))
+        assertEquals(
+            listOf("", " on the lock screen", " with the screen off", " in com.example.camera", " in the Night Profile").flatMap {
+                listOf(
+                    "Press$it" to "Broadcast to MacroDroid: com.example.LIGHTS_ON (com.arlosoft.macrodroid)",
+                    "Double press$it" to "Broadcast: com.example.LIGHTS_OFF",
+                )
+            },
+            backup.actionSummary(EnglishTexts).filter { it.second != "Do nothing" },
+        )
+    }
+
+    @Test
+    fun refusesABroadcastThatTheAppCouldNotHaveSaved() {
+        fun broadcast(action: Any) = JSONObject().put("type", "broadcast").put("action", action)
+        val app = broadcast("com.example.LIGHTS_ON").put("name", "Lights")
+        listOf(
+            broadcast(""), broadcast(" a"), broadcast("a\nPress: Do nothing"), broadcast("a\u202Eb"),
+            broadcast("a".repeat(201)), broadcast(5), broadcast(JSONObject.NULL),
+            JSONObject(app.toString()).put("package", "com.heykay.snapkeymap"),
+            JSONObject(app.toString()).put("package", "not a package"),
+            JSONObject(app.toString()).put("package", JSONObject.NULL),
+        ).forEach { action ->
+            assertRejected(json().apply { activeActions().put("SINGLE", action) }.toString())
+            assertRejected(json().apply { getJSONObject("lockScreenActions").put("SINGLE", action) }.toString())
+        }
+    }
+
+    @Test
     fun aFlashlightBrightnessIsRestoredAndListedInEveryPlace() {
         val actions = mapOf<Gesture, SnapAction>(
             Gesture.SINGLE to SnapAction.Flashlight(2),
