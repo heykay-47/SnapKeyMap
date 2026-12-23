@@ -25,6 +25,10 @@ If this doesn't work either, [report the problem](https://github.com/heykay-47/S
 
 With **Open or leave**, check that the SnapKey Map service is on. Then switch to another app and back. In split screen, leaving closes both apps. A few apps open a screen that belongs to another app, and the key can't leave those.
 
+## A press does nothing
+
+Open **⋮ › Help & feedback › Press history**. If the press is listed, the entry says what ran or why nothing ran. If it isn't listed, SnapKey Map didn't notice it. Check the status on the home screen, then teach the key again.
+
 ## The key stops working after a restart
 
 If the app shows **Waiting for Shizuku**, start Shizuku again. Your phone didn't grant the log permission, so the app reads the log through Shizuku.
