@@ -20,10 +20,11 @@ import java.util.Date
 
 internal fun Context.copyBugReport(config: Config, precise: Boolean) {
     val info = gatherReportInfo(this, config, precise)
-    val wallOffset = System.currentTimeMillis() - SnapEngine.now()
+    val clockNow = System.currentTimeMillis()
+    val sinceBootNow = SnapEngine.now()
     val secondsFormat = java.text.DateFormat.getTimeInstance(java.text.DateFormat.MEDIUM)
     val report = buildReport(info, config, SnapEngine.presses.value.detections()) {
-        secondsFormat.format(Date(wallOffset + it))
+        secondsFormat.format(Date(pressClockTime(it, clockNow, sinceBootNow)))
     }
     getSystemService(ClipboardManager::class.java)
         .setPrimaryClip(ClipData.newPlainText(getString(R.string.report_clip_label), report))
@@ -32,10 +33,11 @@ internal fun Context.copyBugReport(config: Config, precise: Boolean) {
 
 internal fun Context.openBugForm(config: Config, precise: Boolean) {
     val info = gatherReportInfo(this, config, precise)
-    val wallOffset = System.currentTimeMillis() - SnapEngine.now()
+    val clockNow = System.currentTimeMillis()
+    val sinceBootNow = SnapEngine.now()
     val timeFormat = DateFormat.getTimeFormat(this)
     val url = bugReportUrl(info, config, SnapEngine.presses.value.detections().lastOrNull()) {
-        timeFormat.format(Date(wallOffset + it))
+        timeFormat.format(Date(pressClockTime(it, clockNow, sinceBootNow)))
     }
     try {
         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))

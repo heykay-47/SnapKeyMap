@@ -106,7 +106,7 @@ fun PressHistoryScreen(onDone: () -> Unit) {
 private fun PressRow(press: Press) {
     val context = LocalContext.current
     val title = stringResource(press.gesture?.title ?: R.string.press_not_a_gesture)
-    val time = pressTime(context, System.currentTimeMillis() - SnapEngine.now() + press.atMs)
+    val time = pressTime(context, pressClockTime(press.atMs, System.currentTimeMillis(), SnapEngine.now()))
     val lines = remember(press.outcome, context) { press.outcome.lines(context.texts) { context.appLabel(it) } }
     val spokenLines = remember(press.outcome, context) {
         press.outcome.lines(context.texts, spoken = true) { context.appLabel(it) }
