@@ -157,19 +157,19 @@ fun parseBackup(text: String): BackupResult = try {
 
 /**
  * Every Action the backup assigns with what it opens, so the user can check a backup before restoring it. The active
- * Profile comes first, with the Gestures that do nothing. Elsewhere only Gestures that do something are listed. Paused
- * apps are named too, because no Gesture runs its Action there.
+ * Profile comes first, with the Gestures that do nothing. App rules also list Do nothing and the paused apps. Elsewhere
+ * only Gestures that do something are listed.
  */
 fun SettingsBackup.actionSummary(texts: Texts): List<Pair<String, String>> {
     val config = applyTo(Config())
-    fun rows(actions: Map<Gesture, SnapAction>, place: String) = Gesture.entries.mapNotNull { gesture ->
-        actions[gesture]?.takeIf { it != SnapAction.NoAction }?.let { "${texts.get(gesture.title)}$place" to it.withTarget(texts) }
+    fun rows(actions: Map<Gesture, SnapAction>, place: String, withNothing: Boolean = false) = Gesture.entries.mapNotNull { gesture ->
+        actions[gesture]?.takeIf { withNothing || it != SnapAction.NoAction }?.let { "${texts.get(gesture.title)}$place" to it.withTarget(texts) }
     }
     return Gesture.entries.map { texts.get(it.title) to config.action(it).withTarget(texts) } +
         rows(config.lockScreenActions, ON_LOCK_SCREEN) +
         rows(config.screenOffActions, WITH_SCREEN_OFF) +
         config.appRules.flatMap { (packageName, rule) ->
-            if (rule is AppRule.Use) rows(rule.actions, inApp(packageName)) else emptyList()
+            if (rule is AppRule.Use) rows(rule.actions, inApp(packageName), withNothing = true) else emptyList()
         } +
         listOf(texts.get(R.string.restore_paused_in) to config.pausedApps.sorted().joinToString("\n"))
             .filter { config.pausedApps.isNotEmpty() } +

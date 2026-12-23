@@ -393,6 +393,8 @@ class SettingsBackupTest {
             ),
             parsed(backupToJson(source)).actionSummary(EnglishTexts).drop(Gesture.entries.size),
         )
+        val nothing = source.withAction(Gesture.DOUBLE, SnapAction.NoAction, ActionPlace.App("com.example.camera"))
+        assertTrue(("Double press in com.example.camera" to "Do nothing") in parsed(backupToJson(nothing)).actionSummary(EnglishTexts))
         val triple = source.withAction(Gesture.TRIPLE, SnapAction.OpenLink("https://example.com/3"))
         assertTrue(("Triple press" to "Open https://example.com/3") in parsed(backupToJson(triple)).actionSummary(EnglishTexts))
     }
@@ -579,7 +581,8 @@ class SettingsBackupTest {
         assertEquals(500L, restored.doublePressWindowMs)
         assertEquals(LearnedKey(317, 759), restored.keyEvent)
         val summary = parsed(FORMAT_1).actionSummary(EnglishTexts)
-        assertEquals(Gesture.entries.map { it.englishName }, summary.map { it.first })
+        assertEquals(Gesture.entries.map { it.englishName } + "Paused in", summary.map { it.first })
+        assertEquals("com.example.paused", summary.last().second)
         assertTrue(("Triple press" to "Do nothing") in summary)
     }
 
