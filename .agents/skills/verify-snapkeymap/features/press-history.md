@@ -4,8 +4,8 @@ A page in Help & feedback that lists the last 50 presses, newest first. Each ent
 
 ## Sub-features
 
-- `history-ran`: the action's label as Home shows it, then its result. A Lock-screen action starts with `Lock screen: ` and an action from an App rule with `App rule for <app>: `. `Started. SnapKey Map can't tell if it worked.` is for actions whose result Android doesn't report. Flashlight, Ringer, Do Not Disturb and Stopwatch say what changed, such as `Flashlight on`.
-- `history-not-run`: the action's label, `Didn't run` and the message the app showed, such as `Turn on the SnapKey Map service first`. `<app> was still opening or closing` and `Android refused this action` appear only here.
+- `history-ran`: the action's label as Home shows it, then its result. A Lock-screen action starts with `Lock screen: ` and an action from an App rule with `App rule for <app>: `. `Started. SnapKey Map can't tell if it worked.` is for actions whose result Android doesn't report. Flashlight, Ringer, Do Not Disturb, Stopwatch and the phone switches say what changed, such as `Flashlight on`.
+- `history-not-run`: the action's label, `Didn't run` and the message the app showed, such as `Turn on the SnapKey Map service first`. `<app> was still opening or closing` and `Android refused this action` appear only here. A phone switch that opened settings instead says why, such as `Shizuku isn't running, so this opens settings instead.`
 - `history-nothing`: `Nothing ran` and the reason, such as `This gesture had no action`, `This gesture was set to do nothing while the phone is locked` or `SnapKey Map was paused in <app>`.
 - `history-unfinished`: `Snap Key press` in place of a gesture, when the press ended before it became one. The reason says that SnapKey Map was turned off, the release was never reported, or detection stopped or restarted.
 - `history-clear`: `Clear` empties the list. It also empties the detections in the bug report and the status card's `Last:`.

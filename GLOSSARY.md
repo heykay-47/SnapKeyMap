@@ -46,6 +46,10 @@ _Avoid_: Alarm, stopwatch
 The **Action** that asks the Tasker app to run one of the user's tasks. SnapKey Map sends the request and doesn't know whether the task ran.
 _Avoid_: Tasker action, Tasker shortcut, macro
 
+**Phone switch**:
+An **Action** that turns Wi-Fi, Bluetooth, mobile data, auto-rotate, location or airplane mode on or off. It needs Shizuku. Without it, the Action opens the matching settings instead.
+_Avoid_: Direct toggle, quick toggle, panel
+
 **Lock-screen action**:
 What a **Gesture** does while the phone is locked: the same **Action**, nothing, or a different **Action**.
 _Avoid_: Locked action, only when unlocked

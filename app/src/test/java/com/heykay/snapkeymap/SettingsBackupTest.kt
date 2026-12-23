@@ -441,6 +441,27 @@ class SettingsBackupTest {
     }
 
     @Test
+    fun phoneSwitchesAreRestoredAndListedInEveryPlace() {
+        val actions = mapOf(
+            Gesture.SINGLE to SnapAction.Device(DeviceAction.WIFI),
+            Gesture.DOUBLE to SnapAction.Device(DeviceAction.AIRPLANE_MODE),
+        )
+        val original = Config(
+            profiles = listOf(Profile("default", "Default", actions), Profile("night", "Night", actions)),
+            lockScreenActions = actions,
+            screenOffActions = actions,
+            appRules = mapOf("com.example.camera" to AppRule.Use(actions)),
+        )
+        val backup = parsed(backupToJson(original))
+        assertEquals(original, backup.applyTo(Config()))
+        assertEquals(
+            listOf("", " on the lock screen", " with the screen off", " in com.example.camera", " in the Night Profile")
+                .flatMap { listOf("Press$it" to "Wi-Fi on / off", "Double press$it" to "Airplane mode on / off") },
+            backup.actionSummary(EnglishTexts).filter { it.second != "Do nothing" },
+        )
+    }
+
+    @Test
     fun aTaskerTaskIsRestoredAndListedInEveryPlace() {
         val actions = mapOf<Gesture, SnapAction>(Gesture.SINGLE to SnapAction.TaskerTask("Lights on"))
         val original = Config(

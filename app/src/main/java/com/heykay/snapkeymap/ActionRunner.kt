@@ -42,6 +42,8 @@ object ActionRunner {
     private var pendingTorchToggle: TorchToggle? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val ringerMutex = Mutex()
+    /** Why a switch opened a settings page, as already told since a switch last worked. */
+    private val toldProblems = mutableSetOf<SwitchProblem>()
 
     fun init(context: Context) {
         runCatching { watchTorch(context.applicationContext) }
@@ -127,6 +129,12 @@ object ActionRunner {
             DeviceAction.FLASHLIGHT -> toggleTorch(context, alwaysConfirm, onResult)
             DeviceAction.DO_NOT_DISTURB -> toggleDoNotDisturb(context, alwaysConfirm)
             DeviceAction.STOPWATCH -> stopStopwatch(context) ?: startStopwatch(context, alwaysConfirm)
+            DeviceAction.WIFI -> toggleSwitch(context, PhoneSwitch.WIFI, alwaysConfirm, onResult)
+            DeviceAction.BLUETOOTH -> toggleSwitch(context, PhoneSwitch.BLUETOOTH, alwaysConfirm, onResult)
+            DeviceAction.MOBILE_DATA -> toggleSwitch(context, PhoneSwitch.MOBILE_DATA, alwaysConfirm, onResult)
+            DeviceAction.AUTO_ROTATE -> toggleSwitch(context, PhoneSwitch.AUTO_ROTATE, alwaysConfirm, onResult)
+            DeviceAction.LOCATION -> toggleSwitch(context, PhoneSwitch.LOCATION, alwaysConfirm, onResult)
+            DeviceAction.AIRPLANE_MODE -> toggleSwitch(context, PhoneSwitch.AIRPLANE_MODE, alwaysConfirm, onResult)
             DeviceAction.SCREENSHOT -> global(context, AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT)
             DeviceAction.CIRCLE_TO_SEARCH -> if (CircleToSearch.start()) ActionResult.Started() else {
                 notRun(context, R.string.circle_to_search_unavailable)
@@ -166,6 +174,52 @@ object ActionRunner {
             DeviceAction.NFC_PANEL -> start(context, Intent(Settings.Panel.ACTION_NFC))
             DeviceAction.INTERNET_PANEL -> start(context, Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY))
         }
+    }
+
+    /** Passes the real result to [onResult] once the switch was read again. */
+    private fun toggleSwitch(
+        context: Context, switch: PhoneSwitch, alwaysConfirm: Boolean, onResult: (ActionResult) -> Unit,
+    ): ActionResult {
+        scope.launch {
+            val result = try {
+                when (val outcome = toggle(switch, AndroidSwitchPhone(context.applicationContext))) {
+                    is SwitchResult.Changed -> {
+                        toldProblems.clear()
+                        confirm(context, if (outcome.on) switch.onText else switch.offText, alwaysConfirm)
+                    }
+                    SwitchResult.Unconfirmed -> ActionResult.Started()
+                    SwitchResult.InCall -> notRun(context, R.string.switch_in_call)
+                    is SwitchResult.NeedsUser -> openSwitchPage(context, switch, outcome.why, alwaysConfirm)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                notRun(context, R.string.switch_failed)
+            }
+            onResult(result)
+        }
+        return ActionResult.Started()
+    }
+
+    /** Says why only once, because the page already shows that something else happened. While locked it isn't visible yet. */
+    private fun openSwitchPage(
+        context: Context, switch: PhoneSwitch, why: SwitchProblem, alwaysConfirm: Boolean,
+    ): ActionResult {
+        // Not every phone has every page.
+        (switch.pages.toList() + Settings.ACTION_SETTINGS).first { page ->
+            try {
+                start(context, Intent(page))
+                true
+            } catch (_: ActivityNotFoundException) {
+                false
+            }
+        }
+        val texts = context.texts
+        val locked = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        val message = texts.get(why.message).let { if (locked) texts.get(R.string.switch_unlock, it) else it }
+        val firstTime = toldProblems.add(why)
+        if (firstTime || locked || alwaysConfirm) toast(context, message, long = true)
+        return ActionResult.NotRun(message)
     }
 
     private fun startTimer(context: Context, action: SnapAction.Timer, alwaysConfirm: Boolean): ActionResult {

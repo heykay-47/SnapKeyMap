@@ -175,6 +175,18 @@ class SnapActionTest {
     }
 
     @Test
+    fun panelsSavedByVersion13StillOpenPanels() {
+        mapOf(
+            "WIFI_PANEL" to "Wi-Fi panel",
+            "BLUETOOTH_SETTINGS" to "Bluetooth settings",
+            "NFC_PANEL" to "NFC panel",
+            "INTERNET_PANEL" to "Internet / mobile data panel",
+        ).forEach { (name, label) ->
+            assertEquals(label, SnapAction.fromJson("""{"type":"device","action":"$name"}""")!!.label(EnglishTexts))
+        }
+    }
+
+    @Test
     fun savedSplitScreenMappingLoadsAsDoNothing() {
         assertEquals(SnapAction.NoAction, SnapAction.fromJson("""{"type":"device","action":"SPLIT_SCREEN"}"""))
     }
