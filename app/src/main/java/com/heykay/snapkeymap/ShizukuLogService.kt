@@ -21,6 +21,7 @@ import kotlin.concurrent.thread
 import kotlin.system.exitProcess
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -165,6 +166,28 @@ internal suspend fun setSwitchWithShizuku(context: Context, switch: PhoneSwitch,
 internal suspend fun enableServiceWithShizuku(context: Context): ShizukuGrantResult =
     ShizukuCommands.run(context, ShizukuLogService.ENABLE_SERVICE_TRANSACTION, connectTimeoutMs = 5_000)
 
+/**
+ * Waits for [connected] and calls [bind] first if it has no answer yet. A timeout keeps the connection, so the next
+ * command can still use a slow start. That command binds again, because Shizuku doesn't tell the app when its server
+ * stops or gives up before the helper process connects. Shizuku ignores a second bind while the first is starting.
+ */
+internal suspend fun <T : Any> awaitOrBind(
+    connected: Deferred<T>,
+    timeoutMs: Long,
+    bind: () -> Unit,
+    disconnect: () -> Unit,
+): T {
+    if (!connected.isCompleted) {
+        try {
+            bind()
+        } catch (e: Exception) {
+            disconnect()
+            throw e
+        }
+    }
+    return withTimeoutOrNull(timeoutMs) { connected.await() } ?: throw IOException("Shizuku connection timed out")
+}
+
 private object ShizukuCommands {
     private val main = Handler(Looper.getMainLooper())
     private val mutex = Mutex()
@@ -218,18 +241,12 @@ private object ShizukuCommands {
 
     private suspend fun runCommand(context: Context, transaction: Int, args: IntArray, connectTimeoutMs: Long): ShizukuGrantResult {
         check(canUseShizuku()) { "Shizuku isn't running or SnapKey Map isn't allowed in it" }
-        val active = connection ?: Connection(context.applicationContext).also {
-            connection = it
-            try {
-                Shizuku.bindUserService(it.args, it)
-            } catch (e: Exception) {
-                disconnect(it)
-                throw e
-            }
-        }
-        // A slow start keeps binding, so the next command can still use it.
-        val service = withTimeoutOrNull(connectTimeoutMs) { active.connected.await() }
-            ?: throw IOException("Shizuku connection timed out")
+        val active = connection ?: Connection(context.applicationContext).also { connection = it }
+        val service = awaitOrBind(
+            active.connected, connectTimeoutMs,
+            bind = { Shizuku.bindUserService(active.args, active) },
+            disconnect = { disconnect(active) },
+        )
         return try {
             withContext(Dispatchers.IO) {
                 val data = Parcel.obtain()
