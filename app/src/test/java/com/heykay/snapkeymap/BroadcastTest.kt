@@ -138,7 +138,8 @@ class BroadcastTest {
 
     /**
      * A broadcast to any app can also reach SnapKey Map's own receivers, whether or not they are exported. So they may
-     * only listen for actions that Android refuses to send for an app.
+     * only listen for actions that Android refuses to send for an app. APPWIDGET_UPDATE is the exception: an app can send
+     * it to itself, which only draws the widget again.
      */
     @Test
     fun receiversInTheManifestListenOnlyForWhatAndroidSends() {
