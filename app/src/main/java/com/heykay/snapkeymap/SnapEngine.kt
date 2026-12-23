@@ -205,7 +205,7 @@ object SnapEngine {
     private fun gestureDetector(source: DetectionSource) = GestureDetector(
         schedule = { task, delay -> main.postDelayed(task, delay); Unit },
         cancel = { task -> main.removeCallbacks(task) },
-        holdMs = { store.config.value.holdMs },
+        holdMs = { store.config.value.let { if (source == DetectionSource.SYSTEM_LOG) it.logHoldMs else it.holdMs } },
         doublePressWindowMs = { store.config.value.doublePressWindowMs },
         onGesture = { onGesture(it, source) },
     )

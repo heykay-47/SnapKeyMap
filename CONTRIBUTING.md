@@ -28,6 +28,7 @@ Paths below are relative to [`app/src/main/java/com/heykay/snapkeymap`](app/src/
 - `InputReader.kt` reads shell input through Shizuku; `InputKey.kt` parses explicit `getevent -lt` edges.
 - `KeyLearning.kt` identifies the key during setup.
 - `OplusKeyEdges.kt` removes duplicate log events and separates presses from releases.
+- `HoldTiming.kt` keeps the hold time long enough for log lines that don't report the release.
 - `GestureDetector.kt` recognises single press, double press, and hold.
 - `SnapAction.kt` defines the actions. `ActionRunner.kt` executes them.
 - `AccessNeed.kt` decides whether a missing permission gets a toast or the `ui/AccessActivity.kt` dialog.

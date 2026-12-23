@@ -104,13 +104,17 @@ import com.heykay.snapkeymap.Config
 import com.heykay.snapkeymap.SettingsBackup
 import com.heykay.snapkeymap.LogAccess
 import com.heykay.snapkeymap.LogSource
+import com.heykay.snapkeymap.MAX_HOLD_MS
 import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.SnapAccessibilityService
 import com.heykay.snapkeymap.SnapAction
 import com.heykay.snapkeymap.SnapEngine
+import com.heykay.snapkeymap.TIMING_STEP_MS
 import com.heykay.snapkeymap.buildReport
 import com.heykay.snapkeymap.bugReportUrl
 import com.heykay.snapkeymap.gatherReportInfo
+import com.heykay.snapkeymap.minShownHoldMs
+import com.heykay.snapkeymap.shownHoldMs
 import com.heykay.snapkeymap.actionSummary
 import java.time.LocalDate
 import java.util.Date
@@ -341,7 +345,7 @@ fun HomeScreen(
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         headlineContent = { Text("Timing") },
                         leadingContent = { Icon(Icons.Rounded.AvTimer, contentDescription = null) },
-                        supportingContent = { Text("Double ${config.doublePressWindowMs} ms · Hold ${config.holdMs} ms", maxLines = 1) },
+                        supportingContent = { Text("Double ${config.doublePressWindowMs} ms · Hold ${config.shownHoldMs} ms", maxLines = 1) },
                         trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null) },
                     )
                     HorizontalDivider()
@@ -588,9 +592,9 @@ private fun TimingDialog(config: Config, onDismiss: () -> Unit) {
         TimingSlider(
             title = "Press and hold",
             description = "Hold time in milliseconds",
-            savedMs = config.holdMs,
-            valueRange = 300f..1200f,
-            steps = 35,
+            savedMs = config.shownHoldMs,
+            valueRange = config.minShownHoldMs.toFloat()..MAX_HOLD_MS.toFloat(),
+            steps = ((MAX_HOLD_MS - config.minShownHoldMs) / TIMING_STEP_MS - 1).toInt(),
             onSave = { ms -> SnapEngine.store.update { it.copy(holdMs = ms) } },
         )
         Text("How long to keep the key down for a hold.", style = MaterialTheme.typography.bodySmall)
