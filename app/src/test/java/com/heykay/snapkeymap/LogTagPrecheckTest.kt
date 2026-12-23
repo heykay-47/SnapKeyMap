@@ -63,10 +63,10 @@ class LogTagPrecheckTest {
         for (raw in lines) {
             if (precheck && !mayCarryKeyLog(binding.signature, raw)) continue
             val parsed = parseLogLine(raw) ?: continue
-            val sample = keys.sample(1, 0, parsed.uid, parsed.tid, parsed.tag, parsed.message)
+            val sample = keys.sample(1, 0, parsed.uid, parsed.tid, parsed.tag, parsed.message, parsed.timestamp)
             if (!KeyMatching.matches(binding, sample)) continue
             timestamp = parsed.timestamp
-            if (isKnownOplusKeyLine(parsed.uid, parsed.tag, parsed.message)) edges.accept(timestamp)
+            if (isKnownOplusKeyLine(parsed.uid, parsed.tag, parsed.message)) edges.accept(timestamp, sample.down)
             else received += "line $timestamp"
         }
         return received

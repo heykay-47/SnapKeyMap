@@ -36,8 +36,14 @@ internal object KeyMatching {
     }
 }
 
+/**
+ * A known Oppo line names neither its key nor its direction. ColorOS writes a line with both on the same thread just
+ * before it. [SAME_EDGE_MS] keeps an older one from lending its direction when that line is missing.
+ */
 internal class LoggedKeyContext {
-    private val keys = mutableMapOf<String, String>()
+    private class LoggedKey(val code: String, val down: Boolean?, val timestamp: String?)
+
+    private val keys = mutableMapOf<String, LoggedKey>()
     private var boundary: Pair<Int, Long>? = null
 
     /** Without a [timestamp], the sample has no direction. */
@@ -49,7 +55,11 @@ internal class LoggedKeyContext {
             keys.clear()
             boundary = next
         }
-        loggedKeyCode(uid, tag, message)?.let { keys[tid] = it }
-        return KeySample.Log(uid, tag, message, keys[tid], tid)
+        loggedKeyCode(uid, tag, message)?.let { keys[tid] = LoggedKey(it, loggedKeyDown(message), timestamp) }
+        val key = keys[tid]
+        val down = key?.down?.takeIf {
+            isKnownOplusKeyLine(uid, tag, message) && logTimesWithin(key.timestamp, timestamp, SAME_EDGE_MS)
+        }
+        return KeySample.Log(uid, tag, message, key?.code, tid, down)
     }
 }
