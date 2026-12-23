@@ -10,8 +10,8 @@ import com.heykay.snapkeymap.toggleMapping
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
- * Runs an [AppShortcut] and shows nothing itself. It isn't exported: Android starts shortcuts as this app, so the
- * launcher can still use them and other apps can't.
+ * Runs an [AppShortcut] or opens the widget's [PageRequest], and shows nothing itself. It isn't exported: Android
+ * starts shortcuts and widget taps as this app, so the launcher can still use them and other apps can't.
  */
 class ShortcutActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -26,7 +26,10 @@ class ShortcutActivity : Activity() {
                 teachRequested.value = true
                 openApp()
             }
-            null -> Unit
+            null -> PageRequest.entries.firstOrNull { it.id == intent.action }?.let {
+                pageRequested.value = it
+                openApp()
+            }
         }
         finish()
     }
@@ -39,5 +42,8 @@ class ShortcutActivity : Activity() {
          * activity, and because Android delivers an intent again after a rotation or from Recents.
          */
         internal val teachRequested = MutableStateFlow(false)
+
+        /** Asks [MainActivity] for the page of a widget tap, in the same way. */
+        internal val pageRequested = MutableStateFlow<PageRequest?>(null)
     }
 }

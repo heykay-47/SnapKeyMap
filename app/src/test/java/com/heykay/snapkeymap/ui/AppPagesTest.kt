@@ -79,6 +79,14 @@ class AppPagesTest {
         assertEquals(pages, pages.teaching())
     }
 
+    @Test fun theWidgetOpensHomeOrProfilesFromAnyPage() {
+        for (pages in listOf(listOf("home"), listOf("home", "settings", "profiles", "profile:night"), listOf("home", "learn"))) {
+            assertEquals(listOf("home"), pages.showing(PageRequest.HOME))
+            assertEquals(listOf("home", "settings", "profiles"), pages.showing(PageRequest.PROFILES))
+        }
+        for (request in PageRequest.entries) assertEquals(listOf("intro"), listOf("intro").showing(request))
+    }
+
     @Test fun homeNeverCloses() {
         assertEquals(listOf("home"), listOf("home").closed("home"))
     }

@@ -467,7 +467,7 @@
     <string name="profiles_summary">%1$s is active</string>
     <!-- %1$s is schedule_summary, such as Night, 22:00 to 07:00. -->
     <string name="profiles_summary_schedule">Schedule: %1$s</string>
-    <string name="profiles_about">A Profile is a set of actions, one for each gesture. With two or more, you can switch the active one on Home, or let one take over at set times. Lock-screen actions, App rules and vibrations are the same in every Profile.</string>
+    <string name="profiles_about">A Profile is a set of actions, one for each gesture. With two or more, you can switch the active one on Home or with SnapKey Map\'s widget on your home screen, or let one take over at set times. Lock-screen actions, App rules and vibrations are the same in every Profile.</string>
     <string name="profiles_manage">Manage Profiles</string>
     <!-- %1$d is a number of Profiles. -->
     <string name="profiles_limit">You have %1$d Profiles, the most SnapKey Map can keep. Delete one to add another.</string>
@@ -495,6 +495,26 @@
     <string name="profile_switch_label">switch the active Profile</string>
     <string name="profile_open_label">edit the Profile</string>
     <string name="profile_activate_label">Make %1$s the active Profile</string>
+
+    <!-- The home screen widget for Profiles. widget_label and widget_about show in the launcher's list of widgets. -->
+    <string name="widget_label">Profile</string>
+    <string name="widget_about">Shows the Profile in use. Tap it to switch to the next one.</string>
+    <!-- An example of a Profile's name. -->
+    <string name="widget_preview_name">Work</string>
+    <!-- These are small text below a Profile's name. %1$s is the time when another Profile takes over. -->
+    <string name="widget_until">Until %1$s</string>
+    <string name="widget_all_day">All day</string>
+    <!-- SnapKey Map is turned off with its main switch. The part that comes first stays readable in a narrow widget. -->
+    <string name="widget_off">Turned off</string>
+    <string name="widget_off_until">Turned off · until %1$s</string>
+    <!-- TalkBack reads this for the widget. %1$s is a Profile, %2$s is one of the small texts above or active_profile, and %3$s is one of the next three. -->
+    <string name="widget_description">SnapKey Map Profile: %1$s. %2$s. %3$s</string>
+    <!-- %1$s is the next Profile. -->
+    <string name="widget_tap_switch">Tap to switch to %1$s.</string>
+    <string name="widget_tap_home">Set by the schedule. Tap to open SnapKey Map.</string>
+    <string name="widget_tap_profiles">Tap to open Profiles, where you can add another.</string>
+    <string name="widget_add">Add widget</string>
+    <string name="widget_add_summary">Shows the Profile in use on your home screen. A tap switches to the next one.</string>
 
     <!-- Profile schedule. %1$s is the scheduled Profile, unless a comment says otherwise. -->
     <string name="profile_schedule">Schedule</string>
