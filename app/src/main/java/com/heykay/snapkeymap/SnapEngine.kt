@@ -114,7 +114,9 @@ object SnapEngine {
     private var inputPressed = false
     private var logResumeAfterMs = Long.MIN_VALUE
     private var mainUiVisible = false
+    /** For App rules. It keeps the last app seen, while [openOrLeave] needs to be sure. */
     private var foregroundApp: String? = null
+    private val openOrLeave = OpenOrLeave()
     private var consentVisible = false
     private val uiVisible get() = mainUiVisible || consentVisible
     private var consentAttempted = false
@@ -358,6 +360,7 @@ object SnapEngine {
     fun onServiceDisconnected() {
         refreshTeachingAccess()
         foregroundApp = null
+        openOrLeave.reset()
         keyGestures.reset()
         updateListeningSince()
     }
@@ -537,8 +540,15 @@ object SnapEngine {
         return !config.leavesKeyToApp(context)
     }
 
-    fun onForegroundApp(packageName: String) {
-        foregroundApp = packageName
+    internal fun onWindow(window: SeenWindow) {
+        if (window is SeenWindow.AppInFront) foregroundApp = window.packageName
+        openOrLeave.onWindow(window)
+    }
+
+    /** What a press should do for an app the user wants to open or leave. The caller has to do it. */
+    internal fun openOrLeave(packageName: String): AppStep {
+        val context = pressContext()
+        return openOrLeave.next(packageName, inUse = context.screenOn && !context.locked, now())
     }
 
     private fun onGesture(gesture: Gesture, source: DetectionSource) {

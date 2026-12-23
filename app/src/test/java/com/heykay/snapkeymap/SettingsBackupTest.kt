@@ -79,6 +79,7 @@ class SettingsBackupTest {
         val actionKinds = listOf(
             SnapAction.NoAction,
             SnapAction.OpenApp("com.example.missing", "Missing app"),
+            SnapAction.OpenApp("com.example.missing", "Missing app", leaveWhenInFront = true),
             SnapAction.OpenShortcut("intent:#Intent;action=example;end", "Example shortcut"),
             SnapAction.OpenLink("https://example.com"),
             SnapAction.CallContact("+987654321", "Another contact"),
@@ -203,6 +204,7 @@ class SettingsBackupTest {
         assertRejected(json().apply { getJSONObject("key").getJSONObject("keyEvent").put("keyCode", 2147483648L) }.toString())
         assertRejected(json().apply { getJSONObject("key").remove("inputKey") }.toString())
         assertRejected(json().apply { activeActions().getJSONObject("DOUBLE").put("number", 123) }.toString())
+        assertRejected(json().apply { activeActions().getJSONObject("SINGLE").put("leaveWhenInFront", "true") }.toString())
     }
 
     @Test
@@ -390,6 +392,26 @@ class SettingsBackupTest {
         )
         val triple = source.withAction(Gesture.TRIPLE, SnapAction.OpenLink("https://example.com/3"))
         assertTrue(("Triple press" to "Open https://example.com/3") in parsed(backupToJson(triple)).actionSummary(EnglishTexts))
+    }
+
+    @Test
+    fun anAppToOpenOrLeaveIsRestoredAndListedInEveryPlace() {
+        val actions = mapOf<Gesture, SnapAction>(
+            Gesture.SINGLE to SnapAction.OpenApp("com.example.maps", "Maps", leaveWhenInFront = true),
+        )
+        val original = Config(
+            profiles = listOf(Profile("default", "Default", actions), Profile("night", "Night", actions)),
+            lockScreenActions = actions,
+            screenOffActions = actions,
+            appRules = mapOf("com.example.camera" to AppRule.Use(actions)),
+        )
+        val backup = parsed(backupToJson(original))
+        assertEquals(original, backup.applyTo(Config()))
+        assertEquals(
+            listOf("", " on the lock screen", " with the screen off", " in com.example.camera", " in the Night Profile")
+                .map { "Press$it" to "Open or leave Maps (com.example.maps)" },
+            backup.actionSummary(EnglishTexts).filter { it.second != "Do nothing" },
+        )
     }
 
     @Test
