@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -42,6 +43,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.heykay.snapkeymap.R
 import kotlinx.coroutines.Dispatchers
@@ -92,7 +96,11 @@ fun AboutScreen(onDone: () -> Unit, onLicenses: () -> Unit) {
                         }
                     }
                     Text(stringResource(R.string.about_description), style = MaterialTheme.typography.bodyMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        maxItemsInEachRow = if (hasLargeText()) 1 else 2,
+                    ) {
                         LinkButton(stringResource(R.string.view_repository), Modifier.weight(1f)) {
                             context.openSafely(Intent(Intent.ACTION_VIEW, Uri.parse(repoUrl)))
                         }
@@ -110,7 +118,11 @@ fun AboutScreen(onDone: () -> Unit, onLicenses: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.SystemUpdate, contentDescription = null)
                         Spacer(Modifier.width(12.dp))
-                        Text(stringResource(R.string.updates_heading), style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            stringResource(R.string.updates_heading),
+                            style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.semantics { heading() },
+                        )
                     }
                     Text(stringResource(R.string.updates_description), style = MaterialTheme.typography.bodyMedium)
                     SupportButton(Icons.Rounded.SystemUpdate, stringResource(R.string.open_fdroid)) {
@@ -126,7 +138,11 @@ fun AboutScreen(onDone: () -> Unit, onLicenses: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Favorite, contentDescription = null)
                         Spacer(Modifier.width(12.dp))
-                        Text(stringResource(R.string.support_heading), style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            stringResource(R.string.support_heading),
+                            style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.semantics { heading() },
+                        )
                     }
                     Text(stringResource(R.string.support_description), style = MaterialTheme.typography.bodyMedium)
                     SupportButton(Icons.Rounded.EmojiFoodBeverage, stringResource(R.string.buy_me_a_tea)) {
@@ -146,8 +162,8 @@ fun AboutScreen(onDone: () -> Unit, onLicenses: () -> Unit) {
 
 @Composable
 private fun LinkButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, modifier = modifier, contentPadding = PaddingValues(horizontal = 12.dp)) {
-        Text(text, maxLines = 1)
+    OutlinedButton(onClick = onClick, modifier = modifier, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+        Text(text, Modifier.weight(1f, fill = false), textAlign = TextAlign.Center)
         Spacer(Modifier.width(6.dp))
         Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
     }

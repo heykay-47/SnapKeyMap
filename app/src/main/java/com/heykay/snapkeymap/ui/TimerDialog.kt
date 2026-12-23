@@ -1,6 +1,7 @@
 package com.heykay.snapkeymap.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -64,11 +65,13 @@ internal fun TimerDialog(initial: Int?, onDismiss: () -> Unit, onConfirm: (Int) 
                 )
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            NumberField(stringResource(R.string.timer_hours), hours, Modifier.weight(1f)) { hours = it }
-            NumberField(stringResource(R.string.timer_minutes), minutes, Modifier.weight(1f)) { minutes = it }
-            NumberField(stringResource(R.string.timer_seconds), seconds, Modifier.weight(1f)) { seconds = it }
+        val fields: @Composable (Modifier) -> Unit = { field ->
+            NumberField(stringResource(R.string.timer_hours), hours, field) { hours = it }
+            NumberField(stringResource(R.string.timer_minutes), minutes, field) { minutes = it }
+            NumberField(stringResource(R.string.timer_seconds), seconds, field) { seconds = it }
         }
+        if (hasLargeText()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { fields(Modifier.fillMaxWidth()) }
+        else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { fields(Modifier.weight(1f)) }
         Text(stringResource(R.string.timer_range), Modifier.padding(top = 8.dp))
     }
 }

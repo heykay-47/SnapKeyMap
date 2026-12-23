@@ -109,6 +109,8 @@ class OpenOrLeaveTest {
     fun onlyActivitiesDecideWhichAppIsInFront() {
         assertEquals(SeenWindow.AppInFront(maps), seenWindow("$maps.MainActivity", maps, packageVisible = true))
         assertEquals(SeenWindow.OverApp, seenWindow("androidx.compose.ui.window.DialogWrapper", null, packageVisible = true))
+        // What Compose reports when a page of SnapKey Map or any other app gets a pane title.
+        assertEquals(SeenWindow.OverApp, seenWindow("android.view.View", null, packageVisible = true))
         assertEquals(SeenWindow.OverApp, seenWindow("android.inputmethodservice.SoftInputWindow", null, packageVisible = false))
         assertEquals(SeenWindow.UnknownApp, seenWindow("com.hidden.PayActivity", null, packageVisible = false))
     }

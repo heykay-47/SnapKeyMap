@@ -43,6 +43,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -197,32 +199,36 @@ internal fun LogAccessInstructions(
                 else "Start Shizuku with Wireless debugging, then return here.",
             )
             TextButton(onClick = { context.openShizukuGuide() }) { Text("Shizuku setup guide") }
-            Button(
-                enabled = shizukuRunning && !busy,
-                modifier = Modifier.fillMaxWidth(),
-                onClick = {
-                    busy = true
-                    message = null
-                    try {
-                        if (Shizuku.isPreV11()) {
+            Column {
+                Button(
+                    enabled = shizukuRunning && !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        busy = true
+                        message = null
+                        try {
+                            if (Shizuku.isPreV11()) {
+                                busy = false
+                                message = "Update Shizuku to version 11 or newer, $COMPUTER_FALLBACK"
+                            } else if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
+                                grant.value()
+                            } else if (Shizuku.shouldShowRequestPermissionRationale()) {
+                                busy = false
+                                message = "Shizuku won't ask again. Open Shizuku and allow SnapKey Map in its authorized apps, $COMPUTER_FALLBACK"
+                            } else {
+                                Shizuku.requestPermission(SHIZUKU_REQUEST)
+                            }
+                        } catch (_: Exception) {
                             busy = false
-                            message = "Update Shizuku to version 11 or newer, $COMPUTER_FALLBACK"
-                        } else if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
-                            grant.value()
-                        } else if (Shizuku.shouldShowRequestPermissionRationale()) {
-                            busy = false
-                            message = "Shizuku won't ask again. Open Shizuku and allow SnapKey Map in its authorized apps, $COMPUTER_FALLBACK"
-                        } else {
-                            Shizuku.requestPermission(SHIZUKU_REQUEST)
+                            message = "Shizuku isn't available. Start Shizuku again and retry, $COMPUTER_FALLBACK"
                         }
-                    } catch (_: Exception) {
-                        busy = false
-                        message = "Shizuku isn't available. Start Shizuku again and retry, $COMPUTER_FALLBACK"
-                    }
-                },
-            ) { Text(if (busy) "Waiting for Shizuku…" else "Grant with Shizuku") }
+                    },
+                ) { Text(if (busy) "Waiting for Shizuku…" else "Grant with Shizuku") }
+                SpokenMessage(message, gap = 20.dp) {
+                    SelectionContainer { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                }
+            }
         }
-        message?.let { SelectionContainer { Text(it, style = MaterialTheme.typography.bodyMedium) } }
         if (access.onlyShizuku && !busy) {
             Text(stringResource(R.string.log_only_shizuku), style = MaterialTheme.typography.bodyMedium)
             if (message == null) {
@@ -246,7 +252,7 @@ private fun AdbLogAccessInstructions() {
     val context = LocalContext.current
     val command = "adb shell pm grant ${context.packageName} android.permission.READ_LOGS"
     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        Text("Using a computer", style = MaterialTheme.typography.titleMedium)
+        Text("Using a computer", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         GuideStep(
             1,
             "Turn on USB debugging",
@@ -306,7 +312,7 @@ private fun AdbLogAccessInstructions() {
 @Composable
 private fun GuideStep(number: Int, title: String, body: String, content: @Composable () -> Unit = {}) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("$number. $title", style = MaterialTheme.typography.titleMedium)
+        Text("$number. $title", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         Text(body, style = MaterialTheme.typography.bodyMedium)
         content()
     }
