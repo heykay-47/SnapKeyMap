@@ -74,6 +74,7 @@ import com.heykay.snapkeymap.SetupPage
 import com.heykay.snapkeymap.SnapAccessibilityService
 import com.heykay.snapkeymap.SnapEngine
 import com.heykay.snapkeymap.differentLockScreenAction
+import com.heykay.snapkeymap.differentScreenOffAction
 
 private data class SetupChecks(
     val logGrant: LogGrant,
@@ -317,6 +318,7 @@ fun SetupScreen(
                                     action = config.action(gesture),
                                     available = config.canDetect(gesture),
                                     lockScreenAction = config.differentLockScreenAction(gesture),
+                                    screenOffAction = config.differentScreenOffAction(gesture),
                                     onClick = { onPick(gesture) },
                                 )
                             }

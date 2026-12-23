@@ -131,13 +131,18 @@
     <string name="same_action">Same action</string>
     <!-- %1$s is a gesture, such as Double press. -->
     <string name="lock_screen_intro">What %1$s does while the phone is locked. Actions that open an app, a link or a settings screen may need you to unlock the phone first. Some others may do nothing there.</string>
+    <string name="with_screen_off">With the screen off</string>
+    <!-- The gesture has no action of its own for the screen being off. -->
+    <string name="same_as_screen_on">Same as with the screen on</string>
+    <!-- %1$s is a gesture, such as Double press. -->
+    <string name="screen_off_intro">What %1$s does while the screen is off, whether or not the phone is locked. Actions that show something, such as opening an app, usually don\'t turn the screen on. Not every phone reports the key while the screen is off.</string>
     <string name="in_this_app">In this app</string>
     <!-- %1$s is a gesture, such as Double press. %2$s is an app. -->
     <string name="in_this_app_intro">What %1$s does while %2$s is open.</string>
     <!-- %1$s is a gesture. %2$s is a Profile. -->
     <string name="in_profile_intro">What %1$s does in the %2$s Profile.</string>
     <string name="vibration">Vibration</string>
-    <string name="vibration_gesture_help">Plays just before this gesture\'s action runs, on the lock screen and in App rules too.</string>
+    <string name="vibration_gesture_help">Plays just before this gesture\'s action runs, on the lock screen, with the screen off and in App rules too.</string>
     <string name="vibration_ringer">Ringer mode vibration</string>
     <string name="vibration_ringer_help">Plays when the ringer switches to each mode. All ringer mode actions share these.</string>
     <string name="open_or_leave_title">Open or leave</string>
@@ -329,9 +334,7 @@
     <string name="gesture_delay_hint">With a double press or tap, then hold set, a single press waits a split second to see if a second press follows.</string>
     <string name="triple_delay_hint">With a triple press set, a single or double press waits a split second to see if another press follows.</string>
     <string name="triple_without_double_delay_hint">With a triple press set, a single press waits a split second to see if another press follows. Two quick presses count as a double press, which has no action.</string>
-    <string name="lock_screen_delay_hint">On the lock screen, a press can wait longer, because a gesture has an action only there.</string>
-    <string name="apps_delay_hint">In some apps, a press can wait longer, because a gesture has an action only there.</string>
-    <string name="lock_screen_and_apps_delay_hint">On the lock screen and in some apps, a press can wait longer, because a gesture has an action only there.</string>
+    <string name="elsewhere_delay_hint">If a gesture has an action only on the lock screen, with the screen off or in some apps, a press can wait longer there.</string>
     <plurals name="app_rules_hint">
         <item quantity="one">In %1$d app, the Snap Key does something else or nothing. See Settings › App rules.</item>
         <item quantity="other">In %1$d apps, the Snap Key does something else or nothing. See Settings › App rules.</item>
@@ -359,6 +362,7 @@
     <string name="try_gesture">Try %1$s</string>
     <!-- %1$s is an action, such as Do nothing. -->
     <string name="lock_screen_line">Lock screen: %1$s</string>
+    <string name="screen_off_line">Screen off: %1$s</string>
     <string name="same_action_line">Same action: %1$s</string>
 
     <!-- Status card -->
@@ -467,7 +471,7 @@
     <string name="profiles_summary">%1$s is active</string>
     <!-- %1$s is schedule_summary, such as Night, 22:00 to 07:00. -->
     <string name="profiles_summary_schedule">Schedule: %1$s</string>
-    <string name="profiles_about">A Profile is a set of actions, one for each gesture. With two or more, you can switch the active one on Home or with SnapKey Map\'s widget on your home screen, or let one take over at set times. Lock-screen actions, App rules and vibrations are the same in every Profile.</string>
+    <string name="profiles_about">A Profile is a set of actions, one for each gesture. With two or more, you can switch the active one on Home or with SnapKey Map\'s widget on your home screen, or let one take over at set times. Lock-screen actions, Screen-off actions, App rules and vibrations are the same in every Profile.</string>
     <string name="profiles_manage">Manage Profiles</string>
     <!-- %1$d is a number of Profiles. -->
     <string name="profiles_limit">You have %1$d Profiles, the most SnapKey Map can keep. Delete one to add another.</string>
@@ -504,9 +508,8 @@
     <!-- These are small text below a Profile's name. %1$s is the time when another Profile takes over. -->
     <string name="widget_until">Until %1$s</string>
     <string name="widget_all_day">All day</string>
-    <!-- SnapKey Map is turned off with its main switch. The part that comes first stays readable in a narrow widget. -->
+    <!-- SnapKey Map is turned off with its main switch. -->
     <string name="widget_off">Turned off</string>
-    <string name="widget_off_until">Turned off · until %1$s</string>
     <!-- TalkBack reads this for the widget. %1$s is a Profile, %2$s is one of the small texts above or active_profile, and %3$s is one of the next three. -->
     <string name="widget_description">SnapKey Map Profile: %1$s. %2$s. %3$s</string>
     <!-- %1$s is the next Profile. -->
@@ -549,7 +552,7 @@
     <string name="schedule_note_later">%1$s takes over at %2$s.</string>
 
     <!-- App rules -->
-    <string name="app_rules_about">Make the Snap Key do something else in one app, or nothing. On the lock screen, the rule of the app you used last still applies, unless you chose what the gesture does there.</string>
+    <string name="app_rules_about">Make the Snap Key do something else in one app, or nothing. On the lock screen and with the screen off, the rule of the app you used last still applies, unless you chose what the gesture does there.</string>
     <string name="app_rules_service_off">App rules aren\'t working</string>
     <string name="app_rules_service_off_body">Only the SnapKey Map service can tell which app is open, and it is off. Until you turn it on, the Snap Key does the same in every app.</string>
     <string name="app_rules_empty">No rules yet. The Snap Key does the same in every app.</string>
@@ -640,7 +643,7 @@
     <string name="run_setup">Run setup</string>
     <string name="help_setup_title">Setup steps</string>
     <string name="help_setup_summary">Grant access, teach the key and choose your actions.</string>
-    <string name="help_setup_body">The setup wizard saves your progress and resumes at the first unfinished step.\n\n1. Choose Shizuku or Computer (ADB).\n\n2. Grant log access. Shizuku must be running and allowed for prompt-free reading; otherwise allow device logs when Android asks.\n\n3. Enable accessibility to run actions and open apps from the background. It cannot read screen content.\n\n4. Optionally allow background operation to reduce ColorOS interruptions.\n\n5. Optionally allow notifications for detection paused alerts and a running stopwatch.\n\n6. Set Oppo\'s Snap Key action to None. Teach the key: press three times, hold once, then check a different key and save.\n\n7. Choose Press, Double press, Triple press, Press &amp; hold and Tap, then hold actions, then tap Finish. Test them and check Last:.\n\nTo make a gesture do something else, or nothing, on the lock screen, tap it and then On the lock screen. To change it in one app, open Settings › App rules. To keep several sets of actions and switch between them, open Settings › Profiles.</string>
+    <string name="help_setup_body">The setup wizard saves your progress and resumes at the first unfinished step.\n\n1. Choose Shizuku or Computer (ADB).\n\n2. Grant log access. Shizuku must be running and allowed for prompt-free reading; otherwise allow device logs when Android asks.\n\n3. Enable accessibility to run actions and open apps from the background. It cannot read screen content.\n\n4. Optionally allow background operation to reduce ColorOS interruptions.\n\n5. Optionally allow notifications for detection paused alerts and a running stopwatch.\n\n6. Set Oppo\'s Snap Key action to None. Teach the key: press three times, hold once, then check a different key and save.\n\n7. Choose Press, Double press, Triple press, Press &amp; hold and Tap, then hold actions, then tap Finish. Test them and check Last:.\n\nTo make a gesture do something else, or nothing, on the lock screen or with the screen off, tap it and then On the lock screen or With the screen off. To change it in one app, open Settings › App rules. To keep several sets of actions and switch between them, open Settings › Profiles.</string>
     <string name="help_troubleshooting">Troubleshooting</string>
     <string name="help_paused_title">Paused after a restart?</string>
     <string name="help_paused_body">Reopen the app, tap Connect if needed and allow device logs. The one-time grant does not need repeating. While Shizuku runs and SnapKey Map is allowed in it, no device-logs prompt is needed. Otherwise Android asks for one-time access after each app or phone restart and may ask again on reconnect.</string>

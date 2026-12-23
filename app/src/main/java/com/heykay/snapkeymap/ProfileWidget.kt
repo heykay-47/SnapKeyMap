@@ -54,7 +54,6 @@ internal fun Config.widgetContent(now: ZonedDateTime, texts: Texts, time: (Int) 
     val until = nextProfileChange(now)?.let { time(it.minuteOfDay) }
     // The end also shows before a schedule starts, so a late update leaves a time that has passed, not a wrong name.
     val note = when {
-        !enabled && until != null -> texts.get(R.string.widget_off_until, until)
         !enabled -> texts.get(R.string.widget_off)
         until != null -> texts.get(R.string.widget_until, until)
         inUse.id != activeProfileId -> texts.get(R.string.widget_all_day)

@@ -109,6 +109,8 @@ internal sealed interface ActionPlace {
 
     data object LockScreen : ActionPlace
 
+    data object ScreenOff : ActionPlace
+
     /** The App rule of one app. */
     data class App(val packageName: String) : ActionPlace
 }
@@ -123,6 +125,7 @@ private fun Config.appActions(packageName: String): Map<Gesture, SnapAction> =
 internal fun Config.actionAt(gesture: Gesture, place: ActionPlace): SnapAction? = when (place) {
     is ActionPlace.InProfile -> profileActions(place.id)[gesture] ?: SnapAction.NoAction
     ActionPlace.LockScreen -> lockScreenActions[gesture]
+    ActionPlace.ScreenOff -> screenOffActions[gesture]
     is ActionPlace.App -> appActions(place.packageName)[gesture]
 }
 
@@ -137,6 +140,7 @@ internal fun Config.withAction(
     return when (place) {
         is ActionPlace.InProfile -> withActions(profileActions(place.id).changed(), place.id)
         ActionPlace.LockScreen -> copy(lockScreenActions = lockScreenActions.changed())
+        ActionPlace.ScreenOff -> copy(screenOffActions = screenOffActions.changed())
         is ActionPlace.App -> {
             val changed = appActions(place.packageName).changed()
             when {
@@ -152,9 +156,17 @@ internal fun Config.withAction(
 internal fun Config.differentLockScreenAction(gesture: Gesture): SnapAction? =
     actionAt(gesture, ActionPlace.LockScreen)?.takeIf { it != action(gesture) }
 
+/**
+ * What [gesture] does with the screen off, or null if that is the same as its normal Action and its Lock-screen action,
+ * which it would otherwise run.
+ */
+internal fun Config.differentScreenOffAction(gesture: Gesture): SnapAction? = actionAt(gesture, ActionPlace.ScreenOff)
+    ?.takeIf { it != action(gesture) || differentLockScreenAction(gesture) != null }
+
 /** Every Action the user can set for [gesture], in any [ActionPlace], without repeats. Its Vibration applies to all of them. */
 internal fun Config.actionsOf(gesture: Gesture): List<SnapAction> =
-    (profiles.map { ActionPlace.InProfile(it.id) } + ActionPlace.LockScreen + appRules.keys.map(ActionPlace::App))
+    (profiles.map { ActionPlace.InProfile(it.id) } + ActionPlace.LockScreen + ActionPlace.ScreenOff +
+        appRules.keys.map(ActionPlace::App))
         .mapNotNull { actionAt(gesture, it) }.distinct() - SnapAction.NoAction
 
 /** Pausing replaces the app's own Actions, so ask before calling this for an app that has some. */

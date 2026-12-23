@@ -4,6 +4,7 @@ import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
 import com.heykay.snapkeymap.ui.AccessActivity
 
 /** Access an action needs and can't get by itself. */
@@ -19,12 +20,16 @@ enum class AccessNeed {
     }
 }
 
+internal val Context.isScreenOn: Boolean get() = getSystemService(PowerManager::class.java).isInteractive
+
+/** Nobody sees a dialog while the phone is locked or its screen is off. */
 internal fun asksForAccess(
     need: AccessNeed,
     locked: Boolean,
+    screenOn: Boolean,
     notNow: Set<AccessNeed>,
     dontAsk: Set<AccessNeed>,
-): Boolean = !locked && need !in notNow && need !in dontAsk
+): Boolean = !locked && screenOn && need !in notNow && need !in dontAsk
 
 /** Main thread only. */
 object AccessPrompts {
@@ -33,7 +38,7 @@ object AccessPrompts {
     /** Returns false when the caller should show its toast instead. */
     fun ask(context: Context, need: AccessNeed): Boolean {
         val locked = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
-        if (!asksForAccess(need, locked, notNow, SnapEngine.store.config.value.dontAskAccess)) return false
+        if (!asksForAccess(need, locked, context.isScreenOn, notNow, SnapEngine.store.config.value.dontAskAccess)) return false
         val launcher = SnapAccessibilityService.instance ?: context
         return try {
             launcher.startActivity(AccessActivity.intent(launcher, need))

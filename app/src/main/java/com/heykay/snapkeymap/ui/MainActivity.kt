@@ -169,7 +169,7 @@ private fun SnapKeyMapApp() {
             picked != null -> ActionPickerScreen(
                 gesture = picked.first,
                 place = picked.second,
-                onPickLockScreen = { open(pickRoute(picked.first, ActionPlace.LockScreen)) },
+                onPickIn = { open(pickRoute(picked.first, it)) },
                 onDone = close,
             )
             !config.setupComplete -> SetupScreen(

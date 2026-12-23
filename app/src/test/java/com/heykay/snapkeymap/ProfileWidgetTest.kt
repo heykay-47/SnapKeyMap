@@ -63,7 +63,7 @@ class ProfileWidgetTest {
     @Test
     fun turnedOffShowsAndATapStillSwitchesOnlyTheProfile() {
         check("Work", "Turned off", WidgetTap.SWITCH, unscheduled.copy(enabled = false), "12:00")
-        check("Night", "Turned off · until 07:00", WidgetTap.OPEN_HOME, config.copy(enabled = false), "23:00")
+        check("Night", "Turned off", WidgetTap.OPEN_HOME, config.copy(enabled = false), "23:00")
         assertEquals(
             unscheduled.copy(enabled = false, activeProfileId = "night"), unscheduled.copy(enabled = false).afterWidgetTap(0),
         )

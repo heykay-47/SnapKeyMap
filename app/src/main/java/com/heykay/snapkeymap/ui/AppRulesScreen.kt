@@ -310,6 +310,7 @@ internal fun AppRuleScreen(packageName: String, onPick: (Gesture) -> Unit, onDon
                             action = own ?: config.sameInEveryProfile(gesture),
                             available = config.canDetect(gesture),
                             lockScreenAction = null,
+                            screenOffAction = null,
                             onClick = { onPick(gesture) },
                             sameAsNormal = own == null,
                             clickLabel = stringResource(R.string.app_rule_change_label, app.shownName),

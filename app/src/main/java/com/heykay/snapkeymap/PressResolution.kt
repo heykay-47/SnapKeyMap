@@ -50,14 +50,24 @@ fun Config.leavesKeyToApp(context: PressContext): Boolean =
     context.foregroundApp in pausedApps && Gesture.entries.none { resolve(it, context).runsSomething }
 
 /**
- * Makes the detector wait only for what [context] needs. Without [canDetectHold] it never waits for a hold, and without
+ * [now], with the screen as it was when the key first went down. Lifting the phone can wake the screen before a Double
+ * press or a hold ends.
+ */
+internal fun GestureDetector.sinceStart(now: PressContext): PressContext = now.copy(screenOn = startedWithScreenOn)
+
+/**
+ * Makes the detector wait only for what the Gesture needs, and returns its context as [sinceStart] does. Call it before
+ * each key edge with the context [now]. Without [canDetectHold] it never waits for a hold, and without
  * [canDetectTriple] never for a third press.
  */
 internal fun GestureDetector.listenFor(
-    config: Config, context: PressContext, canDetectHold: Boolean = true, canDetectTriple: Boolean = true,
-) {
+    config: Config, now: PressContext, canDetectHold: Boolean = true, canDetectTriple: Boolean = true,
+): PressContext {
+    if (!isFollowingPress) startedWithScreenOn = now.screenOn
+    val context = sinceStart(now)
     wantsDouble = config.listensFor(Gesture.DOUBLE, context)
     wantsTriple = canDetectTriple && config.listensFor(Gesture.TRIPLE, context)
     wantsLong = canDetectHold && config.listensFor(Gesture.LONG, context)
     wantsTapHold = canDetectHold && config.listensFor(Gesture.TAP_HOLD, context)
+    return context
 }

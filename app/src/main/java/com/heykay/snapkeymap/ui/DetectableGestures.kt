@@ -27,27 +27,21 @@ private fun Config.waitsFor(gesture: Gesture, actions: Map<Gesture, SnapAction>)
 internal fun Config.hasDetectableAction(): Boolean =
     Gesture.entries.any { canDetect(it) && actionsOf(it).isNotEmpty() }
 
-/** Says which Gestures wait to see if another press follows, and where else more of them wait. */
+/** Says which Gestures wait to see if another press follows, and whether more of them wait elsewhere. */
 internal fun Config.delayHints(): List<Int> {
-    val appActions = appRules.values.filterIsInstance<AppRule.Use>().map { it.actions }
+    val elsewhere = appRules.values.filterIsInstance<AppRule.Use>().map { it.actions } +
+        listOf(lockScreenActions, screenOffActions)
     val normalWait = pressesWaitedFor { runsSomething(it) }
     fun waitsLonger(actions: Map<Gesture, SnapAction>) = pressesWaitedFor { waitsFor(it, actions) } > normalWait
-    val onLockScreen = waitsLonger(lockScreenActions)
-    val inApps = appActions.any(::waitsLonger)
     return listOfNotNull(
         when {
             runsSomething(Gesture.TRIPLE) ->
-                if ((appActions + lockScreenActions).any { waitsFor(Gesture.DOUBLE, it) }) R.string.triple_delay_hint
+                if (elsewhere.any { waitsFor(Gesture.DOUBLE, it) }) R.string.triple_delay_hint
                 else R.string.triple_without_double_delay_hint
             runsSomething(Gesture.DOUBLE) || runsSomething(Gesture.TAP_HOLD) -> R.string.gesture_delay_hint
             else -> null
         },
-        when {
-            onLockScreen && inApps -> R.string.lock_screen_and_apps_delay_hint
-            onLockScreen -> R.string.lock_screen_delay_hint
-            inApps -> R.string.apps_delay_hint
-            else -> null
-        },
+        R.string.elsewhere_delay_hint.takeIf { elsewhere.any(::waitsLonger) },
     )
 }
 

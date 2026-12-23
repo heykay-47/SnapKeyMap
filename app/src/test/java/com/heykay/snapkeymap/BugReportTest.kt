@@ -166,6 +166,17 @@ class BugReportTest {
     }
 
     @Test
+    fun theScreenOffActionIsReportedByKindAndOnlyWhenItDiffers() {
+        val config = Config(screenOffActions = mapOf(
+            Gesture.SINGLE to SnapAction.OpenLink("https://secret.example/x"),
+            Gesture.LONG to SnapAction.Device(DeviceAction.FLASHLIGHT),
+        )).withActions(mapOf(Gesture.LONG to SnapAction.Device(DeviceAction.FLASHLIGHT)))
+        val report = buildReport(info, config, emptyList(), timeFormat)
+        assertEquals(listOf("Open a link"), report.lines().filter { "screen off: " in it }.map { it.substringAfter("screen off: ") })
+        assertFalse("secret.example" in report)
+    }
+
+    @Test
     fun appRulesAreReportedByCountAndKindOnly() {
         val config = Config(appRules = mapOf(
             "com.secret.bank" to AppRule.Pause,
