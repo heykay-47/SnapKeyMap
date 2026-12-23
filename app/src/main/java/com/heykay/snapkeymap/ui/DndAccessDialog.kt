@@ -18,6 +18,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.heykay.snapkeymap.canUseShizuku
+import com.heykay.snapkeymap.ShizukuGrantResult
+import com.heykay.snapkeymap.dndGrantError
 import com.heykay.snapkeymap.grantDndAccessWithShizuku
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -70,12 +72,12 @@ internal fun DndAccessDialog(
                     if (notifications.isNotificationPolicyAccessGranted) {
                         null
                     } else {
-                        result.output.trim().ifEmpty { "Access wasn't granted (exit ${result.exitCode}). Try Open settings." }
+                        dndGrantError(result)
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    e.message ?: "Couldn't allow access. Try Open settings."
+                    dndGrantError(ShizukuGrantResult(-1, e.message.orEmpty()))
                 }
                 shizukuError = error
                 busy = false

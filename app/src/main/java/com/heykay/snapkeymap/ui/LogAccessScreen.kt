@@ -48,9 +48,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.heykay.snapkeymap.GrantMethod
 import com.heykay.snapkeymap.LogAccess
+import com.heykay.snapkeymap.ShizukuGrantResult
 import com.heykay.snapkeymap.SnapEngine
 import com.heykay.snapkeymap.canUseShizuku
 import com.heykay.snapkeymap.grantLogAccessWithShizuku
+import com.heykay.snapkeymap.logGrantMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -58,8 +60,7 @@ import rikka.shizuku.Shizuku
 
 private const val PLATFORM_TOOLS_URL = "https://developer.android.com/tools/releases/platform-tools"
 private const val SHIZUKU_REQUEST = 1
-private const val GRANT_HINT = "On ColorOS, turn on Disable permission monitoring in Developer options, " +
-    "read the warning, restart the phone, start Shizuku again and retry. Or choose the computer method."
+private const val COMPUTER_FALLBACK = "or choose the computer method."
 
 @Composable
 fun LogAccessScreen(onDone: () -> Unit) {
@@ -115,7 +116,7 @@ internal fun LogAccessInstructions(method: GrantMethod? = null) {
                 shizukuRunning = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
                 if (!shizukuRunning && busy) {
                     busy = false
-                    message = "Shizuku disconnected. $GRANT_HINT"
+                    message = "Shizuku disconnected. Start Shizuku again and retry, $COMPUTER_FALLBACK"
                 }
                 delay(1000)
             }
@@ -125,12 +126,14 @@ internal fun LogAccessInstructions(method: GrantMethod? = null) {
     val grant = rememberUpdatedState<() -> Unit> {
         scope.launch {
             try {
-                grantLogAccessWithShizuku(context)
-                message = "Log access granted. While Shizuku is running and SnapKey Map is allowed in it, no device-logs prompt is needed."
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                message = "Couldn't grant log access. $GRANT_HINT"
+                val result = try {
+                    grantLogAccessWithShizuku(context)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    ShizukuGrantResult(-1, e.message ?: "Shizuku isn't available.")
+                }
+                message = logGrantMessage(result, SnapEngine.hasLogPermission())
             } finally {
                 busy = false
             }
@@ -146,7 +149,7 @@ internal fun LogAccessInstructions(method: GrantMethod? = null) {
                     grant.value()
                 } else {
                     busy = false
-                    message = "Shizuku permission denied. $GRANT_HINT"
+                    message = "Shizuku permission denied. Allow SnapKey Map in Shizuku's authorized apps, $COMPUTER_FALLBACK"
                 }
             }
         }
@@ -191,18 +194,18 @@ internal fun LogAccessInstructions(method: GrantMethod? = null) {
                     try {
                         if (Shizuku.isPreV11()) {
                             busy = false
-                            message = "Update Shizuku to version 11 or newer. $GRANT_HINT"
+                            message = "Update Shizuku to version 11 or newer, $COMPUTER_FALLBACK"
                         } else if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
                             grant.value()
                         } else if (Shizuku.shouldShowRequestPermissionRationale()) {
                             busy = false
-                            message = "Allow SnapKey Map in Shizuku's authorized apps. $GRANT_HINT"
+                            message = "Shizuku won't ask again. Open Shizuku and allow SnapKey Map in its authorized apps, $COMPUTER_FALLBACK"
                         } else {
                             Shizuku.requestPermission(SHIZUKU_REQUEST)
                         }
                     } catch (_: Exception) {
                         busy = false
-                        message = "Shizuku isn't available. $GRANT_HINT"
+                        message = "Shizuku isn't available. Start Shizuku again and retry, $COMPUTER_FALLBACK"
                     }
                 },
             ) { Text(if (busy) "Waiting for Shizuku…" else "Grant with Shizuku") }
