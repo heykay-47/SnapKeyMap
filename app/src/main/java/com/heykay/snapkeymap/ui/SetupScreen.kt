@@ -46,12 +46,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -69,14 +65,9 @@ import com.heykay.snapkeymap.LogAccess
 import com.heykay.snapkeymap.SetupPage
 import com.heykay.snapkeymap.SnapAccessibilityService
 import com.heykay.snapkeymap.SnapEngine
-import com.heykay.snapkeymap.canUseShizuku
-import kotlinx.coroutines.delay
-import rikka.shizuku.Shizuku
 
 private data class SetupChecks(
-    val logs: Boolean,
-    val shizuku: Boolean,
-    val shizukuRunning: Boolean,
+    val logGrant: LogGrant,
     val battery: Boolean,
     val notifications: Boolean,
 )
@@ -93,32 +84,26 @@ fun SetupScreen(
     val activity = LocalActivity.current
     val config by SnapEngine.store.config.collectAsStateWithLifecycle()
     val serviceOn by SnapAccessibilityService.running.collectAsStateWithLifecycle()
-    val resumes by SnapEngine.uiResumes.collectAsStateWithLifecycle()
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val animate = ValueAnimator.areAnimatorsEnabled()
     var showUnlockHint by rememberSaveable { mutableStateOf(false) }
-    fun readChecks() = SetupChecks(
-        logs = SnapEngine.hasLogPermission(),
-        shizuku = canUseShizuku(),
-        shizukuRunning = runCatching { Shizuku.pingBinder() }.getOrDefault(false),
-        battery = context.getSystemService(PowerManager::class.java)
-            .isIgnoringBatteryOptimizations(context.packageName),
-        notifications = NotificationManagerCompat.from(context).areNotificationsEnabled(),
+    val checks by rememberAccessChecks(
+        pageName, config.grantMethod,
+        read = {
+            SetupChecks(
+                logGrant = readLogGrant(),
+                battery = context.getSystemService(PowerManager::class.java)
+                    .isIgnoringBatteryOptimizations(context.packageName),
+                notifications = NotificationManagerCompat.from(context).areNotificationsEnabled(),
+            )
+        },
+        needsPoll = { pageName == SetupPage.LOG_ACCESS.name && it.logGrant.needsPoll(config.grantMethod) },
     )
-    val checks by produceState(remember { readChecks() }, resumes, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                value = readChecks()
-                delay(1000)
-            }
-        }
-    }
     var selectedMethod by rememberSaveable(config.grantMethod) {
-        mutableStateOf(config.grantMethod ?: if (checks.shizukuRunning) GrantMethod.SHIZUKU else GrantMethod.ADB)
+        mutableStateOf(config.grantMethod ?: if (checks.logGrant.shizuku.running) GrantMethod.SHIZUKU else GrantMethod.ADB)
     }
     fun isDone(page: SetupPage): Boolean = when (page) {
         SetupPage.METHOD -> config.grantMethod != null
-        SetupPage.LOG_ACCESS -> checks.logs && (config.grantMethod != GrantMethod.SHIZUKU || checks.shizuku)
+        SetupPage.LOG_ACCESS -> checks.logGrant.isDone(config.grantMethod)
         SetupPage.ACCESSIBILITY -> serviceOn
         SetupPage.BATTERY -> checks.battery
         SetupPage.NOTIFICATIONS -> checks.notifications
@@ -133,9 +118,9 @@ fun SetupScreen(
     LaunchedEffect(Unit) {
         if (pageName == null) onPageChange(page.name)
     }
-    LaunchedEffect(checks.logs, checks.shizuku, config.grantMethod) {
-        if (checks.logs && SnapEngine.logAccess.value == LogAccess.OFF) {
-            SnapEngine.connect(preferShizuku = config.grantMethod == GrantMethod.SHIZUKU && checks.shizuku)
+    LaunchedEffect(checks.logGrant.logs, checks.logGrant.shizuku.allowed, config.grantMethod) {
+        if (checks.logGrant.logs && SnapEngine.logAccess.value == LogAccess.OFF) {
+            SnapEngine.connect(preferShizuku = config.grantMethod == GrantMethod.SHIZUKU && checks.logGrant.shizuku.allowed)
         }
     }
     val back = { onPageChange(SetupPage.entries[(page.ordinal - 1).coerceAtLeast(0)].name) }
@@ -169,7 +154,7 @@ fun SetupScreen(
                     if (page != SetupPage.METHOD && !isDone(page)) {
                         Text(
                             when (page) {
-                                SetupPage.LOG_ACCESS -> if (checks.logs && config.grantMethod == GrantMethod.SHIZUKU) {
+                                SetupPage.LOG_ACCESS -> if (checks.logGrant.logs && config.grantMethod == GrantMethod.SHIZUKU) {
                                     "Start Shizuku and allow SnapKey Map to continue."
                                 } else "Grant log access to continue."
                                 SetupPage.ACCESSIBILITY -> "Turn on accessibility to continue."
