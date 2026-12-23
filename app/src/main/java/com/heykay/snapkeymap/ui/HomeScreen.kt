@@ -64,6 +64,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -73,7 +74,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -100,7 +101,6 @@ import com.heykay.snapkeymap.AccessPrompts
 import com.heykay.snapkeymap.Gesture
 import com.heykay.snapkeymap.ActionRunner
 import com.heykay.snapkeymap.Config
-import com.heykay.snapkeymap.BackupResult
 import com.heykay.snapkeymap.SettingsBackup
 import com.heykay.snapkeymap.LogAccess
 import com.heykay.snapkeymap.LogSource
@@ -111,20 +111,16 @@ import com.heykay.snapkeymap.SnapEngine
 import com.heykay.snapkeymap.buildReport
 import com.heykay.snapkeymap.bugReportUrl
 import com.heykay.snapkeymap.gatherReportInfo
-import com.heykay.snapkeymap.backupToJson
-import com.heykay.snapkeymap.parseBackup
 import com.heykay.snapkeymap.actionSummary
 import java.time.LocalDate
 import java.util.Date
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
 
 private const val SHIZUKU_LOG_REQUEST = 2
-private const val MAX_BACKUP_BYTES = 1024 * 1024
 
 private data class HomeChecks(
     val hasLogPermission: Boolean,
@@ -180,62 +176,34 @@ fun HomeScreen(
     var dialogs by rememberSaveable {
         mutableStateOf(homeDialogs(config, installed.longVersionCode.toInt(), whatsNew != null))
     }
-    val scope = rememberCoroutineScope()
     val backupFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        val snapshot = SnapEngine.store.config.value
-        scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    val text = backupToJson(snapshot)
-                    val output = checkNotNull(context.contentResolver.openOutputStream(uri, "wt"))
-                    output.bufferedWriter(Charsets.UTF_8).use { it.write(text) }
-                }
-            }
-            Toast.makeText(context, if (result.isSuccess) "Settings backed up" else "Couldn't write the backup file", Toast.LENGTH_SHORT).show()
-        }
+        if (uri != null) writeBackup(context, uri, SnapEngine.store.config.value)
     }
     // The picked file survives rotation; the parsed backup is read from it again if the dialog was showing.
     var restoreUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     val restoreFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) restoreUri = uri
     }
+    var showChooseAgain by rememberSaveable { mutableStateOf(false) }
+    val chooseRestoreFile = {
+        try {
+            restoreFile.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, "No file picker available", Toast.LENGTH_SHORT).show()
+        }
+    }
     LaunchedEffect(restoreUri) {
         val uri = restoreUri ?: return@LaunchedEffect
-        val result = withContext(Dispatchers.IO) {
-            runCatching {
-                val input = checkNotNull(context.contentResolver.openInputStream(uri))
-                val text = input.use { stream ->
-                    val bytes = ByteArray(MAX_BACKUP_BYTES + 1)
-                    var size = 0
-                    while (size < bytes.size) {
-                        val count = stream.read(bytes, size, bytes.size - size)
-                        if (count < 0) break
-                        size += count
-                    }
-                    require(size <= MAX_BACKUP_BYTES) { "The backup file is too large. Choose a file smaller than 1 MB." }
-                    String(bytes, 0, size, Charsets.UTF_8)
-                }
-                parseBackup(text)
+        when (val file = withContext(Dispatchers.IO) { readBackup { context.contentResolver.openInputStream(uri) } }) {
+            is BackupFile.Ready -> pendingRestore = file.backup
+            is BackupFile.Invalid -> {
+                restoreUri = null
+                Toast.makeText(context, file.message, Toast.LENGTH_LONG).show()
             }
-        }
-        val error = result.fold(
-            onSuccess = { parsed ->
-                when (parsed) {
-                    is BackupResult.Ok -> {
-                        pendingRestore = parsed.backup
-                        null
-                    }
-                    is BackupResult.Error -> parsed.message
-                }
-            },
-            onFailure = { error ->
-                (error as? IllegalArgumentException)?.message ?: "Couldn't read the backup file"
-            },
-        )
-        if (error != null) {
-            restoreUri = null
-            Toast.makeText(context, error, Toast.LENGTH_LONG).show()
+            BackupFile.NoAccess -> {
+                restoreUri = null
+                showChooseAgain = true
+            }
         }
     }
     val pausedSummary by produceState("None", config.pausedApps, resumes, lifecycle) {
@@ -251,15 +219,14 @@ fun HomeScreen(
             }
         }
     }
-    // Seeded with a real read, so the first frame doesn't guess "Needs attention".
-    val checks by produceState(remember { readHomeChecks(context) }, lifecycle, resumes) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                value = readHomeChecks(context)
-                delay(1000)
-            }
-        }
-    }
+    val checks by rememberAccessChecks(
+        serviceOn, config.needsLogAccess, config.enabled,
+        read = { readHomeChecks(context) },
+        // Only while the status card asks for one of these grants. Without the service, it asks for that first.
+        needsPoll = {
+            serviceOn && ((config.needsLogAccess && !it.hasLogPermission) || (config.enabled && it.canAskShizuku))
+        },
+    )
     val warning = when {
         !serviceOn -> "Accessibility is off. Turn it on to run your actions."
         config.needsLogAccess && !checks.hasLogPermission -> "Log access is missing. Grant it again to detect the key."
@@ -424,13 +391,7 @@ fun HomeScreen(
                     )
                     HorizontalDivider()
                     ListItem(
-                        modifier = Modifier.clickable {
-                            try {
-                                restoreFile.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
-                            } catch (_: ActivityNotFoundException) {
-                                Toast.makeText(context, "No file picker available", Toast.LENGTH_SHORT).show()
-                            }
-                        },
+                        modifier = Modifier.clickable(onClick = chooseRestoreFile),
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         headlineContent = { Text("Restore settings") },
                         leadingContent = { Icon(Icons.Rounded.Restore, contentDescription = null) },
@@ -522,6 +483,16 @@ fun HomeScreen(
             dismiss = DialogAction("Cancel", close),
         )
     }
+    if (showChooseAgain) SnapDialog(
+        onDismissRequest = { showChooseAgain = false },
+        title = "Choose the backup file again",
+        body = "SnapKey Map can't open the file you chose. Android may have ended its access, or the file may have moved.",
+        confirm = DialogAction("Choose file") {
+            showChooseAgain = false
+            chooseRestoreFile()
+        },
+        dismiss = DialogAction("Cancel") { showChooseAgain = false },
+    )
     if (showUnlockHint) UnlockHintDialog(onDismiss = {
         SnapEngine.store.update { it.copy(unlockHintShown = true) }
         showUnlockHint = false
@@ -605,35 +576,54 @@ private fun TimingDialog(config: Config, onDismiss: () -> Unit) {
             SnapEngine.store.update { it.copy(doublePressWindowMs = 350L, holdMs = 650L) }
         },
     ) {
-        Text("Double-press window: ${config.doublePressWindowMs} ms")
-        Slider(
-            value = config.doublePressWindowMs.toFloat(),
-            onValueChange = { value ->
-                SnapEngine.store.update { it.copy(doublePressWindowMs = (value / 25).roundToInt() * 25L) }
-            },
+        TimingSlider(
+            title = "Double-press window",
+            description = "Double-press window in milliseconds",
+            savedMs = config.doublePressWindowMs,
             valueRange = 200f..600f,
             steps = 15,
-            modifier = Modifier.semantics {
-                contentDescription = "Double-press window in milliseconds"
-                stateDescription = "${config.doublePressWindowMs} milliseconds"
-            },
+            onSave = { ms -> SnapEngine.store.update { it.copy(doublePressWindowMs = ms) } },
         )
         Text("How long a single press waits after release for another press.", style = MaterialTheme.typography.bodySmall)
-        Text("Press and hold: ${config.holdMs} ms")
-        Slider(
-            value = config.holdMs.toFloat(),
-            onValueChange = { value ->
-                SnapEngine.store.update { it.copy(holdMs = (value / 25).roundToInt() * 25L) }
-            },
+        TimingSlider(
+            title = "Press and hold",
+            description = "Hold time in milliseconds",
+            savedMs = config.holdMs,
             valueRange = 300f..1200f,
             steps = 35,
-            modifier = Modifier.semantics {
-                contentDescription = "Hold time in milliseconds"
-                stateDescription = "${config.holdMs} milliseconds"
-            },
+            onSave = { ms -> SnapEngine.store.update { it.copy(holdMs = ms) } },
         )
         Text("How long to keep the key down for a hold.", style = MaterialTheme.typography.bodySmall)
     }
+}
+
+/** Saves when the change ends: the finger lifts, the arrow key is released, or TalkBack sets a value. */
+@Composable
+private fun TimingSlider(
+    title: String,
+    description: String,
+    savedMs: Long,
+    valueRange: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    onSave: (Long) -> Unit,
+) {
+    var shownMs by remember(savedMs) { mutableStateOf(savedMs) }
+    val save = { if (shownMs != savedMs) onSave(shownMs) }
+    // Closing the dialog or rotating the phone mid-change ends it without a release.
+    val currentSave by rememberUpdatedState(save)
+    DisposableEffect(Unit) { onDispose { currentSave() } }
+    Text("$title: $shownMs ms")
+    Slider(
+        value = shownMs.toFloat(),
+        onValueChange = { shownMs = (it / 25).roundToInt() * 25L },
+        onValueChangeFinished = save,
+        valueRange = valueRange,
+        steps = steps,
+        modifier = Modifier.semantics {
+            contentDescription = description
+            stateDescription = "$shownMs milliseconds"
+        },
+    )
 }
 
 @Composable
