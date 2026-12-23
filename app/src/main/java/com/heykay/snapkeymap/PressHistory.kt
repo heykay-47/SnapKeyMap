@@ -130,13 +130,14 @@ internal fun PressOutcome.lines(texts: Texts, spoken: Boolean = false, appName: 
         )
         is PressOutcome.Ran -> {
             val label = if (spoken) action.spokenLabel(texts) else action.label(texts)
-            // Says why something other than the normal Action ran. The lock screen has the same words as on Home.
+            // Says why something other than the normal Action ran. The first two have the same words as on Home.
             val ran = when (source) {
+                ActionSource.SCREEN_OFF -> texts.get(R.string.screen_off_line, label)
                 ActionSource.LOCK_SCREEN -> texts.get(R.string.lock_screen_line, label)
                 ActionSource.APP_RULE -> app?.let(appName)?.let { texts.get(R.string.press_app_rule_in, it, label) }
                     ?: texts.get(R.string.press_app_rule, label)
                 ActionSource.SCHEDULED_PROFILE -> texts.get(R.string.press_scheduled, profile.orEmpty(), label)
-                ActionSource.SCREEN_OFF, ActionSource.ACTIVE_PROFILE -> label
+                ActionSource.ACTIVE_PROFILE -> label
             }
             listOf(ran) + when (result) {
                 is ActionResult.Started -> listOfNotNull(texts.get(R.string.press_started), result.reminder)

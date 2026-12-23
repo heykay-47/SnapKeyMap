@@ -37,7 +37,7 @@ Each feature file starts with an H1 title and one paragraph describing what the 
 
 - [About and licences](./about-licences.md): version, links, and the offline licence texts. Read-only, so a safe first run. Proven end to end on 2026-10-28.
 - [Home status](./home-status.md): the main switch bar, the status card, its setup checklist, Details, Fix and Connect.
-- [Gesture actions](./gesture-actions.md): choose what each gesture does, also on the lock screen, and prove the action runs when the key is pressed.
+- [Gesture actions](./gesture-actions.md): choose what each gesture does, also on the lock screen and with the screen off, and prove the action runs when the key is pressed.
 - [Profiles](./profiles.md): several sets of actions, the active one, and the schedule.
 - [Profile widget](./profile-widget.md): the home screen widget that shows the Profile in use and switches it.
 - [Timing and settings](./timing-and-settings.md): the timing sliders, Show confirmations, App rules, the Access rows and the theme.

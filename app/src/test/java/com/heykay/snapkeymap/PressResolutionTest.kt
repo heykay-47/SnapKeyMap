@@ -86,6 +86,77 @@ class PressResolutionTest {
     }
 
     @Test
+    fun aScreenOffActionRunsLockedOrNotAndClearingItBringsTheOthersBack() {
+        val locked = inUse.copy(locked = true)
+        val config = Config().withActions(only(Gesture.SINGLE, "active"))
+            .withAction(Gesture.SINGLE, link("lock"), ActionPlace.LockScreen)
+            .withAction(Gesture.SINGLE, link("off"), ActionPlace.ScreenOff)
+        for (context in listOf(locked, inUse)) {
+            assertEquals(run("off", ActionSource.SCREEN_OFF), config.resolve(Gesture.SINGLE, context.copy(screenOn = false)))
+        }
+        assertEquals(run("lock", ActionSource.LOCK_SCREEN), config.resolve(Gesture.SINGLE, locked))
+        assertEquals(run("active", ActionSource.ACTIVE_PROFILE), config.resolve(Gesture.SINGLE, inUse))
+
+        val same = config.withAction(Gesture.SINGLE, null, ActionPlace.ScreenOff)
+        assertEquals(run("lock", ActionSource.LOCK_SCREEN), same.resolve(Gesture.SINGLE, locked.copy(screenOn = false)))
+        assertEquals(run("active", ActionSource.ACTIVE_PROFILE), same.resolve(Gesture.SINGLE, inUse.copy(screenOn = false)))
+    }
+
+    /**
+     * Plays key edges, as times with true for a press, while the screen changes to [endsOn] at [changesAt]. Returns what
+     * each reported Gesture runs, as SnapEngine works it out.
+     */
+    private fun played(
+        config: Config, endsOn: Boolean, changesAt: Long, vararg edges: Pair<Long, Boolean>,
+    ): List<Pair<Gesture, Resolution>> {
+        val clock = Clock()
+        val ran = mutableListOf<Pair<Gesture, Resolution>>()
+        fun now() = inUse.copy(screenOn = if (clock.now < changesAt) !endsOn else endsOn, locked = true)
+        lateinit var detector: GestureDetector
+        detector = GestureDetector(clock::schedule, clock::cancel, { 650L }, {
+            ran += it to config.resolve(it, detector.sinceStart(now()))
+        })
+        for ((time, down) in edges) {
+            clock.advanceTo(time)
+            detector.listenFor(config, now())
+            if (down) detector.down() else detector.up()
+        }
+        clock.advanceTo(edges.last().first + 5000)
+        return ran
+    }
+
+    @Test
+    fun theScreenCountsAsItWasAtTheFirstPress() {
+        val config = Config(
+            lockScreenActions = Gesture.entries.associateWith { link("lock") },
+            screenOffActions = Gesture.entries.associateWith { link("off") },
+        )
+        for ((wakes, expected) in listOf(
+            true to run("off", ActionSource.SCREEN_OFF), false to run("lock", ActionSource.LOCK_SCREEN),
+        )) {
+            val double = arrayOf(0L to true, 50L to false, 200L to true, 250L to false)
+            assertEquals(listOf(Gesture.DOUBLE to expected), played(config, wakes, 100, *double))
+            assertEquals(listOf(Gesture.LONG to expected), played(config, wakes, 100, 0L to true, 900L to false))
+            assertEquals(listOf(Gesture.SINGLE to expected), played(config, wakes, 100, 0L to true, 50L to false))
+        }
+    }
+
+    @Test
+    fun theWaitFollowsTheScreenAtTheFirstPressAndTheNextGestureLooksAgain() {
+        val config = Config(screenOffActions = only(Gesture.DOUBLE, "off double"))
+            .withActions(only(Gesture.SINGLE, "press"))
+        val press = run("press", ActionSource.ACTIVE_PROFILE)
+        val double = arrayOf(0L to true, 50L to false, 200L to true, 250L to false)
+        assertEquals(
+            listOf(Gesture.DOUBLE to run("off double", ActionSource.SCREEN_OFF)), played(config, true, 100, *double),
+        )
+        // The first press ran at once, so the second one starts a Gesture of its own with the screen off.
+        assertEquals(listOf(Gesture.SINGLE to press, Gesture.SINGLE to press), played(config, false, 100, *double))
+        val later = played(config, true, 100, *double, 3000L to true, 3050L to false)
+        assertEquals(Gesture.SINGLE to press, later.last())
+    }
+
+    @Test
     fun anAppRuleChangesOnlyItsGesturesInItsApp() {
         val normal = only(Gesture.SINGLE, "press") + only(Gesture.DOUBLE, "double")
         val config = Config().withActions(normal)
@@ -260,5 +331,12 @@ class PressResolutionTest {
         val lockScreen = config.copy(lockScreenActions = only(Gesture.SINGLE, "lock"))
         assertFalse(lockScreen.leavesKeyToApp(inUse.copy(foregroundApp = paused, locked = true)))
         assertTrue(lockScreen.leavesKeyToApp(inUse.copy(foregroundApp = paused)))
+
+        val screenOff = config.withAction(Gesture.SINGLE, link("off"), ActionPlace.ScreenOff)
+        val there = inUse.copy(foregroundApp = paused, screenOn = false)
+        assertFalse(screenOff.leavesKeyToApp(there))
+        assertEquals(run("off", ActionSource.SCREEN_OFF), screenOff.resolve(Gesture.SINGLE, there))
+        assertEquals(Resolution.Paused, screenOff.resolve(Gesture.LONG, there))
+        assertTrue(screenOff.leavesKeyToApp(there.copy(screenOn = true)))
     }
 }

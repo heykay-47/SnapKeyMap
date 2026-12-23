@@ -41,29 +41,36 @@ class DetectableGesturesTest {
         assertFalse(Config().withActions(mapOf(Gesture.SINGLE to SnapAction.NoAction)).hasDetectableAction())
     }
 
-    @Test fun aGestureWithOnlyALockScreenActionFinishesSetup() {
+    @Test fun aGestureWithOnlyALockScreenOrScreenOffActionFinishesSetup() {
         val nothing = noHold.withActions(emptyMap())
-        fun locked(gesture: Gesture, action: SnapAction) =
-            nothing.withAction(gesture, action, ActionPlace.LockScreen).hasDetectableAction()
+        for (place in listOf(ActionPlace.LockScreen, ActionPlace.ScreenOff)) {
+            fun finished(gesture: Gesture, action: SnapAction) =
+                nothing.withAction(gesture, action, place).hasDetectableAction()
 
-        assertTrue(locked(Gesture.SINGLE, flashlight))
-        assertFalse(locked(Gesture.SINGLE, SnapAction.NoAction))
-        assertFalse("The phone can't report it", locked(Gesture.LONG, flashlight))
+            assertTrue(finished(Gesture.SINGLE, flashlight))
+            assertFalse(finished(Gesture.SINGLE, SnapAction.NoAction))
+            assertFalse("The phone can't report it", finished(Gesture.LONG, flashlight))
+        }
     }
 
-    @Test fun theDelayHintSaysWhenALockScreenActionMakesAPressWaitOnlyThere() {
-        fun hints(normal: Set<Gesture>, locked: Map<Gesture, SnapAction>, config: Config = Config()) =
-            config.copy(lockScreenActions = locked)
-                .withActions((normal + Gesture.SINGLE).associateWith { flashlight }).delayHints()
-        val lockScreen = R.string.lock_screen_delay_hint
+    @Test fun theDelayHintSaysWhenALockScreenActionMakesAPressWaitOnlyThere() =
+        checkDelayHints { copy(lockScreenActions = it) }
+
+    @Test fun theDelayHintSaysWhenAScreenOffActionMakesAPressWaitOnlyThere() =
+        checkDelayHints { copy(screenOffActions = it) }
+
+    private fun checkDelayHints(withElsewhere: Config.(Map<Gesture, SnapAction>) -> Config) {
+        fun hints(normal: Set<Gesture>, there: Map<Gesture, SnapAction>, config: Config = Config()) =
+            config.withElsewhere(there).withActions((normal + Gesture.SINGLE).associateWith { flashlight }).delayHints()
+        val elsewhere = R.string.elsewhere_delay_hint
 
         for (gesture in listOf(Gesture.DOUBLE, Gesture.TRIPLE, Gesture.TAP_HOLD)) {
-            assertEquals(listOf(lockScreen), hints(emptySet(), mapOf(gesture to flashlight)))
+            assertEquals(listOf(elsewhere), hints(emptySet(), mapOf(gesture to flashlight)))
             assertEquals(emptyList<Int>(), hints(emptySet(), mapOf(gesture to SnapAction.NoAction)))
         }
         assertEquals(emptyList<Int>(), hints(emptySet(), mapOf(Gesture.LONG to flashlight)))
         assertEquals(
-            listOf(R.string.gesture_delay_hint, lockScreen), hints(setOf(Gesture.DOUBLE), mapOf(Gesture.TRIPLE to flashlight)),
+            listOf(R.string.gesture_delay_hint, elsewhere), hints(setOf(Gesture.DOUBLE), mapOf(Gesture.TRIPLE to flashlight)),
         )
         // Double press has an action after all, so the hint can't say that it has none.
         assertEquals(listOf(R.string.triple_delay_hint), hints(setOf(Gesture.TRIPLE), mapOf(Gesture.DOUBLE to flashlight)))
@@ -82,16 +89,13 @@ class DetectableGesturesTest {
     }
 
     @Test fun theDelayHintSaysWhenAnAppRuleMakesAPressWaitOnlyThere() {
-        fun hints(normal: Set<Gesture>, inApp: Map<Gesture, SnapAction>, locked: Map<Gesture, SnapAction> = emptyMap()) =
+        fun hints(normal: Set<Gesture>, inApp: Map<Gesture, SnapAction>) =
             Config(
-                lockScreenActions = locked,
                 appRules = mapOf("com.example.camera" to AppRule.Use(inApp), "com.example.game" to AppRule.Pause),
             ).withActions((normal + Gesture.SINGLE).associateWith { flashlight }).delayHints()
         val double = mapOf<Gesture, SnapAction>(Gesture.DOUBLE to flashlight)
 
-        assertEquals(listOf(R.string.apps_delay_hint), hints(emptySet(), double))
-        assertEquals(listOf(R.string.lock_screen_and_apps_delay_hint), hints(emptySet(), double, locked = double))
-        assertEquals(listOf(R.string.lock_screen_delay_hint), hints(emptySet(), emptyMap(), locked = double))
+        assertEquals(listOf(R.string.elsewhere_delay_hint), hints(emptySet(), double))
         assertEquals(emptyList<Int>(), hints(emptySet(), mapOf(Gesture.DOUBLE to SnapAction.NoAction, Gesture.LONG to flashlight)))
         assertEquals(listOf(R.string.gesture_delay_hint), hints(setOf(Gesture.DOUBLE), double))
         // Double press has an action in that app, so the hint can't say that it has none.

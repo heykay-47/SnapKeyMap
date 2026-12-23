@@ -244,6 +244,11 @@ class ActionSettingsStorageTest {
             assertEquals(action, locked.actionAt(Gesture.SINGLE, ActionPlace.LockScreen))
             assertOnlyChanged(before, locked.withAction(Gesture.SINGLE, null, ActionPlace.LockScreen))
 
+            val screenOff = afterSetting(action, ActionPlace.ScreenOff)
+            assertOnlyChanged(before.copy(screenOffActions = mapOf(Gesture.SINGLE to action)), screenOff)
+            assertEquals(action, screenOff.actionAt(Gesture.SINGLE, ActionPlace.ScreenOff))
+            assertOnlyChanged(before.copy(screenOffActions = emptyMap()), afterSetting(null, ActionPlace.ScreenOff))
+
             val normal = afterSetting(action, ActionPlace.InProfile("default"))
             assertOnlyChanged(before.withActions(mapOf(Gesture.SINGLE to action, Gesture.LONG to camera)), normal)
             assertEquals(null, normal.actionAt(Gesture.SINGLE, ActionPlace.LockScreen))
@@ -263,6 +268,27 @@ class ActionSettingsStorageTest {
         assertEquals(SnapAction.NoAction, shown(Gesture.SINGLE, SnapAction.NoAction))
         assertEquals(null, shown(Gesture.DOUBLE, SnapAction.NoAction))
         assertEquals(flashlight, shown(Gesture.DOUBLE, flashlight))
+    }
+
+    @Test
+    fun homeShowsAScreenOffActionOnlyWhenItDiffersFromWhatWouldRunOtherwise() {
+        val flashlight = SnapAction.Device(DeviceAction.FLASHLIGHT)
+        val camera = SnapAction.Device(DeviceAction.CAMERA)
+        val config = Config().withActions(mapOf(Gesture.SINGLE to flashlight))
+        fun shown(screenOff: SnapAction?, locked: SnapAction? = null) = config
+            .withAction(Gesture.SINGLE, locked, ActionPlace.LockScreen)
+            .withAction(Gesture.SINGLE, screenOff, ActionPlace.ScreenOff).differentScreenOffAction(Gesture.SINGLE)
+
+        assertEquals(null, shown(null))
+        assertEquals(null, shown(null, locked = camera))
+        assertEquals(null, shown(flashlight))
+        assertEquals(null, shown(flashlight, locked = flashlight))
+        assertEquals(camera, shown(camera))
+        assertEquals(SnapAction.NoAction, shown(SnapAction.NoAction))
+        assertEquals("Unlike on the lock screen", flashlight, shown(flashlight, locked = SnapAction.NoAction))
+        assertEquals("Unlike while unlocked", camera, shown(camera, locked = camera))
+        assertEquals(null, config.withAction(Gesture.DOUBLE, SnapAction.NoAction, ActionPlace.ScreenOff)
+            .differentScreenOffAction(Gesture.DOUBLE))
     }
 
     @Test

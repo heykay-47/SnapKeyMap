@@ -38,6 +38,7 @@ class AppPagesTest {
     @Test fun eachGestureAndPlaceHasItsOwnPage() {
         val places = listOf(
             ActionPlace.InProfile("default"), ActionPlace.InProfile("app:lock-screen"), ActionPlace.LockScreen,
+            ActionPlace.ScreenOff, ActionPlace.InProfile("screen-off"),
             ActionPlace.App("com.example.camera"), ActionPlace.App("com.example.lock_screen"),
         )
         val picks = Gesture.entries.flatMap { gesture -> places.map { gesture to it } }

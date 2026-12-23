@@ -15,7 +15,7 @@ The play button beside an assigned gesture runs its action without a Snap Key pr
 
 ## How to get to it (user POV)
 
-- Home, beside each available assigned gesture. It runs the normal action. A Lock-screen action has no Try, because Try runs with the phone unlocked.
+- Home, beside each available assigned gesture. It runs the normal action. A Lock-screen or Screen-off action has no Try, because Try runs with the phone in use.
 
 ## Driving it with sk
 

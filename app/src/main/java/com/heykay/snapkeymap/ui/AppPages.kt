@@ -5,6 +5,7 @@ import com.heykay.snapkeymap.Gesture
 
 private const val PICK = "pick:"
 private const val PICK_LOCK_SCREEN = "lock-screen"
+private const val PICK_SCREEN_OFF = "screen-off"
 private const val PICK_APP = "app:"
 private const val APP_RULE = "app-rule:"
 private const val PROFILE = "profile:"
@@ -25,6 +26,7 @@ internal fun profileIn(route: String): String? = if (route.startsWith(PROFILE)) 
 internal fun pickRoute(gesture: Gesture, place: ActionPlace): String = PICK + gesture.name + ":" + when (place) {
     is ActionPlace.InProfile -> PROFILE + place.id
     ActionPlace.LockScreen -> PICK_LOCK_SCREEN
+    ActionPlace.ScreenOff -> PICK_SCREEN_OFF
     is ActionPlace.App -> PICK_APP + place.packageName
 }
 
@@ -36,6 +38,7 @@ internal fun pickedIn(route: String): Pair<Gesture, ActionPlace>? {
     return Gesture.valueOf(picked.substringBefore(':')) to when {
         place.startsWith(PROFILE) -> ActionPlace.InProfile(place.removePrefix(PROFILE))
         place == PICK_LOCK_SCREEN -> ActionPlace.LockScreen
+        place == PICK_SCREEN_OFF -> ActionPlace.ScreenOff
         place.startsWith(PICK_APP) -> ActionPlace.App(place.removePrefix(PICK_APP))
         // Version 1.3 named no place, and Android can bring its open pages back after an update.
         else -> return null

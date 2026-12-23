@@ -10,6 +10,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.MobileOff
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -39,10 +40,12 @@ import com.heykay.snapkeymap.SnapAccessibilityService
 import com.heykay.snapkeymap.SnapAction
 import com.heykay.snapkeymap.SnapEngine
 import com.heykay.snapkeymap.differentLockScreenAction
+import com.heykay.snapkeymap.differentScreenOffAction
 import com.heykay.snapkeymap.texts
 
 /**
  * [lockScreenAction] is null when the gesture does the same on the lock screen, and then the row doesn't mention it.
+ * [screenOffAction] is null when the screen being off changes nothing.
  * With [sameAsNormal], [action] is the normal one and the row says so. It is null when that depends on the Profile.
  * [clickLabel] is what TalkBack says a tap does.
  */
@@ -52,6 +55,7 @@ internal fun GestureRow(
     action: SnapAction?,
     available: Boolean,
     lockScreenAction: SnapAction?,
+    screenOffAction: SnapAction?,
     onClick: () -> Unit,
     onTry: (() -> Unit)? = null,
     sameAsNormal: Boolean = false,
@@ -85,6 +89,14 @@ internal fun GestureRow(
                             stringResource(R.string.lock_screen_line, locked.spoken),
                         )
                     }
+                    if (screenOffAction != null) {
+                        val screenOff = actionLabel(screenOffAction)
+                        ActionLine(
+                            Icons.Rounded.MobileOff,
+                            stringResource(R.string.screen_off_line, screenOff.shown),
+                            stringResource(R.string.screen_off_line, screenOff.spoken),
+                        )
+                    }
                 }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -98,7 +110,7 @@ internal fun GestureRow(
         trailingContent = {
             if (available) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Try runs the action with the phone unlocked, which would show nothing about a Lock-screen action.
+                    // Try runs the action with the phone in use, which would show nothing about the lines below it.
                     if (action != null && action != SnapAction.NoAction && onTry != null) {
                         IconButton(onClick = onTry) {
                             Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.try_gesture, stringResource(gesture.title)))
@@ -123,6 +135,7 @@ internal fun GesturesCard(config: Config, onPick: (Gesture) -> Unit) {
                 action = config.action(gesture),
                 available = config.canDetect(gesture),
                 lockScreenAction = config.differentLockScreenAction(gesture),
+                screenOffAction = config.differentScreenOffAction(gesture),
                 onClick = { onPick(gesture) },
                 onTry = {
                     ActionRunner.runGesture(
