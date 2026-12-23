@@ -9,11 +9,13 @@ import com.heykay.snapkeymap.ui.AccessActivity
 /** Access an action needs and can't get by itself. */
 enum class AccessNeed {
     DO_NOT_DISTURB,
-    SERVICE;
+    SERVICE,
+    TASKER;
 
     fun isGranted(context: Context): Boolean = when (this) {
         DO_NOT_DISTURB -> context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted
         SERVICE -> SnapAccessibilityService.instance != null
+        TASKER -> context.canRunTaskerTasks()
     }
 }
 

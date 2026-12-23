@@ -64,6 +64,7 @@ private fun actionKind(action: SnapAction): String = when (action) {
     is SnapAction.OpenLink -> "Open a link"
     is SnapAction.CallContact -> "Call a contact"
     is SnapAction.Timer -> "Start a timer"
+    is SnapAction.TaskerTask -> "Run a Tasker task"
     is SnapAction.Device -> action.action.englishName
     is SnapAction.Ringer -> "Ringer: ${action.modes.joinToString(" → ") { it.englishName }}"
 }

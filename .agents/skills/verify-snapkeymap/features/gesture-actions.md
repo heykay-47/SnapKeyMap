@@ -10,7 +10,8 @@ For each gesture (`Press`, `Double press`, `Triple press`, `Press & hold`, `Tap,
 - `pick-timer`: `Timer…` under `Phone` opens a dialog with quick lengths (`1 minute` to `1 hour`), `Hours`, `Minutes` and `Seconds` fields, and `Save`. The row on Home then reads `Timer for 5 minutes`.
 - `pick-app`: launcher apps, found with `Search actions and apps`.
 - `pick-open-or-leave`: the `Open or leave` switch under the `Open an app` header. It applies to the current app at once, or else to the app picked next. The row on Home then reads `Open or leave <app>`.
-- `pick-more`: under the `More` header, `Call a contact…` (the system contact picker), `Open a link…` (a dialog with a `Link` field and `Save`), `App shortcut…`.
+- `pick-more`: under the `More` header, `Call a contact…` (the system contact picker), `Open a link…` (a dialog with a `Link` field and `Save`), `Run a Tasker task…`, `App shortcut…`.
+- `pick-tasker`: `Run a Tasker task…` opens Tasker's own task picker, and the row on Home then reads `Tasker: <task>`. Without Tasker it shows `Tasker isn't installed…`. The first pick opens `Allow SnapKey Map to run Tasker tasks?`, and `Allow` opens Android's prompt.
 - `pick-nothing`: `Do nothing`, at the top outside the sections.
 - `pick-vibration`: below `Current`, the `Vibration` row opens a sheet of choices: `Off`, `Tick`, `Click`, `Heavy click`, `Double click` and `Long buzz`, with the default marked `Default` and a `Preview <pattern>` button on each. Picking one saves it at once and plays it. For a Ringer action the sheet lists each of its modes instead (Vibrate also offers its default, `Triple click`). All Ringer actions share these. The row is hidden while the gesture is `Do nothing`.
 - `run-action`: a real key press runs the chosen action.
@@ -37,6 +38,7 @@ Preconditions:
 - **Open or leave.** Turn on `Open or leave`, pick a harmless app that has no App rule, and start from the home screen. Ask for one press: the app opens. Ask for another once it shows: the home screen returns. `sk doctor` prints the foreground window after each press.
 - **Stopwatch.** Make sure none is running, then ask for one press. With notifications allowed, `Stopwatch running` counts up in the shade with a `Stop` button. Ask for a second press: `Stopwatch: <time>` shows for about 5 s, even with Show confirmations off, and stays as a notification. Never leave one running.
 - **Timer.** Ask before you start one, because it rings in the user's clock app. Pick a length with time to spare, check it in the clock app and cancel it there.
+- **Tasker task.** Needs Tasker and a harmless task that the user names, such as one that only shows a message. Ask before you change any Tasker setting, and put it back afterwards. A press shows `Sent to Tasker: <task>`, which is not proof: check that the task's own effect happened. Then turn off Allow External Access, turn Tasker off, and rename the task, one at a time. Each press must name that one problem and the task must not run.
 - **Restore.** Open `Press` again, set `Open or leave` back to what it was, and choose the action you recorded (search it with `/mnt/c/platform-tools/adb.exe shell input text`, or scroll to it). Show the row with its original value in `sk ui restored`.
 
 ## Gotchas
