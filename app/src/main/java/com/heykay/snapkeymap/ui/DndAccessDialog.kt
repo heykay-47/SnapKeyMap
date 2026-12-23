@@ -13,6 +13,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import com.heykay.snapkeymap.ShizukuGrantResult
+import com.heykay.snapkeymap.dndGrantError
 import com.heykay.snapkeymap.grantDndAccessWithShizuku
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -59,12 +61,12 @@ internal fun DndAccessDialog(
                     if (notifications.isNotificationPolicyAccessGranted) {
                         null
                     } else {
-                        result.output.trim().ifEmpty { "Access wasn't granted (exit ${result.exitCode}). Try Open settings." }
+                        dndGrantError(result)
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    e.message ?: "Couldn't allow access. Try Open settings."
+                    dndGrantError(ShizukuGrantResult(-1, e.message.orEmpty()))
                 }
                 shizukuError = error
                 busy = false
