@@ -3,6 +3,7 @@ package com.heykay.snapkeymap
 import android.content.Context
 import android.os.Build
 import java.net.URLEncoder
+import java.time.LocalTime
 import rikka.shizuku.Shizuku
 
 data class ReportInfo(
@@ -16,6 +17,8 @@ data class ReportInfo(
     val detectionMode: String,
     val hasLogPermission: Boolean,
     val shizukuUsable: Boolean,
+    /** Whether a press uses the scheduled Profile at the moment. */
+    val scheduleApplies: Boolean = false,
 )
 
 fun gatherReportInfo(context: Context, config: Config, precise: Boolean): ReportInfo {
@@ -47,6 +50,7 @@ fun gatherReportInfo(context: Context, config: Config, precise: Boolean): Report
         },
         hasLogPermission = SnapEngine.hasLogPermission(),
         shizukuUsable = canUseShizuku(),
+        scheduleApplies = config.scheduledProfile(LocalTime.now().minuteOfDay) != null,
     )
 }
 
@@ -79,21 +83,37 @@ private fun vibrationSummary(config: Config, gesture: Gesture): String = when (v
     else -> vibrationName(config.vibration(gesture))
 }
 
+/** How many of [sets] do what for each Gesture, by kind. */
+private fun kindCounts(sets: List<Map<Gesture, SnapAction>>): List<String> = Gesture.entries.mapNotNull { gesture ->
+    sets.mapNotNull { it[gesture] }.groupingBy(::actionKind).eachCount().takeIf { it.isNotEmpty() }
+        ?.let { counts -> "${gesture.englishName}: " + counts.entries.joinToString(", ") { "${it.key} (${it.value})" } }
+}
+
+/** Counts and kinds only, because a name someone gave a Profile is private. Null with one Profile. */
+private fun profilesSummary(config: Config, scheduleApplies: Boolean): String? {
+    if (config.profiles.size == 1) return null
+    val schedule = config.schedule
+    val scheduleText = when {
+        schedule == null || !schedule.enabled -> "off"
+        else -> "for ${if (schedule.profileId == config.activeProfileId) "the active" else "another"} Profile, " +
+            if (scheduleApplies) "in use now" else "not in use now"
+    }
+    val others = config.profiles.filter { it.id != config.activeProfileId }.map { it.actions }
+    return (listOf("Profiles: ${config.profiles.size}, the active one is above", "schedule: $scheduleText") +
+        kindCounts(others).joinToString("; ", prefix = "others: ")).joinToString("; ")
+}
+
 /** Counts and kinds only, because which apps someone uses is private. */
 private fun appRulesSummary(config: Config): String {
     if (config.appRules.isEmpty()) return "App rules: none"
     val used = config.appRules.values.filterIsInstance<AppRule.Use>().map { it.actions }
-    val kinds = Gesture.entries.mapNotNull { gesture ->
-        used.mapNotNull { it[gesture] }.groupingBy(::actionKind).eachCount().takeIf { it.isNotEmpty() }
-            ?.let { counts -> "${gesture.englishName}: " + counts.entries.joinToString(", ") { "${it.key} (${it.value})" } }
-    }
-    return (listOf("App rules: ${config.pausedApps.size} paused, ${used.size} with own actions") + kinds).joinToString("; ")
+    return (listOf("App rules: ${config.pausedApps.size} paused, ${used.size} with own actions") + kindCounts(used)).joinToString("; ")
 }
 
-private fun actionsSummary(config: Config): String = Gesture.entries.joinToString("\n") { gesture ->
+private fun actionsSummary(config: Config, scheduleApplies: Boolean): String = Gesture.entries.joinToString("\n") { gesture ->
     "${gesture.englishName}: ${actionKind(config.action(gesture))}; vibration: ${vibrationSummary(config, gesture)}; " +
         "lock screen: ${config.differentLockScreenAction(gesture)?.let(::actionKind) ?: "same"}"
-} + "\n" + appRulesSummary(config)
+} + "\n" + listOfNotNull(profilesSummary(config, scheduleApplies), appRulesSummary(config)).joinToString("\n")
 
 private fun detectionText(detected: SnapEngine.Detected, timeFormat: (Long) -> String): String =
     "${detected.gesture.englishName} at ${timeFormat(detected.atMs)} [${detected.source}]"
@@ -117,7 +137,7 @@ fun buildReport(
     appendLine("Double-press window: ${config.doublePressWindowMs} ms")
     appendLine("Hold threshold: ${config.shownHoldMs} ms")
     appendLine()
-    appendLine(actionsSummary(config))
+    appendLine(actionsSummary(config, info.scheduleApplies))
     appendLine()
     appendLine("Last $DETECTION_HISTORY_SIZE detections:")
     if (detections.isEmpty()) appendLine("None yet")
@@ -148,7 +168,7 @@ fun bugReportUrl(
         "teach" to encodeReportField(learnedKeySummary(config), 400),
         // Last comes first, because a field that is too long loses its end.
         "actions" to encodeReportField("Last: " + (last?.let { detectionText(it, timeFormat) } ?: "None yet") + "\n" +
-            actionsSummary(config), 800),
+            actionsSummary(config, info.scheduleApplies), 800),
     )
     return "https://github.com/heykay-47/SnapKeyMap/issues/new?template=bug_report.yml&" +
         fields.joinToString("&") { (key, value) -> "$key=$value" }

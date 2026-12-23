@@ -25,6 +25,7 @@ import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.SettingsBackup
 import com.heykay.snapkeymap.SnapEngine
 import com.heykay.snapkeymap.actionSummary
+import com.heykay.snapkeymap.profileSummary
 import com.heykay.snapkeymap.texts
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
@@ -100,7 +101,7 @@ internal fun BackupGroup() {
             title = stringResource(R.string.restore_title),
             body = stringResource(R.string.restore_body),
             content = {
-                backup.actionSummary(context.texts).forEach { (title, action) ->
+                (backup.profileSummary(context.texts, context::phoneTime) + backup.actionSummary(context.texts)).forEach { (title, action) ->
                     Column {
                         Text(title, style = MaterialTheme.typography.labelLarge)
                         Text(action, color = MaterialTheme.colorScheme.onSurfaceVariant)

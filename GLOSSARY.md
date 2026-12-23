@@ -63,11 +63,15 @@ A choice for one app that applies while it is in front: either pause, so **Actio
 _Avoid_: Paused app, excluded app, per-app profile
 
 **Profile**:
-A named set of **Actions**, one per **Gesture**. The active Profile is the one the user chose, and its Actions run unless something more specific applies.
+A named set of **Actions**, one per **Gesture**. The active Profile is the one the user chose, and its Actions run unless something more specific applies. A new Profile starts as a copy of the active one. A Profile has a page of its own, whether or not it is active.
 _Avoid_: Mode, preset, scene
 
+**Profile in use**:
+The **Profile** whose **Actions** run now: the scheduled one while a **Profile schedule** applies, otherwise the active one.
+_Avoid_: Current Profile
+
 **Profile schedule**:
-The time of day when one **Profile** is used instead of the active one. It can cross midnight. It doesn't change which Profile is active.
+The time of day when one **Profile** is used instead of the active one. It can cross midnight, and equal start and end times mean all day. It doesn't change which Profile is active. Turning it off keeps its Profile and times.
 _Avoid_: Automation, timer, routine
 
 **Vibration**:

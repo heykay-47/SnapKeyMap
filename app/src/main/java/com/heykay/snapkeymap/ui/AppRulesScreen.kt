@@ -61,9 +61,11 @@ import com.heykay.snapkeymap.AppRule
 import com.heykay.snapkeymap.Gesture
 import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.SnapAccessibilityService
+import com.heykay.snapkeymap.SnapAction
 import com.heykay.snapkeymap.SnapEngine
 import com.heykay.snapkeymap.Texts
 import com.heykay.snapkeymap.actionAt
+import com.heykay.snapkeymap.sameInEveryProfile
 import com.heykay.snapkeymap.texts
 import com.heykay.snapkeymap.withPaused
 import com.heykay.snapkeymap.withoutAppRule
@@ -113,10 +115,14 @@ private fun loadRuleApps(context: Context): List<RuleApp> =
 /** What the rule changes, one entry per Gesture, or that the app is paused. */
 internal fun AppRule.changes(texts: Texts, spoken: Boolean = false): List<String> = when (this) {
     AppRule.Pause -> listOf(texts.get(R.string.app_rule_paused))
-    is AppRule.Use -> Gesture.entries.mapNotNull { gesture ->
+    is AppRule.Use -> actionLines(actions, texts, spoken)
+}
+
+/** Such as "Press: Camera", one entry per Gesture in [actions]. */
+internal fun actionLines(actions: Map<Gesture, SnapAction>, texts: Texts, spoken: Boolean = false): List<String> =
+    Gesture.entries.mapNotNull { gesture ->
         actions[gesture]?.let { "${texts.get(gesture.title)}: ${if (spoken) it.spokenLabel(texts) else it.label(texts)}" }
     }
-}
 
 /** The apps with an App rule. */
 @Composable
@@ -287,7 +293,7 @@ internal fun AppRuleScreen(packageName: String, onPick: (Gesture) -> Unit, onDon
                         val own = config.actionAt(gesture, ActionPlace.App(packageName))
                         GestureRow(
                             gesture = gesture,
-                            action = own ?: config.action(gesture),
+                            action = own ?: config.sameInEveryProfile(gesture),
                             available = config.canDetect(gesture),
                             lockScreenAction = null,
                             onClick = { onPick(gesture) },
@@ -375,7 +381,7 @@ private fun RuleAppIcon(app: RuleApp) {
 }
 
 @Composable
-private fun pagePadding(padding: PaddingValues): PaddingValues {
+internal fun pagePadding(padding: PaddingValues): PaddingValues {
     val layoutDirection = LocalLayoutDirection.current
     return PaddingValues(
         start = padding.calculateStartPadding(layoutDirection) + 16.dp,

@@ -129,6 +129,8 @@
     <string name="in_this_app">In this app</string>
     <!-- %1$s is a gesture, such as Double press. %2$s is an app. -->
     <string name="in_this_app_intro">What %1$s does while %2$s is open.</string>
+    <!-- %1$s is a gesture. %2$s is a Profile. -->
+    <string name="in_profile_intro">What %1$s does in the %2$s Profile.</string>
     <string name="vibration">Vibration</string>
     <string name="vibration_gesture_help">Plays just before this gesture\'s action runs, on the lock screen and in App rules too.</string>
     <string name="vibration_ringer">Ringer mode vibration</string>
@@ -279,6 +281,7 @@
     <string name="settings_title">Settings</string>
     <string name="more_options">More options</string>
     <string name="gestures_heading">What the Snap Key does</string>
+    <string name="gestures_heading_profile">What the Snap Key does in the %1$s Profile</string>
     <string name="gesture_delay_hint">With a double press or tap, then hold set, a single press waits a split second to see if a second press follows.</string>
     <string name="triple_delay_hint">With a triple press set, a single or double press waits a split second to see if another press follows.</string>
     <string name="triple_without_double_delay_hint">With a triple press set, a single press waits a split second to see if another press follows. Two quick presses count as a double press, which has no action.</string>
@@ -357,6 +360,9 @@
     <string name="teach_oppo_action_body">Open your phone\'s Settings › Snap Key and choose None. Then come back here.</string>
     <string name="setup_teach_body">First open your phone\'s Settings › Snap Key and set Oppo\'s own action to None, so both actions don\'t run. Then teach SnapKey Map: press three times, hold once, and check a different key before saving. It takes about 30 seconds.</string>
 
+    <!-- %1$s is a Profile. -->
+    <string name="setup_actions_profile">These are the actions of %1$s, your active Profile.</string>
+
     <!-- Bug report -->
     <string name="copy_report">Copy report</string>
     <string name="report_copied">Report copied</string>
@@ -409,6 +415,66 @@
     <string name="theme_summary">%1$s · %2$s</string>
     <string name="about_app">About SnapKey Map</string>
 
+    <!-- Profiles. %1$s is the name of a Profile, unless a comment says otherwise. -->
+    <string name="profiles">Profiles</string>
+    <string name="profile">Profile</string>
+    <string name="active_profile">Active Profile</string>
+    <string name="profiles_summary_one">Keep several sets of actions and switch between them</string>
+    <string name="profiles_summary">%1$s is active</string>
+    <!-- %1$s is schedule_summary, such as Night, 22:00 to 07:00. -->
+    <string name="profiles_summary_schedule">Schedule: %1$s</string>
+    <string name="profiles_about">A Profile is a set of actions, one for each gesture. With two or more, you can switch the active one on Home, or let one take over at set times. Lock-screen actions, App rules and vibrations are the same in every Profile.</string>
+    <string name="profiles_manage">Manage Profiles</string>
+    <!-- %1$d is a number of Profiles. -->
+    <string name="profiles_limit">You have %1$d Profiles, the most SnapKey Map can keep. Delete one to add another.</string>
+    <string name="profile_add">Add a Profile</string>
+    <string name="profile_add_confirm">Add</string>
+    <string name="profile_add_help">It starts as a copy of %1$s, so you only change what should differ. %1$s stays active.</string>
+    <string name="profile_name">Name</string>
+    <!-- %1$d is a number of characters. -->
+    <string name="profile_name_too_long">Use %1$d characters or fewer.</string>
+    <string name="profile_name_taken">Another Profile has this name.</string>
+    <string name="profile_rename">Rename</string>
+    <string name="profile_edit">Edit %1$s</string>
+    <string name="profile_make_active">Make active</string>
+    <string name="profile_is_active">This is the active Profile.</string>
+    <string name="profile_delete">Delete Profile</string>
+    <string name="profile_delete_last">This is your only Profile, so it can\'t be deleted.</string>
+    <string name="profile_delete_title">Delete %1$s?</string>
+    <string name="profile_delete_active">It is the active Profile. %1$s becomes active instead.</string>
+    <string name="profile_delete_scheduled">The schedule is deleted too.</string>
+    <string name="profile_delete_empty">Every gesture in it does nothing.</string>
+    <string name="delete">Delete</string>
+    <string name="depends_on_profile">Depends on the Profile</string>
+    <string name="in_every_profile">This is the same in every Profile.</string>
+    <!-- TalkBack says "Double-tap to" before the first two. -->
+    <string name="profile_switch_label">switch the active Profile</string>
+    <string name="profile_open_label">edit the Profile</string>
+    <string name="profile_activate_label">Make %1$s the active Profile</string>
+
+    <!-- Profile schedule. %1$s is the scheduled Profile, unless a comment says otherwise. -->
+    <string name="profile_schedule">Schedule</string>
+    <string name="schedule_about">Use another Profile at the same time every day. The schedule follows your phone\'s clock and doesn\'t change which Profile is active.</string>
+    <string name="schedule_use">Use a schedule</string>
+    <string name="schedule_times">Time</string>
+    <string name="schedule_start">Starts at</string>
+    <string name="schedule_end">Ends at</string>
+    <!-- %1$s is a time in the next two. -->
+    <string name="schedule_end_next_day">%1$s the next day</string>
+    <string name="schedule_end_all_day">%1$s, so it lasts all day</string>
+    <string name="schedule_profile">Profile to use</string>
+    <string name="schedule_changes_nothing">%1$s is already the active Profile, so the schedule changes nothing. Choose another Profile here or on Home.</string>
+    <string name="schedule_off">Off</string>
+    <!-- %2$s and %3$s are times. -->
+    <string name="schedule_summary">%1$s, %2$s to %3$s</string>
+    <string name="schedule_summary_all_day">%1$s, all day</string>
+    <!-- %2$s is a time and %3$s is the active Profile. -->
+    <string name="schedule_note_in_use">%1$s is in use until %2$s because of its schedule. After that, %3$s is used.</string>
+    <string name="schedule_note_already_active">%1$s is also the active Profile, so it stays in use when its schedule ends at %2$s.</string>
+    <!-- %2$s is the active Profile. -->
+    <string name="schedule_note_all_day">%1$s is in use all day because of its schedule. %2$s is used only while the schedule is off.</string>
+    <string name="schedule_note_later">%1$s takes over at %2$s.</string>
+
     <!-- App rules -->
     <string name="app_rules_about">Make the Snap Key do something else in one app, or nothing. On the lock screen, the rule of the app you used last still applies, unless you chose what the gesture does there.</string>
     <string name="app_rules_service_off">App rules aren\'t working</string>
@@ -459,7 +525,7 @@
     <string name="back_up_failed">Couldn\'t write the backup file</string>
     <string name="restore_settings">Restore settings</string>
     <string name="restore_title">Restore settings?</string>
-    <string name="restore_body">This replaces your gesture actions, ringer presets, App rules, timing, theme, confirmations and the learned key. Check what each gesture will do:</string>
+    <string name="restore_body">This replaces your gesture actions, Profiles, ringer presets, App rules, timing, theme, confirmations and the learned key. Check what each gesture will do:</string>
     <!-- Package names follow, one per line. -->
     <string name="restore_paused_in">Paused in</string>
     <string name="restore">Restore</string>
@@ -501,7 +567,7 @@
     <string name="run_setup">Run setup</string>
     <string name="help_setup_title">Setup steps</string>
     <string name="help_setup_summary">Grant access, teach the key and choose your actions.</string>
-    <string name="help_setup_body">The setup wizard saves your progress and resumes at the first unfinished step.\n\n1. Choose Shizuku or Computer (ADB).\n\n2. Grant log access. Shizuku must be running and allowed for prompt-free reading; otherwise allow device logs when Android asks.\n\n3. Enable accessibility to run actions and open apps from the background. It cannot read screen content.\n\n4. Optionally allow background operation to reduce ColorOS interruptions.\n\n5. Optionally allow notifications for detection paused alerts and a running stopwatch.\n\n6. Set Oppo\'s Snap Key action to None. Teach the key: press three times, hold once, then check a different key and save.\n\n7. Choose Press, Double press, Triple press, Press &amp; hold and Tap, then hold actions, then tap Finish. Test them and check Last:.\n\nTo make a gesture do something else, or nothing, on the lock screen, tap it and then On the lock screen. To change it in one app, open Settings › App rules.</string>
+    <string name="help_setup_body">The setup wizard saves your progress and resumes at the first unfinished step.\n\n1. Choose Shizuku or Computer (ADB).\n\n2. Grant log access. Shizuku must be running and allowed for prompt-free reading; otherwise allow device logs when Android asks.\n\n3. Enable accessibility to run actions and open apps from the background. It cannot read screen content.\n\n4. Optionally allow background operation to reduce ColorOS interruptions.\n\n5. Optionally allow notifications for detection paused alerts and a running stopwatch.\n\n6. Set Oppo\'s Snap Key action to None. Teach the key: press three times, hold once, then check a different key and save.\n\n7. Choose Press, Double press, Triple press, Press &amp; hold and Tap, then hold actions, then tap Finish. Test them and check Last:.\n\nTo make a gesture do something else, or nothing, on the lock screen, tap it and then On the lock screen. To change it in one app, open Settings › App rules. To keep several sets of actions and switch between them, open Settings › Profiles.</string>
     <string name="help_troubleshooting">Troubleshooting</string>
     <string name="help_paused_title">Paused after a restart?</string>
     <string name="help_paused_body">Reopen the app, tap Connect if needed and allow device logs. The one-time grant does not need repeating. While Shizuku runs and SnapKey Map is allowed in it, no device-logs prompt is needed. Otherwise Android asks for one-time access after each app or phone restart and may ask again on reconnect.</string>
@@ -511,6 +577,8 @@
     <string name="help_two_singles_body">Update the app, teach the key again and check Last:. If it says double press, check the assigned action.</string>
     <string name="help_app_rule_title">Something else happens in one app?</string>
     <string name="help_app_rule_body">Look for the app in Settings › App rules. Press history also says when an App rule decided what a press did.\n\nIf a rule doesn\'t apply, check that the SnapKey Map service is on in Settings › Access.</string>
+    <string name="help_profile_title">The key doesn\'t do what Home shows?</string>
+    <string name="help_profile_body">Home shows the actions of the active Profile. While a schedule applies, another Profile is used instead, and Home says which one and until when. To change or turn off the schedule, open Settings › Profiles › Schedule. Press history also says when an action came from the scheduled Profile.</string>
     <string name="help_closing_title">ColorOS closing the app?</string>
     <string name="help_closing_body">Allow background activity in App info &gt; Battery and turn off battery optimisation. Reliability still depends on ColorOS.</string>
     <string name="help_grant_title">Grant refused with GRANT_RUNTIME_PERMISSIONS?</string>
@@ -560,5 +628,7 @@
     <string name="press_nothing_screen_off">This gesture was set to do nothing while the screen is off</string>
     <string name="press_nothing_in">This gesture was set to do nothing in %1$s</string>
     <string name="press_nothing_in_app">This gesture was set to do nothing in the app you were using</string>
-    <string name="press_nothing_scheduled">This gesture was set to do nothing in the scheduled Profile</string>
+    <string name="press_nothing_scheduled">This gesture was set to do nothing in %1$s, the scheduled Profile</string>
+    <!-- %1$s is a Profile. %2$s is an action. -->
+    <string name="press_scheduled">Scheduled Profile %1$s: %2$s</string>
 </resources>

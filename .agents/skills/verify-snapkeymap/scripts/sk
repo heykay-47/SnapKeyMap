@@ -25,6 +25,7 @@ CURRENT = EVIDENCE_ROOT / ".current"
 SCREEN_TITLES = [
     "SnapKey Map", "Settings", "Help & feedback", "Press history", "Themes", "About", "Open-source licences", "Teach your Snap Key",
     "Press", "Double press", "Triple press", "Press & hold", "Tap, then hold", "On the lock screen",
+    "Profiles", "Profile", "Schedule",
 ]
 # uiautomator suspends the accessibility service while it dumps, so the status card shows this
 # warning and a Fix button only in the dump. Afterwards the card shrinks and every row below moves up.

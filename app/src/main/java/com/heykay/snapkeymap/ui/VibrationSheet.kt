@@ -71,7 +71,10 @@ internal fun VibrationSheet(gesture: Gesture, onDismiss: () -> Unit) {
         ) {
             if (used.gestureOwn) {
                 Column(Modifier.padding(horizontal = 16.dp)) {
-                    SheetTitle(stringResource(R.string.vibration), stringResource(R.string.vibration_gesture_help))
+                    SheetTitle(
+                        stringResource(R.string.vibration),
+                        inEveryProfile(stringResource(R.string.vibration_gesture_help), config),
+                    )
                 }
                 VibrationChoiceChoices(title = null, default = DEFAULT_GESTURE_VIBRATION, current = config.vibration(gesture)) { vibration ->
                     SnapEngine.store.update { it.copy(gestureVibrations = it.gestureVibrations + (gesture to vibration)) }

@@ -15,10 +15,7 @@ private val MINUTES_OF_DAY = 0 until 24 * 60
 /** The Gestures version 1.3 had. Its saved settings and format-1 backups contain no others. */
 internal val VERSION_1_3_GESTURES = Gesture.entries - Gesture.TRIPLE
 
-/**
- * A named set of Actions. In the active Profile, a Gesture without an entry does nothing. In a scheduled Profile,
- * it uses the active Profile's Action.
- */
+/** A named set of Actions. A Gesture without an entry does nothing, and [withValidProfiles] keeps a schedule to that. */
 data class Profile(val id: String, val name: String, val actions: Map<Gesture, SnapAction>) {
     init {
         require(id.isNotBlank() && id.length <= MAX_PROFILE_ID_LENGTH) { "A Profile has a missing or too long id." }
@@ -27,9 +24,12 @@ data class Profile(val id: String, val name: String, val actions: Map<Gesture, S
 
 /**
  * The time of day when a Profile is used instead of the active one. [endMinute] is the first minute it no longer
- * applies. It can come before [startMinute], to cross midnight. Equal minutes mean the whole day.
+ * applies. It can come before [startMinute], to cross midnight. Equal minutes mean the whole day. While it isn't
+ * [enabled], it only remembers what the user chose.
  */
-data class ProfileSchedule(val profileId: String, val startMinute: Int, val endMinute: Int) {
+data class ProfileSchedule(
+    val profileId: String, val startMinute: Int, val endMinute: Int, val enabled: Boolean = true,
+) {
     init {
         require(startMinute in MINUTES_OF_DAY && endMinute in MINUTES_OF_DAY) {
             "A Profile schedule has a time outside the day."
@@ -71,34 +71,39 @@ internal fun version13ActionSettings(
 )
 
 /**
- * Makes sure there is a Profile, the active one exists, a schedule points at one, and a backup would accept them all.
- * Drops App rules that change nothing.
+ * Makes sure there is a Profile, the active one exists, a schedule points at one of several, and a backup would accept
+ * them all. Drops App rules that change nothing.
+ *
+ * [resolve] skips a Gesture without an entry, so a scheduled Profile would run the active one's Action for it. The app
+ * shows such a Gesture as Do nothing, so here the scheduled Profile gets that as an entry.
  */
 internal fun Config.withValidProfiles(): Config {
     val kept = profiles.distinctBy { it.id }.take(MAX_PROFILES)
         .map { it.copy(name = cleanProfileName(it.name)) }
         .ifEmpty { Config().profiles }
     fun exists(id: String) = kept.any { it.id == id }
+    val keptSchedule = schedule?.takeIf { exists(it.profileId) && kept.size > 1 }
+    val nothing = Gesture.entries.associateWith { SnapAction.NoAction }
     return copy(
-        profiles = kept,
+        profiles = kept.map { if (it.id == keptSchedule?.profileId) it.copy(actions = nothing + it.actions) else it },
         activeProfileId = activeProfileId.takeIf(::exists) ?: kept.first().id,
-        schedule = schedule?.takeIf { exists(it.profileId) },
+        schedule = keptSchedule,
         appRules = appRules.entries.filter { it.value != AppRule.Use(emptyMap()) }
             .take(MAX_APP_RULES).associate { it.key to it.value },
     )
 }
 
 internal fun Config.scheduledProfile(minuteOfDay: Int): Profile? =
-    schedule?.takeIf { it.includes(minuteOfDay) }?.let { active -> profiles.firstOrNull { it.id == active.profileId } }
+    schedule?.takeIf { it.enabled && it.includes(minuteOfDay) }?.let { on -> profiles.firstOrNull { it.id == on.profileId } }
 
-/** Sets the active Profile's Actions. */
-internal fun Config.withActions(actions: Map<Gesture, SnapAction>): Config =
-    copy(profiles = profiles.map { if (it.id == activeProfileId) it.copy(actions = actions) else it })
+/** Sets the Actions of the active Profile, or of the one with [profileId]. */
+internal fun Config.withActions(actions: Map<Gesture, SnapAction>, profileId: String = activeProfileId): Config =
+    copy(profiles = profiles.map { if (it.id == profileId) it.copy(actions = actions) else it })
 
 /** Where the user can set a Gesture's Action. [actionAt] reads a place and [withAction] writes to it. */
 internal sealed interface ActionPlace {
-    /** The active Profile, whose Action runs unless another place has one that applies. */
-    data object Normal : ActionPlace
+    /** One Profile, by id. Its Actions run while it is in use, unless another place has one that applies. */
+    data class InProfile(val id: String) : ActionPlace
 
     data object LockScreen : ActionPlace
 
@@ -106,26 +111,29 @@ internal sealed interface ActionPlace {
     data class App(val packageName: String) : ActionPlace
 }
 
+private fun Config.profileActions(id: String): Map<Gesture, SnapAction> =
+    profiles.firstOrNull { it.id == id }?.actions.orEmpty()
+
 private fun Config.appActions(packageName: String): Map<Gesture, SnapAction> =
     (appRules[packageName] as? AppRule.Use)?.actions.orEmpty()
 
 /** The Action set for [gesture] in [place], or null if that place leaves the Gesture to the others. */
 internal fun Config.actionAt(gesture: Gesture, place: ActionPlace): SnapAction? = when (place) {
-    ActionPlace.Normal -> action(gesture)
+    is ActionPlace.InProfile -> profileActions(place.id)[gesture] ?: SnapAction.NoAction
     ActionPlace.LockScreen -> lockScreenActions[gesture]
     is ActionPlace.App -> appActions(place.packageName)[gesture]
 }
 
 /**
- * Sets [gesture]'s Action in [place] and nowhere else. Null clears it there, which in the active Profile means Do
- * nothing. An App rule goes away with its last Action. An Action for a paused app ends the pause.
+ * Sets [gesture]'s Action in [place] and nowhere else. Null clears it there, which in a Profile means Do nothing. An App
+ * rule goes away with its last Action. An Action for a paused app ends the pause.
  */
 internal fun Config.withAction(
-    gesture: Gesture, action: SnapAction?, place: ActionPlace = ActionPlace.Normal,
+    gesture: Gesture, action: SnapAction?, place: ActionPlace = ActionPlace.InProfile(activeProfileId),
 ): Config {
     fun Map<Gesture, SnapAction>.changed() = if (action == null) this - gesture else this + (gesture to action)
     return when (place) {
-        ActionPlace.Normal -> withActions(actions.changed())
+        is ActionPlace.InProfile -> withActions(profileActions(place.id).changed(), place.id)
         ActionPlace.LockScreen -> copy(lockScreenActions = lockScreenActions.changed())
         is ActionPlace.App -> {
             val changed = appActions(place.packageName).changed()
@@ -144,7 +152,7 @@ internal fun Config.differentLockScreenAction(gesture: Gesture): SnapAction? =
 
 /** Every Action the user can set for [gesture], in any [ActionPlace], without repeats. Its Vibration applies to all of them. */
 internal fun Config.actionsOf(gesture: Gesture): List<SnapAction> =
-    (listOf(ActionPlace.Normal, ActionPlace.LockScreen) + appRules.keys.map(ActionPlace::App))
+    (profiles.map { ActionPlace.InProfile(it.id) } + ActionPlace.LockScreen + appRules.keys.map(ActionPlace::App))
         .mapNotNull { actionAt(gesture, it) }.distinct() - SnapAction.NoAction
 
 /** Pausing replaces the app's own Actions, so ask before calling this for an app that has some. */
@@ -193,6 +201,7 @@ internal fun scheduleToJson(schedule: ProfileSchedule): JSONObject = JSONObject(
     .put("profile", schedule.profileId)
     .put("startMinute", schedule.startMinute)
     .put("endMinute", schedule.endMinute)
+    .put("enabled", schedule.enabled)
 
 internal fun appRulesToJson(rules: Map<String, AppRule>): JSONObject = JSONObject().apply {
     rules.forEach { (packageName, rule) ->
@@ -228,7 +237,9 @@ internal fun loadProfiles(text: String?): List<Profile> {
 internal fun loadSchedule(text: String?): ProfileSchedule? = text?.let {
     runCatching {
         val json = JSONObject(it)
-        ProfileSchedule(json.getString("profile"), json.getInt("startMinute"), json.getInt("endMinute"))
+        ProfileSchedule(
+            json.getString("profile"), json.getInt("startMinute"), json.getInt("endMinute"), json.optBoolean("enabled", true),
+        )
     }.getOrNull()
 }
 

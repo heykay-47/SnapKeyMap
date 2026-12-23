@@ -161,6 +161,30 @@ class BugReportTest {
     }
 
     @Test
+    fun profilesAreReportedByCountAndKindOnly() {
+        val config = Config(profiles = listOf(
+            Profile("default", "Secret one", mapOf(Gesture.SINGLE to SnapAction.Device(DeviceAction.FLASHLIGHT))),
+            Profile("night", "Secret two", mapOf(Gesture.SINGLE to SnapAction.OpenApp("com.secret", "Secret app"))),
+            Profile("work", "Secret three", mapOf(Gesture.SINGLE to SnapAction.OpenLink("https://secret.example"))),
+        ))
+        fun line(config: Config, scheduleApplies: Boolean = false): String {
+            val report = buildReport(info.copy(scheduleApplies = scheduleApplies), config, emptyList(), timeFormat)
+            assertFalse(report.contains("secret", ignoreCase = true))
+            assertFalse(URLDecoder.decode(bugReportUrl(info, config, null, timeFormat), "UTF-8").contains("secret", ignoreCase = true))
+            return report.lines().single { it.startsWith("Profiles: ") }
+        }
+        val others = "others: Press: Open an app (1), Open a link (1)"
+        val night = config.copy(schedule = ProfileSchedule("night", 0, 60))
+        assertEquals("Profiles: 3, the active one is above; schedule: off; $others", line(config))
+        assertEquals("Profiles: 3, the active one is above; schedule: off; $others", line(night.withScheduleOn(false)))
+        assertEquals(
+            "Profiles: 3, the active one is above; schedule: for another Profile, in use now; $others", line(night, true),
+        )
+        assertTrue(line(night.withActiveProfile("night")).contains("schedule: for the active Profile, not in use now"))
+        assertFalse(buildReport(info, Config(), emptyList(), timeFormat).contains("Profile"))
+    }
+
+    @Test
     fun reportTextStaysTheSame() {
         val config = Config(
             grantMethod = GrantMethod.SHIZUKU,
