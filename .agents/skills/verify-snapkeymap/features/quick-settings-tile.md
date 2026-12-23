@@ -7,6 +7,8 @@ The Snap Key tile flips the same master switch as Home. It displays On, Off, Set
 - `tile-toggle`: On is active and Off is inactive. Home's master switch follows each change.
 - `tile-setup`: Set up in app means there is no Learned key or required Log access is missing. The tile is inactive and tapping opens the app.
 - `tile-service-off`: Service off means the Learned key is a key event and the SnapKey Map service is off. The tile is inactive, never On, and tapping opens the app.
+- `tile-on-service-off`: On, service off means the Learned key uses Log access and the SnapKey Map service is off. The tile stays active and still toggles the mapping.
+- `service-tile`: the separate SnapKey service tile (`com.heykay.snapkeymap/.ServiceTileService`) turns the SnapKey Map service off and on. Its nodes also match a search for `SnapKey`, so use the full label. Turning the service off changes the user's setup: ask first and restore it.
 - `tile-open`: long-press opens the app. A locked-phone tap requires the user to unlock first.
 
 ## How to get to it (user POV)

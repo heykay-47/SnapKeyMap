@@ -36,6 +36,7 @@ Paths below are relative to [`app/src/main/java/com/heykay/snapkeymap`](app/src/
 - `PressResolution.kt` decides which action a press runs. [ADR 0001](docs/adr/0001-gesture-action-resolution-order.md) explains the order.
 - `ConfigStore.kt` saves all settings in SharedPreferences and reads the ones version 1.3 saved.
 - `SettingsBackup.kt` writes backup files and checks every field of a file before it is restored.
+- `SnapTileService.kt` is the mapping tile and `ServiceTileService.kt` is the SnapKey Map service tile. `EnabledServices.kt` edits Android's list of enabled accessibility services through Shizuku.
 - `SnapAccessibilityService.kt` receives key events and provides accessibility actions.
 
 The [unit tests](app/src/test/java/com/heykay/snapkeymap) cover key learning and gesture detection. They include a replay of recorded Find X9 event timings. Passing tests do not replace testing on a phone.

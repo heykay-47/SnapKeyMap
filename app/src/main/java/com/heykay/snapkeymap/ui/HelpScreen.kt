@@ -106,7 +106,8 @@ fun HelpScreen(onDone: () -> Unit, onRunSetup: () -> Unit) {
                     "and discarded, not saved as a log, with the teaching exception above. " +
                     "Through Shizuku the app also reads key input events to detect the Snap Key precisely, " +
                     "and switches the ringer mode so Silent doesn't turn on Do Not Disturb. " +
-                    "Other mapped actions don't use Shizuku.\n\n" +
+                    "Other mapped actions don't use Shizuku. The SnapKey service tile uses it to turn the " +
+                    "accessibility service on, and leaves your other accessibility services as they are.\n\n" +
                     "Permissions: read device logs; vibrate; show notifications; access Do Not Disturb controls; " +
                     "ask to ignore battery optimisation; ask Shizuku for the one-time log grant and shell log reading.\n\n" +
                     "The code is open source. Provided as is, without warranty. READ_LOGS granted over adb is " +

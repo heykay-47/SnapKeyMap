@@ -5,7 +5,7 @@ The status card at the top of Home tells the user whether the Snap Key is being 
 ## Sub-features
 
 - `status-ready`: `Ready`, with `Press the Snap Key to try it.` or `Last: <gesture> · just now` / `· Ns ago`.
-- `status-attention`: `Needs attention`, with `Accessibility is off. Turn it on to run your actions.`, `Log access is missing. Grant it again to detect the key.`, or `Teach the Snap Key again so it can be detected.`, plus a `Fix` button.
+- `status-attention`: `Needs attention`, with `The SnapKey Map service is off. …` (the rest depends on how the key is detected), `Log access is missing. Grant it again to detect the key.`, or `Teach the Snap Key again so it can be detected.`, plus a `Fix` button.
 - `status-paused`: `Paused`. WAITING says `Tap "Allow" on the pop-up.`, or `Connecting through Shizuku…` when Shizuku reads the logs; declined access says `Log access was declined. Wait a minute, then tap Connect and choose Allow.` Otherwise it says `Tap Connect to start listening for the Snap Key again.` Connect appears only when the switch is on, no warning shows and the app isn't waiting for consent.
 - `status-off`: without a warning, the master switch off shows `Turned off` / `The Snap Key does what Oppo set it to.` Warnings take priority over this title.
 - `status-details`: `Details` shows `Listening since <time> · <source>` (`Precise input via Shizuku`, `Logs via Shizuku` or `System logs`) and `Last key press <time>` or `No key press yet`.
@@ -32,7 +32,7 @@ Preconditions:
 
 ## Gotchas
 
-- `sk ui`, `tap` and `wait` run uiautomator, which suspends other accessibility services for a moment. The card can briefly read `Accessibility is off` even when the service is on. Trust `sk doctor`.
+- `sk ui`, `tap` and `wait` run uiautomator, which suspends other accessibility services for a moment. The card can briefly read `The SnapKey Map service is off` even when the service is on. Trust `sk doctor`.
 - The card updates every second, so the "Ns ago" text changes between dumps. Match it with `--contains "Last: press"`.
 - The user leaves the app off between tests. `Turned off` at the start isn't a bug.
 - `Paused` after a reboot is expected without Shizuku: Android asks for log access only while the app is in front.

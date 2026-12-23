@@ -234,7 +234,9 @@ fun HomeScreen(
         },
     )
     val warning = when {
-        !serviceOn -> "Accessibility is off. Turn it on to run your actions."
+        !serviceOn -> stringResource(
+            if (config.needsLogAccess) R.string.service_off_logs else R.string.service_off_key_event,
+        )
         config.needsLogAccess && !checks.hasLogPermission -> "Log access is missing. Grant it again to detect the key."
         !config.isTaught -> "Teach the Snap Key again so it can be detected."
         else -> null

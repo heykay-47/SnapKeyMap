@@ -40,6 +40,14 @@ class ShizukuLogService : Binder() {
             processes.values.forEach { it.destroy() }
             exitProcess(0)
         }
+        if (code == ENABLE_SERVICE_TRANSACTION) {
+            data.enforceInterface(DESCRIPTOR)
+            val result = enableOurService(::runSettings)
+            reply?.writeNoException()
+            reply?.writeInt(result.exitCode)
+            reply?.writeString(result.output)
+            return true
+        }
         if (code == GRANT_DND_TRANSACTION || code == SET_RINGER_TRANSACTION) {
             data.enforceInterface(DESCRIPTOR)
             val command = if (code == SET_RINGER_TRANSACTION) {
@@ -105,12 +113,26 @@ class ShizukuLogService : Binder() {
         return true
     }
 
+    /** Keeps error text out of the value, because the caller writes that value back. */
+    private fun runSettings(args: List<String>): ShizukuGrantResult {
+        val proc = ProcessBuilder(listOf("settings", "--user", "current") + args).start()
+        try {
+            if (!proc.waitFor(10, TimeUnit.SECONDS)) throw IOException("Shizuku command timed out")
+            val exitCode = proc.exitValue()
+            val output = if (exitCode == 0) proc.inputStream else proc.errorStream
+            return ShizukuGrantResult(exitCode, output.bufferedReader().use { it.readText() })
+        } finally {
+            proc.destroy()
+        }
+    }
+
     companion object {
         const val DESCRIPTOR = "com.heykay.snapkeymap.ShizukuLogService"
         const val LOGCAT = IBinder.FIRST_CALL_TRANSACTION
         const val INPUT = IBinder.FIRST_CALL_TRANSACTION + 1
         const val GRANT_DND_TRANSACTION = IBinder.FIRST_CALL_TRANSACTION + 2
         const val SET_RINGER_TRANSACTION = IBinder.FIRST_CALL_TRANSACTION + 3
+        const val ENABLE_SERVICE_TRANSACTION = IBinder.FIRST_CALL_TRANSACTION + 4
     }
 }
 
@@ -127,6 +149,9 @@ internal suspend fun grantDndAccessWithShizuku(context: Context): ShizukuGrantRe
 // A press waits this long for a stuck user service before the AudioManager fallback.
 internal suspend fun setRingerWithShizuku(context: Context, mode: Int): ShizukuGrantResult =
     ShizukuCommands.run(context, ShizukuLogService.SET_RINGER_TRANSACTION, mode, connectTimeoutMs = 5_000)
+
+internal suspend fun enableServiceWithShizuku(context: Context): ShizukuGrantResult =
+    ShizukuCommands.run(context, ShizukuLogService.ENABLE_SERVICE_TRANSACTION, connectTimeoutMs = 5_000)
 
 private object ShizukuCommands {
     private val main = Handler(Looper.getMainLooper())
