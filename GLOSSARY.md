@@ -9,7 +9,7 @@ The programmable hardware key on the Oppo Find X9. Its own system action is set 
 _Avoid_: quick key, shortcut button
 
 **Gesture**:
-One of four ways to use the **Snap Key**: Press, Double press, Press & hold, and Tap, then hold. Each gesture has at most one **Action**.
+One of five ways to use the **Snap Key**: Press, Double press, Triple press, Press & hold, and Tap, then hold. Each gesture has one **Action** and one **Lock-screen action**.
 _Avoid_: Trigger, click type
 
 **Learned key**:
@@ -34,9 +34,17 @@ _Avoid_: Test, preview
 The short message after an **Action** runs, such as "Vibrate". The user can hide confirmations. Errors and permission reminders still show.
 _Avoid_: Toast, pop-up
 
-**Paused app**:
-An app chosen by the user. While it is in front, **Actions** don't run and the **Snap Key** keeps its normal behaviour.
-_Avoid_: Excluded app, blocked app
+**Lock-screen action**:
+What a **Gesture** does while the lock screen is showing: the same **Action**, nothing, or a different **Action**.
+_Avoid_: Locked action, only when unlocked
+
+**App rule**:
+A choice for one app that applies while it is in front: either pause, so **Actions** don't run and the **Snap Key** keeps its normal behaviour, or use different **Actions**.
+_Avoid_: Paused app, excluded app, per-app profile
+
+**Vibration**:
+The pattern the phone plays when a **Gesture**'s **Action** runs or a **Ringer mode** changes, or Off.
+_Avoid_: Haptic, haptic feedback, buzz
 
 ## Ringer
 
