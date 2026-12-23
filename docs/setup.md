@@ -35,7 +35,7 @@ Test each gesture and check **Last:** in the Ready card. You can change actions 
 
 ## Log access (Shizuku & ADB)
 
-ColorOS does not pass the Snap Key to apps. SnapKey Map detects it from the system log, so it needs the `READ_LOGS` permission once. If your phone refuses that permission, the app can read the log through Shizuku instead.
+ColorOS does not pass the Snap Key to apps. SnapKey Map detects it from the system log, so it needs the `READ_LOGS` permission once.
 
 ### Shizuku (no computer)
 
@@ -44,7 +44,7 @@ ColorOS does not pass the Snap Key to apps. SnapKey Map detects it from the syst
 
 Keep Shizuku running. The app then reads logs through Shizuku and Android's device-logs prompt never appears. Shizuku may need starting again after a phone restart. If Shizuku stops, the app pauses until you allow Android's one-time device-log prompt or start Shizuku again. True Silent in ringer presets also needs Shizuku.
 
-If ColorOS blocks the grant, the app shows the error and uses Shizuku instead, so you can tap **Next**. Gestures then work only while Shizuku runs, and the app shows **Waiting for Shizuku** when it has stopped. To get the permission itself, see [ADB or Shizuku refuses to grant log access](troubleshooting.md#adb-or-shizuku-refuses-to-grant-log-access).
+If ColorOS blocks the grant, see [ADB or Shizuku refuses to grant log access](troubleshooting.md#adb-or-shizuku-refuses-to-grant-log-access). You can also go back and choose Computer (ADB).
 
 ### ADB (with a computer)
 
