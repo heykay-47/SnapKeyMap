@@ -7,7 +7,7 @@ The home screen widget shows the Profile in use and a short note below it. A tap
 - `widget-switch`: with no schedule in force, the note is `Active Profile`, or `Until <time>` if a schedule starts later. A tap makes the next Profile active and the app stays closed.
 - `widget-scheduled`: while the schedule applies, the widget shows its Profile with `Until <time>` or `All day`. If that Profile is also the active one, the note is `Active Profile`. A tap opens Home.
 - `widget-one-profile`: with one Profile, a tap opens Settings › Profiles.
-- `widget-off`: with the main switch off, the note is `Turned off`, or `Turned off · until <time>`. A tap still switches the Profile, never the main switch.
+- `widget-off`: with the main switch off, the note is `Turned off`, also during a schedule. A tap still switches the Profile, never the main switch.
 - `widget-private`: other apps can't switch the Profile.
 
 ## How to get to it (user POV)
