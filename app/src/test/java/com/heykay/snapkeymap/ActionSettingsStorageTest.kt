@@ -82,7 +82,7 @@ class ActionSettingsStorageTest {
     fun version13KeysLeftBehindAreIgnoredOnceTheNewOnesExist() {
         val prefs = FakePreferences(version13)
         ConfigStore(prefs) { false }.update {
-            it.withAction(Gesture.SINGLE, SnapAction.NoAction).withoutPausedApps()
+            it.withAction(Gesture.SINGLE, SnapAction.NoAction).copy(appRules = emptyMap())
                 .withAction(Gesture.DOUBLE, null, ActionPlace.LockScreen)
         }
         prefs.edit().putString("action_SINGLE", version13.getValue("action_SINGLE") as String)
@@ -167,7 +167,46 @@ class ActionSettingsStorageTest {
         val changed = config.withPaused("com.example.game", true)
         assertEquals(setOf("com.example.game"), changed.pausedApps)
         assertEquals(config, changed.withPaused("com.example.game", false))
-        assertEquals(mapOf("com.example.camera" to rule), changed.withoutPausedApps().appRules)
+        assertEquals("Only a pause can be ended", changed, changed.withPaused("com.example.camera", false))
+        assertEquals(mapOf("com.example.game" to AppRule.Pause), changed.withoutAppRule("com.example.camera").appRules)
+    }
+
+    @Test
+    fun anAppRuleIsWrittenClearedAndSwitchedOnlyInItsApp() {
+        val flashlight = SnapAction.Device(DeviceAction.FLASHLIGHT)
+        val camera = ActionPlace.App("com.example.camera")
+        val prefs = FakePreferences(version13)
+        val store = ConfigStore(prefs) { false }
+        val paused = store.config.value.appRules
+        fun after(change: (Config) -> Config): Map<String, AppRule> {
+            store.update(change)
+            assertEquals(store.config.value, load(prefs))
+            return store.config.value.appRules
+        }
+
+        val one = mapOf<Gesture, SnapAction>(Gesture.SINGLE to flashlight)
+        assertEquals(paused + ("com.example.camera" to AppRule.Use(one)), after { it.withAction(Gesture.SINGLE, flashlight, camera) })
+        assertEquals(flashlight, store.config.value.actionAt(Gesture.SINGLE, camera))
+        assertEquals(null, store.config.value.actionAt(Gesture.SINGLE, ActionPlace.App("com.example.other")))
+        assertEquals(
+            paused + ("com.example.camera" to AppRule.Use(one + (Gesture.DOUBLE to SnapAction.NoAction))),
+            after { it.withAction(Gesture.DOUBLE, SnapAction.NoAction, camera) },
+        )
+        assertEquals(paused + ("com.example.camera" to AppRule.Use(one)), after { it.withAction(Gesture.DOUBLE, null, camera) })
+        assertEquals("The last action takes the rule with it", paused, after { it.withAction(Gesture.SINGLE, null, camera) })
+
+        after { it.withAction(Gesture.SINGLE, flashlight, camera) }
+        val nowPaused = paused + ("com.example.camera" to AppRule.Pause)
+        assertEquals(nowPaused, after { it.withPaused("com.example.camera", true) })
+        assertEquals("Same action keeps the pause", nowPaused, after { it.withAction(Gesture.SINGLE, null, camera) })
+        assertEquals(paused, after { it.withPaused("com.example.camera", false) })
+    }
+
+    @Test
+    fun anAppRuleThatChangesNothingIsNotKept() {
+        val store = ConfigStore(FakePreferences(emptyMap())) { false }
+        store.update { it.copy(appRules = mapOf("com.example.camera" to AppRule.Use(emptyMap()), "com.example.game" to AppRule.Pause)) }
+        assertEquals(mapOf("com.example.game" to AppRule.Pause), store.config.value.appRules)
     }
 
     @Test

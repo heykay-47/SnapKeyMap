@@ -73,4 +73,19 @@ class VibrationsTest {
         assertEquals("Ring: Long buzz · Vibrate: Triple click", summary(ringer, SnapAction.NoAction))
         assertEquals("Tick · Ring: Long buzz · Vibrate: Triple click", summary(flashlight, ringer))
     }
+
+    @Test
+    fun theSummaryCoversAppRules() {
+        val ringer = SnapAction.Ringer(listOf(RingerMode.RING, RingerMode.VIBRATE))
+        val nothing = Config().withActions(emptyMap())
+        fun summary(config: Config) = vibrationSummary(
+            config.withAction(Gesture.SINGLE, ringer, ActionPlace.App("com.example.camera")), Gesture.SINGLE, EnglishTexts,
+        )
+        assertEquals("Ring: Long buzz · Vibrate: Triple click", summary(nothing))
+        assertEquals(
+            "Tick · Ring: Long buzz · Vibrate: Triple click",
+            summary(nothing.withAction(Gesture.SINGLE, SnapAction.Device(DeviceAction.FLASHLIGHT))),
+        )
+        assertTrue(nothing.withPaused("com.example.camera", true).actionsOf(Gesture.SINGLE).isEmpty())
+    }
 }

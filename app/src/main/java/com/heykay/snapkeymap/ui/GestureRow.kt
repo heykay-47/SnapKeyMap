@@ -35,7 +35,10 @@ import com.heykay.snapkeymap.SnapAction
 import com.heykay.snapkeymap.SnapEngine
 import com.heykay.snapkeymap.texts
 
-/** [lockScreenAction] is null when the gesture does the same on the lock screen, and then the row doesn't mention it. */
+/**
+ * [lockScreenAction] is null when the gesture does the same on the lock screen, and then the row doesn't mention it.
+ * With [sameAsNormal], [action] is the normal one and the row says so. [clickLabel] is what TalkBack says a tap does.
+ */
 @Composable
 internal fun GestureRow(
     gesture: Gesture,
@@ -44,9 +47,11 @@ internal fun GestureRow(
     lockScreenAction: SnapAction?,
     onClick: () -> Unit,
     onTry: (() -> Unit)? = null,
+    sameAsNormal: Boolean = false,
+    clickLabel: String? = null,
 ) {
     ListItem(
-        modifier = Modifier.clickable(enabled = available, onClick = onClick),
+        modifier = Modifier.clickable(enabled = available, onClickLabel = clickLabel, onClick = onClick),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = { Icon(gestureIcon(gesture), contentDescription = null) },
         headlineContent = { Text(stringResource(gesture.title)) },
@@ -54,7 +59,15 @@ internal fun GestureRow(
             if (available) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     val normal = actionLabel(action)
-                    ActionLine(actionIcon(action), normal.shown, normal.spoken)
+                    if (sameAsNormal) {
+                        ActionLine(
+                            actionIcon(action),
+                            stringResource(R.string.same_action_line, normal.shown),
+                            stringResource(R.string.same_action_line, normal.spoken),
+                        )
+                    } else {
+                        ActionLine(actionIcon(action), normal.shown, normal.spoken)
+                    }
                     if (lockScreenAction != null) {
                         val locked = actionLabel(lockScreenAction)
                         ActionLine(

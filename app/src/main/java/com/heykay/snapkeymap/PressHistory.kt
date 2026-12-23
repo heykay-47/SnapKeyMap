@@ -36,16 +36,19 @@ internal sealed interface PressOutcome {
     /** The Gesture was set to Do nothing, or had no Action, in [source]. [app] is set when that is an App rule. */
     data class DoNothing(val source: ActionSource, val app: String?) : PressOutcome
 
-    /** [source] is the setting that [action] came from. */
-    data class Ran(val action: SnapAction, val source: ActionSource, val result: ActionResult) : PressOutcome
+    /** [source] is the setting that [action] came from. [app] is set when that is an App rule. */
+    data class Ran(
+        val action: SnapAction, val source: ActionSource, val result: ActionResult, val app: String? = null,
+    ) : PressOutcome
 }
 
 internal fun Resolution.outcome(foregroundApp: String?): PressOutcome = when (this) {
     Resolution.Paused -> PressOutcome.Paused(foregroundApp)
-    is Resolution.Run ->
-        if (action == SnapAction.NoAction) {
-            PressOutcome.DoNothing(source, foregroundApp.takeIf { source == ActionSource.APP_RULE })
-        } else PressOutcome.Ran(action, source, ActionResult.Started())
+    is Resolution.Run -> {
+        val app = foregroundApp.takeIf { source == ActionSource.APP_RULE }
+        if (action == SnapAction.NoAction) PressOutcome.DoNothing(source, app)
+        else PressOutcome.Ran(action, source, ActionResult.Started(), app)
+    }
 }
 
 /** One press of the Snap Key. [atMs] counts from boot. [gesture] is null for a press that didn't become one. */
@@ -121,8 +124,13 @@ internal fun PressOutcome.lines(texts: Texts, spoken: Boolean = false, appName: 
         )
         is PressOutcome.Ran -> {
             val label = if (spoken) action.spokenLabel(texts) else action.label(texts)
-            // The same words as on Home, so it's clear why something other than the normal Action ran.
-            val ran = if (source == ActionSource.LOCK_SCREEN) texts.get(R.string.lock_screen_line, label) else label
+            // Says why something other than the normal Action ran. The lock screen has the same words as on Home.
+            val ran = when (source) {
+                ActionSource.LOCK_SCREEN -> texts.get(R.string.lock_screen_line, label)
+                ActionSource.APP_RULE -> app?.let(appName)?.let { texts.get(R.string.press_app_rule_in, it, label) }
+                    ?: texts.get(R.string.press_app_rule, label)
+                else -> label
+            }
             listOf(ran) + when (result) {
                 is ActionResult.Started -> listOfNotNull(texts.get(R.string.press_started), result.reminder)
                 is ActionResult.Done -> listOfNotNull(result.message, result.reminder)

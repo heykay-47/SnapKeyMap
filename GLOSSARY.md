@@ -63,7 +63,7 @@ What a **Gesture** does while the screen is off, if it should differ from what i
 _Avoid_: Sleep action, always-on action
 
 **App rule**:
-A choice for one app that applies while it is in front: either pause, so **Actions** don't run and the **Snap Key** keeps its normal behaviour, or use different **Actions**.
+A choice for one app that applies while it is in front: either pause, so **Actions** don't run and the **Snap Key** keeps its normal behaviour, or use different **Actions**. A **Gesture** without an **Action** in the rule does what it normally does. A rule that changes nothing isn't kept.
 _Avoid_: Paused app, excluded app, per-app profile
 
 **Profile**:

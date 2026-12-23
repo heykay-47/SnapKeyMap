@@ -150,6 +150,25 @@ class BugReportTest {
     }
 
     @Test
+    fun appRulesAreReportedByCountAndKindOnly() {
+        val config = Config(appRules = mapOf(
+            "com.secret.bank" to AppRule.Pause,
+            "com.secret.game" to AppRule.Pause,
+            "com.secret.camera" to AppRule.Use(mapOf(
+                Gesture.SINGLE to SnapAction.OpenApp("com.secret.chat", "Secret chat"),
+                Gesture.LONG to SnapAction.NoAction,
+            )),
+            "com.secret.maps" to AppRule.Use(mapOf(Gesture.SINGLE to SnapAction.OpenApp("com.secret.mail", "Secret mail"))),
+        ))
+        val report = buildReport(info, config, emptyList(), timeFormat)
+        val url = URLDecoder.decode(bugReportUrl(info, config, null, timeFormat), "UTF-8")
+        for (text in listOf(report, url)) {
+            assertTrue(text, "App rules: 2 paused, 2 with own actions; Press: Open an app (2); Press & hold: Do nothing (1)" in text)
+            assertFalse(text, text.contains("secret", ignoreCase = true))
+        }
+    }
+
+    @Test
     fun reportTextStaysTheSame() {
         val config = Config(
             grantMethod = GrantMethod.SHIZUKU,
@@ -195,6 +214,7 @@ class BugReportTest {
             Triple press: Open an app; vibration: Tick; lock screen: same
             Press & hold: Open a link; vibration: Click; lock screen: same
             Tap, then hold: Open or leave an app; vibration: Double click; lock screen: same
+            App rules: none
 
             Last 20 detections:
             Press at time-0 [SYSTEM_LOG]

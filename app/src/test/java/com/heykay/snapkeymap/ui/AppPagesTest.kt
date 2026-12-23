@@ -1,6 +1,6 @@
 package com.heykay.snapkeymap.ui
 
-import com.heykay.snapkeymap.GESTURE_PLACES
+import com.heykay.snapkeymap.ActionPlace
 import com.heykay.snapkeymap.Gesture
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -36,11 +36,23 @@ class AppPagesTest {
     }
 
     @Test fun eachGestureAndPlaceHasItsOwnPage() {
-        val picks = Gesture.entries.flatMap { gesture -> GESTURE_PLACES.map { gesture to it } }
+        val places = listOf(
+            ActionPlace.Normal, ActionPlace.LockScreen,
+            ActionPlace.App("com.example.camera"), ActionPlace.App("com.example.lock_screen"),
+        )
+        val picks = Gesture.entries.flatMap { gesture -> places.map { gesture to it } }
         val routes = picks.map { (gesture, place) -> pickRoute(gesture, place) }
         assertEquals(picks, routes.map(::pickedIn))
         assertEquals(picks.size, routes.toSet().size)
         for (route in listOf("home", "settings", "log-access")) assertNull(pickedIn(route))
+    }
+
+    @Test fun eachAppRuleHasItsOwnPage() {
+        assertEquals("com.example.camera", appRuleIn(appRuleRoute("com.example.camera")))
+        for (route in listOf("home", "app-rules", "add-app-rule", "pick:SINGLE:app:com.example.camera")) {
+            assertNull(route, appRuleIn(route))
+        }
+        assertNull(pickedIn(appRuleRoute("com.example.camera")))
     }
 
     @Test fun teachingOpensOverThePageOnScreenAndBackReturnsToIt() {
