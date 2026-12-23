@@ -54,7 +54,7 @@
     <string name="telegram_group_url" translatable="false">https://t.me/snapkeymap</string>
     <string name="fdroid_url" translatable="false">https://f-droid.org/en/packages/com.heykay.snapkeymap/</string>
     <string name="obtainium_url" translatable="false" formatted="false">https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.heykay.snapkeymap%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fheykay-47%2FSnapKeyMap%22%2C%22author%22%3A%22heykay-47%22%2C%22name%22%3A%22SnapKey%20Map%22%7D</string>
-    <string name="service_description">Lets SnapKey Map notice when you press the Snap Key and run the action you picked: open an app, take a screenshot, go home, and so on. It can receive hardware key events from other apps when Android delivers them. It acts only on the key you taught it and lets other keys through unchanged. It checks package and class names in window events to identify app activities and pause in apps you choose. It does not read what is on your screen.</string>
+    <string name="service_description">Lets SnapKey Map notice when you press the Snap Key and run the action you picked: open an app, take a screenshot, go home, and so on. It can receive hardware key events from other apps when Android delivers them. It acts only on the key you taught it and lets other keys through unchanged. It checks package and class names in window events to tell which app is in front, so it can pause in apps you choose or leave the one you chose to open. It does not read what is on your screen.</string>
 
     <!-- Gestures -->
     <string name="gesture_single">Press</string>
@@ -72,6 +72,7 @@
     <!-- Actions -->
     <string name="action_do_nothing">Do nothing</string>
     <string name="action_open">Open %1$s</string>
+    <string name="action_open_or_leave">Open or leave %1$s</string>
     <string name="action_call">Call %1$s</string>
     <string name="action_flashlight">Flashlight on / off</string>
     <string name="action_do_not_disturb">Do Not Disturb on / off</string>
@@ -99,6 +100,10 @@
     <string name="action_nfc_panel">NFC panel</string>
     <string name="action_internet_panel">Internet / mobile data panel</string>
 
+    <!-- Action picker -->
+    <string name="open_or_leave_title">Open or leave</string>
+    <string name="open_or_leave_description">If the app you pick is already in front, go to the home screen instead.</string>
+
     <!-- Ringer modes -->
     <string name="ringer_ring">Ring</string>
     <string name="ringer_vibrate">Vibrate</string>
@@ -121,6 +126,7 @@
     <string name="no_app_can_do">No app can do that: %1$s</string>
     <string name="circle_to_search_unavailable">Circle to Search isn\'t available. Set Google as your digital assistant app.</string>
     <string name="service_needed">Turn on the SnapKey Map service first</string>
+    <string name="service_needed_to_leave">Turn on the SnapKey Map service to leave apps with the Snap Key</string>
     <string name="flashlight_in_use">Flashlight isn\'t available while the camera is in use</string>
     <string name="flashlight_missing">This phone has no flashlight</string>
     <string name="flashlight_off">Flashlight off</string>

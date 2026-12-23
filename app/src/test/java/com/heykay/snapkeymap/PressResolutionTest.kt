@@ -72,6 +72,14 @@ class PressResolutionTest {
     }
 
     @Test
+    fun pausingAnAppStopsAPressFromLeavingIt() {
+        val openOrLeave = SnapAction.OpenApp(paused, "Paused", leaveWhenInFront = true)
+        val config = everything.withActions(mapOf(Gesture.SINGLE to openOrLeave))
+        assertEquals(Resolution.Run(openOrLeave, ActionSource.ACTIVE_PROFILE), config.resolve(Gesture.SINGLE, inUse))
+        assertEquals(Resolution.Paused, config.resolve(Gesture.SINGLE, inUse.copy(foregroundApp = paused)))
+    }
+
+    @Test
     fun schedulesCanCrossMidnightAndEndBeforeTheirLastMinute() {
         val night = ProfileSchedule("night", 22 * 60, 7 * 60)
         listOf(22 * 60, 23 * 60 + 59, 0, 7 * 60 - 1).forEach { assertTrue("$it", night.includes(it)) }

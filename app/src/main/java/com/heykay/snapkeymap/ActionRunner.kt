@@ -53,11 +53,7 @@ object ActionRunner {
         try {
             when (action) {
                 SnapAction.NoAction -> Unit
-                is SnapAction.OpenApp -> {
-                    val intent = context.packageManager.getLaunchIntentForPackage(action.packageName)
-                    if (intent == null) toast(context, R.string.app_not_installed_any_more, action.appName)
-                    else start(context, intent.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
-                }
+                is SnapAction.OpenApp -> openApp(context, action)
                 is SnapAction.OpenShortcut -> {
                     val intent = Intent.parseUri(action.intentUri, Intent.URI_INTENT_SCHEME).apply {
                         selector = null
@@ -86,6 +82,25 @@ object ActionRunner {
         } catch (e: Exception) {
             val texts = context.texts
             toast(context, failureMessage(texts, texts.get(R.string.run_action_failed, action.label(texts)), e))
+        }
+    }
+
+    private fun openApp(context: Context, action: SnapAction.OpenApp) {
+        val intent = context.packageManager.getLaunchIntentForPackage(action.packageName)
+        if (intent == null) {
+            toast(context, R.string.app_not_installed_any_more, action.appName)
+            return
+        }
+        intent.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        if (!action.leaveWhenInFront) {
+            start(context, intent)
+        } else if (SnapAccessibilityService.instance == null) {
+            start(context, intent)
+            needAccess(context, AccessNeed.SERVICE, R.string.service_needed_to_leave)
+        } else when (SnapEngine.openOrLeave(action.packageName)) {
+            AppStep.OPEN -> start(context, intent)
+            AppStep.LEAVE -> global(context, AccessibilityService.GLOBAL_ACTION_HOME)
+            AppStep.WAIT -> Unit
         }
     }
 

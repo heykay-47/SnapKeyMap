@@ -113,6 +113,7 @@ class BugReportTest {
             Gesture.DOUBLE to SnapAction.Ringer(RingerMode.entries.toList()),
             Gesture.TRIPLE to SnapAction.OpenApp("com.whatsapp", "WhatsApp"),
             Gesture.LONG to SnapAction.OpenLink("https://example.com"),
+            Gesture.TAP_HOLD to SnapAction.OpenApp("com.whatsapp", "WhatsApp", leaveWhenInFront = true),
         ))
         val detections = Gesture.entries.mapIndexed { index, gesture ->
             SnapEngine.Detected(gesture, index.toLong(), DetectionSource.SYSTEM_LOG)
@@ -139,7 +140,7 @@ class BugReportTest {
             Double press: Ringer: Ring → Vibrate → Silent; vibration: Ring Long buzz, Vibrate Triple click, Silent Heavy click; unlocked-only: off
             Triple press: Open an app; vibration: Tick; unlocked-only: off
             Press & hold: Open a link; vibration: Click; unlocked-only: off
-            Tap, then hold: Do nothing; vibration: Double click; unlocked-only: off
+            Tap, then hold: Open or leave an app; vibration: Double click; unlocked-only: off
 
             Last 20 detections:
             Press at time-0 [SYSTEM_LOG]
