@@ -22,6 +22,7 @@ A Profile is a set of actions, one for each gesture. The user can keep up to 20,
 
 Preconditions:
 
+- Starting settings: the main switch is on, the schedule is off, no Profile is called `Test`, and `Press` and `Double press` run harmless actions.
 - Baseline from the README. Record the Profiles, the active one, the schedule and `sk ui` of each Profile's gestures.
 - Profile names are private, so keep dumps local. Use new Profiles for the journey and delete them at the end.
 

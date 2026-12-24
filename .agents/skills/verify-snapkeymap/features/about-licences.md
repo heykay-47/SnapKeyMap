@@ -21,6 +21,7 @@ About shows the app's name, version and author, links to the source code and to 
 
 Preconditions:
 
+- Starting settings: any.
 - Baseline from the README. Nothing is changed, so nothing needs restoring.
 
 - **Open About.** Run `sk tap Settings --expect Timing`, scroll down, then `sk tap "About SnapKey Map" --expect "Open-source licences"`, then `sk ui about`. The text shows `Version <versionName> · By Krithik (heykay-47)`, matching `sk doctor`.

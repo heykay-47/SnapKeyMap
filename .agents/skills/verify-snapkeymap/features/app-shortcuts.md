@@ -17,6 +17,7 @@ Long-pressing SnapKey Map's icon in the launcher offers two shortcuts. `Use Snap
 
 Preconditions:
 
+- Starting settings: any.
 - Baseline from the README. Record Home's bar. The app must have run once since it was installed.
 - The launcher isn't part of SnapKey Map, so ask before driving it, or ask the user to tap.
 

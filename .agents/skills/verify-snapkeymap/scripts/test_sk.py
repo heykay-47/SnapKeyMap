@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 import contextlib
+import fcntl
 import importlib.machinery
 import importlib.util
 import io
 import os
+import re
 from pathlib import Path
 import tempfile
 import unittest
@@ -108,6 +110,9 @@ class HelperTests(unittest.TestCase):
             "pm clear com.heykay.snapkeymap",
             "am force-stop com.heykay.snapkeymap",
             "am force-stop $PKG",
+            "settings put secure enabled_accessibility_services '\"\"'",  # 2026-12-24: replaced the whole list
+            "cmd statusbar expand-notifications",  # 2026-12-24: a screenshot then held private messages
+            "dumpsys notification --noredact | grep android.title",
         )
         for command in done:
             with self.subTest(command=command):
@@ -119,6 +124,7 @@ class HelperTests(unittest.TestCase):
 
     def test_sh_runs_safe_commands_and_agreed_ones(self):
         safe = ("date +%s", "settings get global auto_time", "cmd uimode night yes", "input keyevent HOME",
+                "settings get secure enabled_accessibility_services", "dumpsys notification", "cmd statusbar expand-settings",
                 "input keyevent 3; sleep 26", "settings put system accelerometer_rotation 0",
                 "am force-stop com.example.other", "dumpsys power | grep mWakefulness")
         for command in safe:
@@ -128,6 +134,18 @@ class HelperTests(unittest.TestCase):
         self.run_cli("sh", "reboot", "--user-agreed", "yes, restart it")
         self.assertEqual(self.scripts, [c + "\n" for c in (*safe, "reboot")])
         self.assertIn("yes, restart it", (self.folder / "actions.log").read_text())
+
+    def test_only_one_sk_drives_the_phone(self):
+        # 2026-12-24: two scripts ran at once and overwrote each other.
+        with open(self.folder / ".lock", "w") as other:
+            other.write("sh")
+            other.flush()
+            fcntl.flock(other, fcntl.LOCK_EX)
+            self.assertIn("`sk sh` is still driving", self.run_cli("sh", "date", rejected=True)[1])
+        self.assertEqual(self.scripts, [])
+        self.run_cli("sh", "date")
+        self.run_cli("sh", "date")
+        self.assertEqual(len(self.scripts), 2)
 
     def test_sh_passes_failures_on(self):
         self.script_output = "no such thing\n\nsk-exit=3\n"
@@ -142,6 +160,19 @@ class HelperTests(unittest.TestCase):
             for number, line in enumerate(path.read_text().splitlines(), 1):
                 with self.subTest(file=path.name, line=number):
                     self.assertNotRegex(line, r"adb(\.exe)? shell ", "use `sk sh` instead of raw adb")
+
+    def test_guides_name_their_starting_settings(self):
+        # Reviews of #64, #95, #125, #133 and #136 each found steps that only worked from the author's own settings.
+        guides = sorted((Path(__file__).parent.parent / "features").glob("*.md"))
+        self.assertGreater(len(guides), 1)
+        for path in guides:
+            if path.name == "README.md":
+                continue
+            with self.subTest(file=path.name):
+                text = path.read_text()
+                self.assertEqual(re.findall(r"^## (.+)$", text, re.M),
+                                 ["Sub-features", "How to get to it (user POV)", "Driving it with sk", "Gotchas"])
+                self.assertRegex(text, r"(?m)^Preconditions:\n\n- Starting settings: \S")
 
     def test_default_ui_privacy_and_valid_artifacts(self):
         foreign = node("PRIVATE_TEXT", "private.pkg", secret="PRIVATE_ATTRIBUTE")

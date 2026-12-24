@@ -17,6 +17,7 @@ Details on the status card contains Copy report and Report a bug. The first writ
 
 Preconditions:
 
+- Starting settings: any.
 - Baseline from the README. Ask before replacing the clipboard or opening the browser.
 - Stop before submitting anything to GitHub or entering credentials.
 

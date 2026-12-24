@@ -4,6 +4,7 @@
 Run `sk --help` for the commands. Evidence goes to ~/snapkeymap-verify/<run>/.
 """
 import argparse
+import fcntl
 import os
 import re
 import shutil
@@ -46,6 +47,11 @@ UNSAFE = [
     (r"\b(pm|cmd\s+package)\s+(clear|uninstall)\b", "it erases an app's data"),
     (r"\bam\s+(force-stop|kill)\s+(--user\s+\S+\s+)?[\"']?(\$|" + re.escape(PACKAGE) + ")",
      "it stops key detection. Send the app to the background with `input keyevent HOME`"),
+    (r"\bsettings\b[^;|&\n]*\b(put|delete)\s+secure\s+(enabled_accessibility_services|accessibility_enabled)\b",
+     "it replaces the whole list, so the user's other accessibility services turn off too. Turn only ours off or on with "
+     f"`cmd statusbar click-tile {PACKAGE}/{PACKAGE}.ServiceTileService`"),
+    (r"\bexpand-notifications\b|--noredact\b",
+     "it shows the user's private messages. `dumpsys notification` without that option still lists our notification"),
 ]
 
 
@@ -373,6 +379,22 @@ def cmd_scroll(args):
     time.sleep(0.6)
 
 
+def take_phone(command):
+    """Lets one `sk` drive the phone at a time. Two at once tap on each other's screens. The lock ends with the process."""
+    CURRENT.parent.mkdir(parents=True, exist_ok=True)
+    lock = open(CURRENT.with_name(".lock"), "a+")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        lock.seek(0)
+        sys.exit(f"BLOCKED: `sk {lock.read().strip()}` is still driving the phone. Wait for it to finish, and run phone "
+                 "commands one after another.")
+    lock.truncate(0)
+    lock.write(command)
+    lock.flush()
+    return lock
+
+
 def cmd_sh(args):
     script = sys.stdin.read() if args.command == "-" else args.command
     reasons = [reason for pattern, reason in UNSAFE if re.search(pattern, script)]
@@ -533,7 +555,8 @@ def main():
     s.set_defaults(fn=cmd_logcat)
     sub.add_parser("finish", help="stop what this run started and list the evidence").set_defaults(fn=cmd_finish)
     args = p.parse_args()
-    args.fn(args)
+    with take_phone(args.cmd):
+        args.fn(args)
 
 
 if __name__ == "__main__":

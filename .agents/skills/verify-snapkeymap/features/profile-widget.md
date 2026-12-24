@@ -19,6 +19,7 @@ The home screen widget shows the Profile in use and a short note below it. A tap
 
 Preconditions:
 
+- Starting settings: at least two Profiles, with the schedule off. If a Profile is missing, add one and delete it at the end.
 - Baseline from the README. Record the active Profile, the schedule and the main switch.
 - The launcher isn't part of SnapKey Map, so ask before driving it, or ask the user to add the widget and tap it.
 - Profile names are private, so keep screenshots local.

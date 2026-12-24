@@ -32,10 +32,11 @@ Run `scripts/check` before you push. CI runs the same command. It needs no Andro
 | Describe a Shizuku helper process with `shizukuHelper`. | `scripts/check-changes` (`shizuku-helper`) |
 | Keep text about unreleased app changes out of `README.md` and the website pages in `docs/`. Put it on the `docs/<version>-release` branch. | `scripts/check-changes` (`live-text`) |
 | Run phone commands through `sk`, never raw `adb shell`. | `sk sh` refuses unsafe commands, and `test_sk.py` checks the guide |
+| Let only one `sk` drive the phone at a time. | `sk` takes a lock |
 | Say what a new action really did. | The compiler: every branch in `ActionRunner` returns an `ActionResult` |
 | List every permission in `app/expected-permissions.txt`. | The build workflow compares it with the APK |
 | Match `versionCode` to `versionName`. | `app/build.gradle.kts` |
-| Write phone guide steps that work from any starting settings, or say which settings they need. | Nothing yet |
+| Write phone guide steps that work from any starting settings, or say which settings they need. | `test_sk.py` requires `Starting settings:` in every guide. Whether it is complete is checked in review |
 
 A line that needs an exception ends with `// allow(<rule>): <reason>; until <YYYY-MM-DD>; approved by <name>`. Ask the maintainer first, and never fill in the approval yourself.
 

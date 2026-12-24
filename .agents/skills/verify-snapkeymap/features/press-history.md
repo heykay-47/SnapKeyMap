@@ -20,6 +20,7 @@ A page in Help & feedback that lists the last 50 presses, newest first. Each ent
 
 Preconditions:
 
+- Starting settings: the main switch is on, no schedule applies now, and the app in front has no App rule.
 - Baseline from the README. The status card reads `Ready`, and the user is there to press the key.
 - `Press` runs a harmless action such as Flashlight. Record the torch state.
 - App names in the list are private. Keep dumps and screenshots local.

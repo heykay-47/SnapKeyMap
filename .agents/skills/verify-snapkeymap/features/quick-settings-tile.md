@@ -19,6 +19,7 @@ The Snap Key tile flips the same value as the `Use SnapKey Map` bar on Home. It 
 
 Preconditions:
 
+- Starting settings: any.
 - Baseline from the README. Record the bar, the real card state and tile layout before changing anything.
 - The tile must be present. Ask before adding it, and agree whether it stays after the test.
 - On this phone, approved temporary addition works with `sk sh "cmd statusbar add-tile com.heykay.snapkeymap/.SnapTileService"`. Removal uses `remove-tile` with the same component. Record `settings get secure sysui_qs_tiles` first; compare the list after removal. Never rewrite the whole list. ColorOS doesn't write the added tile into `sysui_qs_tiles`, so also prove removal with a panel dump that has no `Snap Key` node.

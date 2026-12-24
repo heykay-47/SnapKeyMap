@@ -24,6 +24,7 @@ The `Use SnapKey Map` bar at the top of Home turns SnapKey Map on and off. Off h
 
 Preconditions:
 
+- Starting settings: any, except for **Live detection**: the main switch is on and `Press` runs a harmless action.
 - Baseline from the README.
 - Record the bar's state from a screenshot before you touch it. A warning title appears only while the bar is on.
 

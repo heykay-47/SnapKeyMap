@@ -18,6 +18,7 @@ Help & feedback has four groups: Getting started, Troubleshooting, Questions and
 
 Preconditions:
 
+- Starting settings: any.
 - Baseline from the README.
 - For `setup-rerun`: the user has agreed. The run clears `setupComplete` and the stored grant method, so Home stays hidden until setup is finished again.
 

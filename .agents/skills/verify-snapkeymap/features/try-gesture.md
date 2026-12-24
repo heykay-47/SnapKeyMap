@@ -21,6 +21,7 @@ The play button beside an assigned gesture runs its action without a Snap Key pr
 
 Preconditions:
 
+- Starting settings: the gesture you Try runs a harmless action. Any other settings.
 - Baseline from the README. Read the assigned action before every Try tap.
 - Use only a harmless action such as Flashlight. Never Try Airplane mode, Mobile data, Lock the screen, Power menu, Call a contact or Open a link.
 - Record the initial torch state. If a temporary Flashlight mapping is necessary, record and restore the original action.

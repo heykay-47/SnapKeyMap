@@ -16,6 +16,7 @@ The Backup & restore group in Settings saves the current configuration to a JSON
 
 Preconditions:
 
+- Starting settings: any.
 - Baseline from the README. The user approves the file-picker and same-file restore check.
 - Restore only the current backup created by this run. Keep its contents out of chat, logs, Git and screenshots.
 - Choose two unique test filenames. Leave existing backups alone.

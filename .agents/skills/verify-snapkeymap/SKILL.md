@@ -18,6 +18,8 @@ All commands run from the repo root. The helper is `.agents/skills/verify-snapke
 - **Keep the installed app intact.** Never `pm clear`, uninstall, or force-stop it. Clear and uninstall erase the taught key, actions and setup; force-stop interrupts detection. Re-granting READ_LOGS needs Shizuku or the user's help under ColorOS permission monitoring. Report fresh-install journeys as not run.
 - **Restore what you change.** Record settings with `sk ui` and `sk shot`, then restore them before `sk finish`. Ask before dismissing a one-time hint or replacing the clipboard; these changes cannot be restored by toggling a setting back.
 - **Take over only with consent.** If another app is in front or focus is unknown, stop. After the user's approval, `sk launch --take-over` permits the launch. Use `--all` for system windows only when that window is part of the agreed journey. Screenshots and logcat can include private data; capture only what the journey needs.
+- **One command at a time.** `sk` refuses to run while another `sk` drives the phone.
+- **Stop at the first miss.** After a tap that found nothing, the phone shows another screen than you think. In a script for `sk sh -`, exit there. Never type or press keys after it.
 - **Run harmless actions only.** Prefer Flashlight and restore its starting state. Never Try Airplane mode, Mobile data, Lock the screen, Power menu, Call a contact or Open a link during this pass.
 - **The user switches the app off between tests.** Read the `Use SnapKey Map` bar at the top of Home before you conclude anything about detection.
 - **A person has to press the Snap Key.** `sendevent` is denied, and injected key events skip precise (`getevent`) detection. When a journey needs real presses, ask the user to press, and say exactly which gesture and how many times.
@@ -84,7 +86,7 @@ Stable handles in the app (see `features/` for each journey):
 - Press history, in Help & feedback: each press is one node whose content description holds the gesture, the time and what happened. `Clear` empties the list.
 - Back arrow on every inner screen: `Back`.
 
-For anything else on the phone, use `sk sh "<command>"`, or `sk sh - < script.sh` for several commands at once. Never call `adb shell` yourself. `sk sh` refuses commands that move the clock, lock or restart the phone, turn auto-rotate on, erase an app's data or stop SnapKey Map. If the user agreed to one, pass their words with `--user-agreed`.
+For anything else on the phone, use `sk sh "<command>"`, or `sk sh - < script.sh` for several commands at once. Never call `adb shell` yourself. `sk sh` refuses commands that move the clock, lock or restart the phone, turn auto-rotate on, erase an app's data, stop SnapKey Map, replace the list of accessibility services or show private notifications. If the user agreed to one, pass their words with `--user-agreed`.
 
 ## Evidence
 
