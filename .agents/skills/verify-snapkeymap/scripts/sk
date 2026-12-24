@@ -40,16 +40,20 @@ IDLE_FOREGROUND = {PACKAGE, "com.android.launcher", "com.android.systemui", "Not
 
 # Phone commands that changed something the user relies on, or that only the user can undo. `sk sh` refuses them.
 UNSAFE = [
-    (r"\bset-time(zone)?\b|\bdate\s+(-s\b|\d{8})|\bsettings\b[^;|&\n]*\b(put|delete)\s+global\s+(auto_time|time_zone)",
+    (r"\bset-time(zone)?\b|\bdate\s+(-s\b|--set\b|\d{8})|\btime(_zone)?_detector\s+set|"
+     r"\bsettings\b[^;|&\n]*\b(put|delete)\b[^;|&\n]*\b(auto_time|time_zone)",
      "it moves the phone's clock, which can skip the user's alarms or set them off. Ask the user to change the time"),
     (r"\bmonkey\b|\buser-rotation\s+free\b|\baccelerometer_rotation\s+[\"']?1", "it turns auto-rotate on. To open the app, use `sk launch`"),
-    (r"\bKEYCODE_(SLEEP|SOFT_SLEEP|POWER)\b|\bkeyevent\b[^;|&\n]*\s[\"']?(26|223|276|POWER|SLEEP|SOFT_SLEEP)\b",
+    (r"\block-now\b|\block_?settings\b|\bKEYCODE_(SLEEP|SOFT_SLEEP|POWER)\b|\bkeyevent\b[^;|&\n]*\s[\"']?(26|223|276|POWER|SLEEP|SOFT_SLEEP)\b",
      "it can lock the phone, and only the user can unlock it. Ask the user to turn the screen off"),
     (r"\breboot\b|\bsvc\s+power\s+(reboot|shutdown)\b", "only the user can unlock the phone afterwards"),
     (r"\b(pm|cmd\s+package)\s+(clear|uninstall)\b", "it erases an app's data"),
-    (r"\bam\s+(force-stop|kill)\s+(--user\s+\S+\s+)?[\"']?(\$|" + re.escape(PACKAGE) + ")",
+    (r"\bsettings\b[^;|&\n]*\breset\b", "it erases settings that can't be read back"),
+    (r"\b(am|cmd\s+activity)\s+(force-stop|kill|crash)\s+(--user\s+\S+\s+)?[\"']?(\$|" + re.escape(PACKAGE) + r")|"
+     r"\bp?kill\b[^;|&\n]*" + re.escape(PACKAGE) + r"|\bdisable(-user)?\b[^;|&\n]*" + re.escape(PACKAGE),
      "it stops key detection. Send the app to the background with `input keyevent HOME`"),
-    (r"\bsettings\b[^;|&\n]*\b(put|delete)\s+secure\s+(enabled_accessibility_services|accessibility_enabled)\b",
+    (r"\bsettings\b[^;|&\n]*\b(put|delete)\b[^;|&\n]*\b(enabled_accessibility_services|accessibility_enabled)\b|"
+     r"\bcontent\s+(insert|update|delete)\b[^;|&\n]*//settings",
      "it replaces the whole list, so the user's other accessibility services turn off too. Turn only ours off or on with "
      f"`cmd statusbar click-tile {PACKAGE}/{PACKAGE}.ServiceTileService`"),
     (r"\bexpand-notifications\b|--noredact\b",
@@ -398,7 +402,7 @@ def take_phone(command):
 
 
 def unsafe_reasons(script):
-    """Why each unsafe command in [script] is refused. It catches mistakes, not someone who hides a command on purpose."""
+    """Why each unsafe command in [script] is refused. It catches the usual spellings, so still think before you run one."""
     plain = re.sub(r"\\\n|[\"'\\]", "", script)  # To the shell, `"auto_time"` and `auto_time` are the same.
     return [reason for pattern, reason in UNSAFE if re.search(pattern, script) or re.search(pattern, plain)]
 

@@ -105,6 +105,18 @@ class HelperTests(unittest.TestCase):
             "settings put system 'accelerometer_rotation' 1",
             "settings put secure \"enabled_accessibility_services\" com.example/.Service",
             "settings put secure \\\n  enabled_accessibility_services x",
+            "settings put --user 0 global auto_time 0",
+            "settings put --user 0 secure enabled_accessibility_services x",
+            "content insert --uri content://settings/secure --bind name:s:accessibility_enabled --bind value:s:0",
+            "settings reset secure com.example",
+            "date --set=10:00",
+            "cmd time_detector set_auto_detection_enabled false",
+            "cmd device_policy lock-now",
+            "cmd lock_settings set-disabled true",
+            "cmd activity force-stop com.heykay.snapkeymap",
+            "am crash com.heykay.snapkeymap",
+            "kill $(pidof com.heykay.snapkeymap)",
+            "pm disable-user com.heykay.snapkeymap",
             "monkey -p com.heykay.snapkeymap 1",  # 2026-12-23: turned auto-rotate on
             "input keyevent KEYCODE_SLEEP",  # 2026-12-23: locked the phone with nobody there
             "input keyevent 223",
@@ -133,7 +145,8 @@ class HelperTests(unittest.TestCase):
         safe = ("date +%s", "settings get global auto_time", "cmd uimode night yes", "input keyevent HOME",
                 "settings get secure enabled_accessibility_services", "settings get secure \"accessibility_enabled\"",
                 "dumpsys notification", "cmd statusbar expand-settings",
-                "input keyevent 3; sleep 26", "settings put system accelerometer_rotation 0",
+                "input keyevent 3; sleep 26", "pkill -f sk-hour.sh", "pidof com.heykay.snapkeymap",
+                "dumpsys time_detector", "settings put system user_rotation 0", "settings put system accelerometer_rotation 0",
                 "am force-stop com.example.other", "dumpsys power | grep mWakefulness")
         for command in safe:
             with self.subTest(command=command):
