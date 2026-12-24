@@ -10,7 +10,7 @@ Have an idea? [Request a feature](https://github.com/heykay-47/SnapKeyMap/issues
 
 More control over what each gesture does and when. Behaviour on other firmware may differ.
 
-- [x] **Triple press.** A fifth gesture. When it has an action, a press or double press waits a split second to see if another press follows.
+- [x] **Triple press.** A fifth gesture. When it has an action, a press or double press waits a split second to see if another press follows. It needs a phone that reports when you let go of the key.
 - [x] **Lock-screen and Screen-off actions.** Choose what a gesture does while the phone is locked or the screen is off: the same action, nothing, or a different one. This replaces the lock next to each gesture. Gestures you had locked still do nothing on the lock screen. Actions that open something usually leave the screen dark, and not every phone reports the key with the screen off.
 - [x] **App rules.** Pause SnapKey Map in one app, or give gestures different actions there. Apps you had paused stay paused.
 - [x] **Profiles.** Keep several sets of actions and switch between them on Home or with a home screen widget. A schedule can use another Profile at the same time every day.
@@ -26,7 +26,7 @@ More control over what each gesture does and when. Behaviour on other firmware m
 - [x] **App icon shortcuts.** Long-press the app's icon to turn SnapKey Map on or off, or to teach the key again.
 - [x] **Setup without the log permission.** If the phone refuses the permission, SnapKey Map can read the log through Shizuku instead. Gestures then work only while Shizuku runs. ([#78](https://github.com/heykay-47/SnapKeyMap/issues/78))
 - [x] **More palettes.** Purple, Rose, Red and Teal.
-- [x] **Camera on the lock screen.** When several apps offer a lock-screen camera and none is the default, Camera now opens one directly. Before, Android opened its app chooser behind the lock screen, where nobody could see it.
+- [x] **Camera on the lock screen.** When several apps offer a lock-screen camera and none is the default, Camera now opens your default camera or the phone's own. Before, Android opened its app chooser behind the lock screen, where nobody could see it.
 - [x] **Accessibility.** TalkBack reads confirmations, page names and errors, and large text fits in more places.
 
 ## Delivered in v1.3.0

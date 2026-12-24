@@ -30,7 +30,7 @@
 
 <p><b>Requirements</b></p>
 <ul>
-<li>An OPPO phone with a Snap Key or a OnePlus phone with a Plus Key. Tested on the OPPO Find X9. Users also report it working on the Find X9 Pro, Find X9 Ultra, Find X9s, Find X9s Pro, OnePlus 15R, and OnePlus 13s. Detection can vary by model and software version.</li>
+<li>An OPPO phone with a Snap Key or a OnePlus phone with a Plus Key. Tested on the OPPO Find X9. Users also report it working on the Find X9 Pro, Find X9 Ultra, Find X9s, Find X9s Pro, OnePlus 15R, and OnePlus 13s. Detection can vary by model and software version. Triple press needs a phone that reports when you let go of the key.</li>
 <li>Android 10 or later.</li>
 <li>Shizuku, or a computer with ADB, for the one-time log permission. If your phone refuses it, Shizuku has to keep running.</li>
 </ul>
