@@ -42,6 +42,8 @@ class HelperTests(unittest.TestCase):
         self.started = False
         self.allow_start = False
         self.devices = False
+        self.scripts = []
+        self.script_output = "\nsk-exit=0\n"
         for name, value in (("CURRENT", current), ("sh", self.shell), ("adb", self.adb)):
             self.enterContext(patch.object(sk, name, value))
         self.enterContext(patch.object(sk.time, "sleep"))
@@ -50,6 +52,9 @@ class HelperTests(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, {}, clear=True))
 
     def adb(self, *args, **kwargs):
+        if args[:2] == ("shell", "-T"):
+            self.scripts.append(kwargs["script"])
+            return self.script_output
         if args == ("exec-out", "sh -c 'uiautomator dump /sdcard/sk-ui.xml >/dev/null 2>&1; "
                     "cat /sdcard/sk-ui.xml; rm -f /sdcard/sk-ui.xml'"):
             return '<?xml version="1.0"?>' + self.xml
@@ -86,6 +91,51 @@ class HelperTests(unittest.TestCase):
                 if rejected:
                     self.fail("command should have been rejected")
         return out.getvalue(), err.getvalue()
+
+    def test_sh_refuses_what_agents_did_to_the_phone(self):
+        done = (
+            "settings put global auto_time 0; seth 3600",  # 2026-12-24: jumped past the user's 15:45 alarm
+            'cmd alarm set-time "$(( $(date +%s) + 3600 ))000"',
+            "monkey -p com.heykay.snapkeymap 1",  # 2026-12-23: turned auto-rotate on
+            "input keyevent KEYCODE_SLEEP",  # 2026-12-23: locked the phone with nobody there
+            "input keyevent 223",
+            "reboot",
+            "pm clear com.heykay.snapkeymap",
+            "am force-stop com.heykay.snapkeymap",
+            "am force-stop $PKG",
+        )
+        for command in done:
+            with self.subTest(command=command):
+                _, err = self.run_cli("sh", command, rejected=True)
+                self.assertIn("BLOCKED", err)
+        with patch.object(sk.sys, "stdin", io.StringIO("date\nmonkey 1\n")):
+            self.run_cli("sh", "-", rejected=True)
+        self.assertEqual(self.scripts, [])
+
+    def test_sh_runs_safe_commands_and_agreed_ones(self):
+        safe = ("date +%s", "settings get global auto_time", "cmd uimode night yes", "input keyevent HOME",
+                "am force-stop com.example.other", "dumpsys power | grep mWakefulness")
+        for command in safe:
+            with self.subTest(command=command):
+                self.script_output = "answer\n\nsk-exit=0\n"
+                self.assertEqual(self.run_cli("sh", command)[0], "answer\n")
+        self.run_cli("sh", "reboot", "--user-agreed", "yes, restart it")
+        self.assertEqual(self.scripts, [c + "\n" for c in (*safe, "reboot")])
+        self.assertIn("yes, restart it", (self.folder / "actions.log").read_text())
+
+    def test_sh_passes_failures_on(self):
+        self.script_output = "no such thing\n\nsk-exit=3\n"
+        out, _ = self.run_cli("sh", "false", rejected=True)
+        self.assertEqual(out, "no such thing\n")
+        self.script_output = "cut off"
+        self.assertIn("didn't finish", self.run_cli("sh", "true", rejected=True)[1])
+
+    def test_guide_sends_agents_through_sk_sh(self):
+        skill = Path(__file__).parent.parent
+        for path in (skill / "SKILL.md", *sorted((skill / "features").glob("*.md"))):
+            for number, line in enumerate(path.read_text().splitlines(), 1):
+                with self.subTest(file=path.name, line=number):
+                    self.assertNotRegex(line, r"adb(\.exe)? shell ", "use `sk sh` instead of raw adb")
 
     def test_default_ui_privacy_and_valid_artifacts(self):
         foreign = node("PRIVATE_TEXT", "private.pkg", secret="PRIVATE_ATTRIBUTE")

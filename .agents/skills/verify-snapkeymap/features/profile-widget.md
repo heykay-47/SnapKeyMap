@@ -26,11 +26,11 @@ Preconditions:
 1. Tap the widget once and capture `sk shot widget`. Open the app and check that Home's `Active Profile` is the same.
 2. Set a schedule that starts two minutes ahead and ends two minutes later. Go to the launcher and capture before the start, during it and after the end. The name changes without a tap.
 3. During the schedule, tap the widget. Home opens, and the active Profile is unchanged.
-4. `adb shell am broadcast -n com.heykay.snapkeymap/.ProfileSwitchReceiver` must fail or leave the active Profile unchanged.
-5. `adb shell dumpsys alarm` lists at most one alarm for `WidgetClockReceiver`, with a window of 10 minutes.
+4. `sk sh "am broadcast -n com.heykay.snapkeymap/.ProfileSwitchReceiver"` must fail or leave the active Profile unchanged.
+5. `sk sh "dumpsys alarm"` lists at most one alarm for `WidgetClockReceiver`, with a window of 10 minutes.
 6. Put back the active Profile and the schedule, and ask the user to remove the widget.
 
 ## Gotchas
 
-- On Android 15 and later, `adb shell am force-stop` disables the widget until the app is opened again. That is Android's behaviour.
+- On Android 15 and later, `am force-stop` disables the widget until the app is opened again. That is Android's behaviour.
 - Don't change the phone's clock, time zone or language without the user's agreement.

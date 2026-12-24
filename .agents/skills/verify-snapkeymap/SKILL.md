@@ -65,6 +65,7 @@ The UI is Jetpack Compose with no test tags, so the handles are visible text and
 | `sk wait "<label>" [--timeout S]` | Waits until the label is on screen. |
 | `sk scroll down` / `sk scroll up` | Swipes the list. `--px 700` makes a slower drag of about 700 pixels. Scroll Home's status card offscreen before tapping rows below it. |
 | `sk back` | Presses the system Back key. |
+| `sk sh "<command>"` | Runs a shell command on the phone and passes its exit code on. Refuses unsafe commands. |
 | `sk shot <name>` | Saves a PNG screenshot. |
 | `sk state <name>` | Saves the side effects outside the app: ringer and DND, camera-service events (each torch on/off with its PID), recent vibrations, accessibility and permission state. |
 | `sk logcat start` / `sk logcat stop` | Captures `logcat -v threadtime,uid` into the run folder. Only the process this run started gets stopped. |
@@ -83,7 +84,7 @@ Stable handles in the app (see `features/` for each journey):
 - Press history, in Help & feedback: each press is one node whose content description holds the gesture, the time and what happened. `Clear` empties the list.
 - Back arrow on every inner screen: `Back`.
 
-Raw adb, for anything the helper doesn't cover: `/mnt/c/platform-tools/adb.exe shell ...`.
+For anything else on the phone, use `sk sh "<command>"`, or `sk sh - < script.sh` for several commands at once. Never call `adb shell` yourself. `sk sh` refuses commands that move the clock, lock or restart the phone, turn auto-rotate on, erase an app's data or stop SnapKey Map. If the user agreed to one, pass their words with `--user-agreed`.
 
 ## Evidence
 

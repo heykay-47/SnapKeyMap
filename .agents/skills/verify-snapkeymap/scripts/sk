@@ -35,6 +35,20 @@ TOOLBAR_LABELS = ("Back", "Settings", "More options")
 IDLE_FOREGROUND = {PACKAGE, "com.android.launcher", "com.android.systemui", "NotificationShade"}
 
 
+# Phone commands that changed something the user relies on, or that only the user can undo. `sk sh` refuses them.
+UNSAFE = [
+    (r"\bset-time(zone)?\b|\bdate\s+(-s\b|\d{8})|\bsettings\b[^;|&\n]*\b(put|delete)\s+global\s+(auto_time|time_zone)",
+     "it moves the phone's clock, which can skip the user's alarms or set them off. Ask the user to change the time"),
+    (r"\bmonkey\b", "it turns auto-rotate on. Open the app with `sk launch`"),
+    (r"\bKEYCODE_(SLEEP|SOFT_SLEEP|POWER)\b|\bkeyevent\s+(--\w+\s+)*(26|223|276|POWER|SLEEP|SOFT_SLEEP)\b",
+     "it can lock the phone, and only the user can unlock it. Ask the user to turn the screen off"),
+    (r"\breboot\b|\bsvc\s+power\s+(reboot|shutdown)\b", "only the user can unlock the phone afterwards"),
+    (r"\b(pm|cmd\s+package)\s+(clear|uninstall)\b", "it erases an app's data"),
+    (r"\bam\s+(force-stop|kill)\s+([\"']?\$|" + re.escape(PACKAGE) + ")",
+     "it stops key detection. Send the app to the background with `input keyevent HOME`"),
+]
+
+
 def adb_path():
     for candidate in (os.environ.get("SK_ADB"), shutil.which("adb"), "/mnt/c/platform-tools/adb.exe"):
         if candidate and (shutil.which(candidate) or Path(candidate).exists()):
@@ -42,11 +56,12 @@ def adb_path():
     sys.exit("No adb found. Set SK_ADB to the adb binary.")
 
 
-def adb(*args, binary=False, check=True, timeout=60):
+def adb(*args, binary=False, check=True, timeout=60, script=None):
     cmd = [adb_path()]
     if os.environ.get("SK_SERIAL"):
         cmd += ["-s", os.environ["SK_SERIAL"]]
-    result = subprocess.run(cmd + list(args), capture_output=True, timeout=timeout)
+    result = subprocess.run(cmd + list(args), capture_output=True, timeout=timeout,
+                            input=None if script is None else script.encode())
     if check and result.returncode != 0:
         sys.exit(f"adb {' '.join(args)} failed: {result.stderr.decode(errors='replace').strip()}")
     return result.stdout if binary else result.stdout.decode(errors="replace").replace("\r", "")
@@ -358,6 +373,25 @@ def cmd_scroll(args):
     time.sleep(0.6)
 
 
+def cmd_sh(args):
+    script = sys.stdin.read() if args.command == "-" else args.command
+    reasons = [reason for pattern, reason in UNSAFE if re.search(pattern, script)]
+    if reasons and not args.user_agreed:
+        sys.exit("BLOCKED: " + "; ".join(reasons) + ". If the user agreed to exactly this, "
+                 'pass --user-agreed "<their words>".')
+    if args.user_agreed:
+        log(f"the user agreed: {args.user_agreed!r}")
+    log(f"sh {script!r}" if args.command != "-" else f"sh script of {len(script.splitlines())} lines")
+    # The phone runs it from a file, so that a command in the script can't read the rest of the script as its input.
+    out = adb("shell", "-T", "f=/data/local/tmp/sk-sh-$$; cat > $f; sh $f </dev/null 2>&1; c=$?; rm -f $f; echo; echo sk-exit=$c",
+              script=script + "\n", timeout=args.timeout)
+    body, marker, code = out.rpartition("\nsk-exit=")
+    if not marker:
+        sys.exit("the phone didn't finish the command:\n" + out)
+    print(body.rstrip("\n"))
+    sys.exit(int(code))
+
+
 def cmd_back(args):
     sh("input keyevent KEYCODE_BACK", check=True)
     log("back")
@@ -486,6 +520,11 @@ def main():
     s.add_argument("--px", type=int, help="move the list by about this many pixels")
     s.set_defaults(fn=cmd_scroll)
     sub.add_parser("back").set_defaults(fn=cmd_back)
+    s = sub.add_parser("sh", help="run a shell command on the phone, or a script from stdin with `-`; refuses unsafe ones")
+    s.add_argument("command")
+    s.add_argument("--timeout", type=float, default=60)
+    s.add_argument("--user-agreed", metavar="WORDS", help="what the user said when they agreed to an unsafe command")
+    s.set_defaults(fn=cmd_sh)
     s = sub.add_parser("state", help="save ringer, DND, torch and vibration state")
     s.add_argument("name")
     s.set_defaults(fn=cmd_state)

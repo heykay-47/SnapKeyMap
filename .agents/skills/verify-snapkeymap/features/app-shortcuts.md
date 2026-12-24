@@ -20,11 +20,11 @@ Preconditions:
 - Baseline from the README. Record Home's bar. The app must have run once since it was installed.
 - The launcher isn't part of SnapKey Map, so ask before driving it, or ask the user to tap.
 
-1. `adb shell dumpsys shortcut com.heykay.snapkeymap` lists `on_off` and `teach` with their labels.
+1. `sk sh "dumpsys shortcut com.heykay.snapkeymap"` lists `on_off` and `teach` with their labels.
 2. Go to the launcher, long-press the icon and capture `sk shot shortcut-menu`. Check both icons and labels in light and dark.
 3. Tap on / off and capture the toast with `sk shot` at once. Compare the tile and Home's bar, then tap it again to restore the starting state.
 4. Open a page such as Settings → Theme, go to the launcher and use teach. Expect `Teach your Snap Key`. `sk back` returns to Themes. Don't tap Start.
-5. `adb shell am start -n com.heykay.snapkeymap/.ui.ShortcutActivity -a on_off` must fail with `Permission Denial` and leave the bar unchanged.
+5. `sk sh "am start -n com.heykay.snapkeymap/.ui.ShortcutActivity -a on_off"` must fail with `Permission Denial` and leave the bar unchanged.
 
 ## Gotchas
 
