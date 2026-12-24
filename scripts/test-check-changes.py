@@ -61,6 +61,8 @@ class CheckChangesTest(unittest.TestCase):
 """
         self.check({}, {SCREEN: dialog}, [f"{SCREEN}:5: typing-in-snap-dialog: "])
         self.check({}, {SCREEN: dialog.replace("SnapDialog", "SnapInputDialog")})
+        self.check({}, {SCREEN: dialog.replace("value = text)", "value = text) // allow(typing-in-snap-dialog): "
+                                               "no keyboard; until 2999-01-01; approved by a maintainer")})
         self.check({}, {SCREEN: "SnapDialog(title = a) { Text(b) }\nOutlinedTextField(value = c)\n"})
 
     def test_new_raw_dialog_fails(self):
@@ -76,6 +78,7 @@ class CheckChangesTest(unittest.TestCase):
     def test_live_text_waits_for_the_release(self):
         # From 2c52664, which put a 1.4 help text on the website while users had 1.3.0.
         self.check({}, {"docs/help.html": "new\n", SCREEN: "a\n"}, ["docs/help.html:1: live-text: "])
+        self.check({}, {"docs/script.js": "new\n", SCREEN: "a\n"}, ["docs/script.js:1: live-text: "])
         self.check({}, {"docs/help.html": "a correction\n", "docs/privacy.md": "b\n"})
         self.check({}, {"docs/adr/0002-order.md": "a\n", "CONTRIBUTING.md": "b\n", SCREEN: "c\n"})
 

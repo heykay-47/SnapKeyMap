@@ -99,6 +99,11 @@ class HelperTests(unittest.TestCase):
             "monkey -p com.heykay.snapkeymap 1",  # 2026-12-23: turned auto-rotate on
             "input keyevent KEYCODE_SLEEP",  # 2026-12-23: locked the phone with nobody there
             "input keyevent 223",
+            "input keyevent 3 223",
+            "input keyevent --longpress POWER",
+            "cmd window user-rotation free",
+            "settings put system accelerometer_rotation 1",
+            "am force-stop --user 0 'com.heykay.snapkeymap'",
             "reboot",
             "pm clear com.heykay.snapkeymap",
             "am force-stop com.heykay.snapkeymap",
@@ -114,6 +119,7 @@ class HelperTests(unittest.TestCase):
 
     def test_sh_runs_safe_commands_and_agreed_ones(self):
         safe = ("date +%s", "settings get global auto_time", "cmd uimode night yes", "input keyevent HOME",
+                "input keyevent 3; sleep 26", "settings put system accelerometer_rotation 0",
                 "am force-stop com.example.other", "dumpsys power | grep mWakefulness")
         for command in safe:
             with self.subTest(command=command):

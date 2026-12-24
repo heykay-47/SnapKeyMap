@@ -35,7 +35,7 @@ NO_MORE = [
 ]
 
 # GitHub Pages serves main:/docs, so these are live as soon as they are merged. Users read the README the same way.
-LIVE = re.compile(r"README\.md|docs/(\w+\.html|privacy\.md|setup\.md|troubleshooting\.md)")
+LIVE = re.compile(r"README\.md|docs/(\w+\.(html|js)|privacy\.md|setup\.md|troubleshooting\.md)")
 
 
 def git(*args, binary=False):
@@ -98,7 +98,11 @@ def check_typing_in_snap_dialog(after):
             if trailing := re.match(r"\s*\{", code[end:]):
                 end = end_of(code, end + trailing.end() - 1, "{", "}")
             if field := re.search(r"\b(\w*TextField|TimeInput)\(", code[call.start():end]):
-                yield (path, code.count("\n", 0, call.start() + field.start()) + 1, "typing-in-snap-dialog",
+                number = code.count("\n", 0, call.start() + field.start()) + 1
+                allowed = ALLOW.search(text.splitlines()[number - 1])
+                if allowed and allowed[1] == "typing-in-snap-dialog":
+                    continue
+                yield (path, number, "typing-in-snap-dialog",
                        "In landscape the keyboard covers this dialog's buttons. Use SnapInputDialog from ui/Components.kt.")
 
 

@@ -39,12 +39,12 @@ IDLE_FOREGROUND = {PACKAGE, "com.android.launcher", "com.android.systemui", "Not
 UNSAFE = [
     (r"\bset-time(zone)?\b|\bdate\s+(-s\b|\d{8})|\bsettings\b[^;|&\n]*\b(put|delete)\s+global\s+(auto_time|time_zone)",
      "it moves the phone's clock, which can skip the user's alarms or set them off. Ask the user to change the time"),
-    (r"\bmonkey\b", "it turns auto-rotate on. Open the app with `sk launch`"),
-    (r"\bKEYCODE_(SLEEP|SOFT_SLEEP|POWER)\b|\bkeyevent\s+(--\w+\s+)*(26|223|276|POWER|SLEEP|SOFT_SLEEP)\b",
+    (r"\bmonkey\b|\buser-rotation\s+free\b|\baccelerometer_rotation\s+[\"']?1", "it turns auto-rotate on. To open the app, use `sk launch`"),
+    (r"\bKEYCODE_(SLEEP|SOFT_SLEEP|POWER)\b|\bkeyevent\b[^;|&\n]*\s[\"']?(26|223|276|POWER|SLEEP|SOFT_SLEEP)\b",
      "it can lock the phone, and only the user can unlock it. Ask the user to turn the screen off"),
     (r"\breboot\b|\bsvc\s+power\s+(reboot|shutdown)\b", "only the user can unlock the phone afterwards"),
     (r"\b(pm|cmd\s+package)\s+(clear|uninstall)\b", "it erases an app's data"),
-    (r"\bam\s+(force-stop|kill)\s+([\"']?\$|" + re.escape(PACKAGE) + ")",
+    (r"\bam\s+(force-stop|kill)\s+(--user\s+\S+\s+)?[\"']?(\$|" + re.escape(PACKAGE) + ")",
      "it stops key detection. Send the app to the background with `input keyevent HOME`"),
 ]
 
@@ -383,7 +383,7 @@ def cmd_sh(args):
         log(f"the user agreed: {args.user_agreed!r}")
     log(f"sh {script!r}" if args.command != "-" else f"sh script of {len(script.splitlines())} lines")
     # The phone runs it from a file, so that a command in the script can't read the rest of the script as its input.
-    out = adb("shell", "-T", "f=/data/local/tmp/sk-sh-$$; cat > $f; sh $f </dev/null 2>&1; c=$?; rm -f $f; echo; echo sk-exit=$c",
+    out = adb("shell", "-T", "f=/data/local/tmp/sk-sh-$$; cat > $f && sh $f </dev/null 2>&1; c=$?; rm -f $f; echo; echo sk-exit=$c",
               script=script + "\n", timeout=args.timeout)
     body, marker, code = out.rpartition("\nsk-exit=")
     if not marker:
