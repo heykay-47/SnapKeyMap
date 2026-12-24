@@ -30,6 +30,8 @@ NO_MORE = [
     ("raw-dialog", re.compile(r"(?<!fun )\b(Basic)?(Alert|Date|DatePicker|TimePicker)?Dialog\("),
      "Its buttons can end up under the keyboard or off the screen. Use SnapDialog, or SnapInputDialog when there is "
      "something to type. Both are in ui/Components.kt."),
+    ("shizuku-helper", re.compile(r"\bUserServiceArgs\("),
+     "After an update, Shizuku could keep running the old helper process. Use shizukuHelper from ShizukuLogService.kt."),
 ]
 
 

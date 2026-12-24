@@ -69,6 +69,10 @@ class CheckChangesTest(unittest.TestCase):
                 self.check({}, {SCREEN: f"    {raw}\n"}, [f"{SCREEN}:1: raw-dialog: "])
         self.check({}, {SCREEN: "SnapDialog(\nTimerDialog(\nfun Dialog(\n"})
 
+    def test_new_shizuku_helper_goes_through_the_one_place(self):
+        # From LogGrantService.kt, which set no version.
+        self.check({}, {SCREEN: "val args = Shizuku.UserServiceArgs(name)\n"}, [f"{SCREEN}:1: shizuku-helper: "])
+
     def test_exceptions_need_a_reason_an_end_and_an_approval(self):
         line = "Text(name, maxLines = 2) // allow(cut-text): "
         self.check({}, {SCREEN: line + "one line fits the widget; until 2999-01-01; approved by a maintainer\n"})
