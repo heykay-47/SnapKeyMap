@@ -29,6 +29,10 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
         </intent>
+        <!-- Cameras for the lock screen. Not all of them have a launcher icon. -->
+        <intent>
+            <action android:name="android.media.action.STILL_IMAGE_CAMERA_SECURE" />
+        </intent>
         <!-- Apps that offer shortcuts (direct dial, Tasker, ...). -->
         <intent>
             <action android:name="android.intent.action.CREATE_SHORTCUT" />
