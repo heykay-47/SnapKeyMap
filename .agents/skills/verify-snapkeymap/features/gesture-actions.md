@@ -32,7 +32,7 @@ For each gesture (`Press`, `Double press`, `Triple press`, `Press & hold`, `Tap,
 
 Preconditions:
 
-- Starting settings: any for the steps without a key press. For the others, the main switch is on, no schedule applies now, and the app in front has no App rule.
+- Starting settings: any for the steps without a key press. For the others, the main switch is on, no schedule applies now or starts before the end, and the app in front has no App rule.
 - Baseline from the README.
 - Write down the current action under each gesture row from `sk ui home`. Scroll the status card offscreen before tapping a gesture row.
 - For `run-action`: the status card reads `Ready`, no schedule applies now (Home would say that another Profile is in use), and the user is there to press the key.

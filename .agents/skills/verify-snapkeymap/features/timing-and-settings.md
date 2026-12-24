@@ -20,7 +20,7 @@ Settings lets the user tune how gestures are told apart, choose whether confirma
 
 Preconditions:
 
-- Starting settings: any, except for **App rules, change one**: the main switch is on, no schedule applies now, and `Press` runs a harmless action.
+- Starting settings: any, except for **App rules, change one**: the main switch is on, no schedule applies now or starts before the end, and `Press` runs a harmless action.
 - Baseline from the README.
 - Record `Double <n> ms · Hold <n> ms`, the confirmations switch and the App rules summary from `sk tap Settings --expect Timing` then `sk ui settings-before`.
 - The `Show confirmations` row is a switch, so `sk ui` should mark it `checked` when on. Take a screenshot as well until a phone run confirms that.

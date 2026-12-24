@@ -46,7 +46,7 @@ class HelperTests(unittest.TestCase):
         self.devices = False
         self.scripts = []
         self.script_output = "\nsk-exit=0\n"
-        for name, value in (("CURRENT", current), ("sh", self.shell), ("adb", self.adb)):
+        for name, value in (("CURRENT", current), ("LOCK", self.folder / ".lock"), ("sh", self.shell), ("adb", self.adb)):
             self.enterContext(patch.object(sk, name, value))
         self.enterContext(patch.object(sk.time, "sleep"))
         self.enterContext(patch.object(sk.subprocess, "run", side_effect=AssertionError("real process forbidden")))
@@ -55,6 +55,9 @@ class HelperTests(unittest.TestCase):
 
     def adb(self, *args, **kwargs):
         if args[:2] == ("shell", "-T"):
+            self.sh_call = args[2], kwargs["timeout"]
+            if isinstance(self.script_output, Exception):
+                raise self.script_output
             self.scripts.append(kwargs["script"])
             return self.script_output
         if args == ("exec-out", "sh -c 'uiautomator dump /sdcard/sk-ui.xml >/dev/null 2>&1; "
@@ -98,6 +101,10 @@ class HelperTests(unittest.TestCase):
         done = (
             "settings put global auto_time 0; seth 3600",  # 2026-12-24: jumped past the user's 15:45 alarm
             'cmd alarm set-time "$(( $(date +%s) + 3600 ))000"',
+            "settings put global \"auto_time\" 0",
+            "settings put system 'accelerometer_rotation' 1",
+            "settings put secure \"enabled_accessibility_services\" com.example/.Service",
+            "settings put secure \\\n  enabled_accessibility_services x",
             "monkey -p com.heykay.snapkeymap 1",  # 2026-12-23: turned auto-rotate on
             "input keyevent KEYCODE_SLEEP",  # 2026-12-23: locked the phone with nobody there
             "input keyevent 223",
@@ -124,7 +131,8 @@ class HelperTests(unittest.TestCase):
 
     def test_sh_runs_safe_commands_and_agreed_ones(self):
         safe = ("date +%s", "settings get global auto_time", "cmd uimode night yes", "input keyevent HOME",
-                "settings get secure enabled_accessibility_services", "dumpsys notification", "cmd statusbar expand-settings",
+                "settings get secure enabled_accessibility_services", "settings get secure \"accessibility_enabled\"",
+                "dumpsys notification", "cmd statusbar expand-settings",
                 "input keyevent 3; sleep 26", "settings put system accelerometer_rotation 0",
                 "am force-stop com.example.other", "dumpsys power | grep mWakefulness")
         for command in safe:
@@ -146,6 +154,26 @@ class HelperTests(unittest.TestCase):
         self.run_cli("sh", "date")
         self.run_cli("sh", "date")
         self.assertEqual(len(self.scripts), 2)
+
+    def test_every_evidence_folder_shares_the_lock(self):
+        def lock(root):
+            with patch.dict(os.environ, {"SK_EVIDENCE": root, "HOME": "/home/agent"}):
+                other = importlib.util.module_from_spec(spec)
+                loader.exec_module(other)
+                return other.LOCK
+        self.assertEqual(lock("/tmp/run-a"), lock("/tmp/run-b"))
+
+    def test_the_phone_ends_a_script_that_takes_too_long(self):
+        self.run_cli("sh", "date", "--timeout", "7")
+        command, waits = self.sh_call
+        self.assertIn("timeout -k 10 7 sh $f", command)
+        self.assertGreater(waits, 17)  # adb must not give up first
+        self.script_output = "half\n\nsk-exit=124\n"
+        out, err = self.run_cli("sh", "sleep 99", "--timeout", "7", rejected=True)
+        self.assertEqual(out, "half\n")
+        self.assertIn("ended the script after 7s", err)
+        self.script_output = sk.subprocess.TimeoutExpired("adb", 37)
+        self.assertIn("no answer from the phone", self.run_cli("sh", "date", "--timeout", "7", rejected=True)[1])
 
     def test_sh_passes_failures_on(self):
         self.script_output = "no such thing\n\nsk-exit=3\n"

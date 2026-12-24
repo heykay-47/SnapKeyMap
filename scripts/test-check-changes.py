@@ -50,6 +50,16 @@ class CheckChangesTest(unittest.TestCase):
         self.check({SCREEN: cut}, {SCREEN: cut + "b\n"})
         self.check({SCREEN: cut}, {CODE + "Moved.kt": cut})
 
+    def test_a_removed_line_does_not_pay_for_a_new_one(self):
+        self.check({SCREEN: "Text(name, maxLines = 2)\n"}, {SCREEN: "Text(message, maxLines = 1)\n"},
+                   [f"{SCREEN}:1: cut-text: "])
+
+    def test_only_the_shared_code_may_do_it(self):
+        name = "internal fun NameText(name: String) = Text(name, maxLines = 2)\n"
+        helper = "    return Shizuku.UserServiceArgs(ComponentName(context, helper))\n"
+        self.check({}, {CODE + "ui/Components.kt": name, CODE + "ShizukuLogService.kt": helper})
+        self.check({}, {SCREEN: name + helper}, [f"{SCREEN}:1: cut-text: ", f"{SCREEN}:2: shizuku-helper: "])
+
     def test_typing_needs_the_input_dialog(self):
         # The Open a link dialog before 4bbc0bd.
         dialog = """SnapDialog(
@@ -63,6 +73,9 @@ class CheckChangesTest(unittest.TestCase):
         self.check({}, {SCREEN: dialog.replace("SnapDialog", "SnapInputDialog")})
         self.check({}, {SCREEN: dialog.replace("value = text)", "value = text) // allow(typing-in-snap-dialog): "
                                                "no keyboard; until 2999-01-01; approved by a maintainer")})
+        allowed = "    A(TextField(a)) // allow(typing-in-snap-dialog): no keyboard; until 2999-01-01; approved by a maintainer\n"
+        self.check({}, {SCREEN: "SnapDialog(a) {\n" + allowed + "    TextField(b)\n}\n"},
+                   [f"{SCREEN}:3: typing-in-snap-dialog: "])
         self.check({}, {SCREEN: "SnapDialog(title = a) { Text(b) }\nOutlinedTextField(value = c)\n"})
 
     def test_new_raw_dialog_fails(self):

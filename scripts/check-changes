@@ -22,15 +22,17 @@ CODE = "app/src/main/java"
 ALLOW = re.compile(r"//\s*allow\(([\w-]+)\):(.*)")
 ALLOW_DETAILS = re.compile(r"\s*\S.*;\s*until (\d{4}-\d{2}-\d{2});\s*approved by \S.*")
 
-# Existing lines stay. A change may move them, but not add to them: rule, pattern, what to do instead.
+# Existing lines stay. A change may move them, but not add or edit one: rule, pattern, the one `file:line` that does it
+# for the rest of the app, what to do instead.
 NO_MORE = [
-    ("cut-text", re.compile(r"\bmaxLines\s*="),
+    ("cut-text", re.compile(r"\bmaxLines\s*="), re.compile(r".*/ui/Components\.kt:internal fun NameText\(.*"),
      "Large text gets cut off. Let the app's own text wrap, and use NameText from ui/Components.kt for a name that "
      "the user or another app chose."),
-    ("raw-dialog", re.compile(r"(?<!fun )\b(Basic)?(Alert|Date|DatePicker|TimePicker)?Dialog\("),
+    ("raw-dialog", re.compile(r"(?<!fun )\b(Basic)?(Alert|Date|DatePicker|TimePicker)?Dialog\("), None,
      "Its buttons can end up under the keyboard or off the screen. Use SnapDialog, or SnapInputDialog when there is "
      "something to type. Both are in ui/Components.kt."),
     ("shizuku-helper", re.compile(r"\bUserServiceArgs\("),
+     re.compile(r".*/ShizukuLogService\.kt:return Shizuku\.UserServiceArgs\(ComponentName\(context, helper\)\)"),
      "After an update, Shizuku could keep running the old helper process. Use shizukuHelper from ShizukuLogService.kt."),
 ]
 
@@ -67,15 +69,12 @@ def matches(code, rule, pattern):
 
 
 def check_no_more(before, after):
-    for rule, pattern, instead in NO_MORE:
-        old, new = matches(before, rule, pattern), matches(after, rule, pattern)
-        if len(new) <= len(old):
-            continue
-        known = collections.Counter(line for _, _, line in old)
-        for path, number, line in new:
+    for rule, pattern, home, instead in NO_MORE:
+        known = collections.Counter(line for _, _, line in matches(before, rule, pattern))
+        for path, number, line in matches(after, rule, pattern):
             if known[line]:
                 known[line] -= 1
-            else:
+            elif not (home and home.fullmatch(f"{path}:{line}")):
                 yield path, number, rule, f"{instead} Found: {line}"
 
 
@@ -97,7 +96,7 @@ def check_typing_in_snap_dialog(after):
             end = end_of(code, call.end() - 1, "(", ")")
             if trailing := re.match(r"\s*\{", code[end:]):
                 end = end_of(code, end + trailing.end() - 1, "{", "}")
-            if field := re.search(r"\b(\w*TextField|TimeInput)\(", code[call.start():end]):
+            for field in re.finditer(r"\b(\w*TextField|TimeInput)\(", code[call.start():end]):
                 number = code.count("\n", 0, call.start() + field.start()) + 1
                 allowed = ALLOW.search(text.splitlines()[number - 1])
                 if allowed and allowed[1] == "typing-in-snap-dialog":
