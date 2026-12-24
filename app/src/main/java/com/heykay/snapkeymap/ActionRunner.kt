@@ -163,16 +163,7 @@ object ActionRunner {
             DeviceAction.MEDIA_VOLUME_DOWN -> mediaVolume(context, AudioManager.ADJUST_LOWER)
             DeviceAction.MEDIA_MUTE -> mediaVolume(context, AudioManager.ADJUST_TOGGLE_MUTE)
             DeviceAction.VOLUME_PANEL -> mediaVolume(context, AudioManager.ADJUST_SAME)
-            DeviceAction.CAMERA -> {
-                val locked = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
-                start(
-                    context,
-                    Intent(
-                        if (locked) MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE
-                        else MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA,
-                    ),
-                )
-            }
+            DeviceAction.CAMERA -> start(context, cameraIntent(context))
             DeviceAction.VIDEO_CAMERA -> start(context, Intent(MediaStore.INTENT_ACTION_VIDEO_CAMERA))
             DeviceAction.ASSISTANT -> try {
                 start(context, Intent(Intent.ACTION_VOICE_COMMAND))
