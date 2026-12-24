@@ -50,6 +50,25 @@ class CheckChangesTest(unittest.TestCase):
         self.check({SCREEN: cut}, {SCREEN: cut + "b\n"})
         self.check({SCREEN: cut}, {CODE + "Moved.kt": cut})
 
+    def test_typing_needs_the_input_dialog(self):
+        # The Open a link dialog before 4bbc0bd.
+        dialog = """SnapDialog(
+        title = "Open a link (or an app",
+        dismiss = DialogAction("Cancel", onDismiss),
+    ) {
+        OutlinedTextField(value = text)
+    }
+"""
+        self.check({}, {SCREEN: dialog}, [f"{SCREEN}:5: typing-in-snap-dialog: "])
+        self.check({}, {SCREEN: dialog.replace("SnapDialog", "SnapInputDialog")})
+        self.check({}, {SCREEN: "SnapDialog(title = a) { Text(b) }\nOutlinedTextField(value = c)\n"})
+
+    def test_new_raw_dialog_fails(self):
+        for raw in ("TimePickerDialog(", "AlertDialog(", "Dialog("):
+            with self.subTest(raw=raw):
+                self.check({}, {SCREEN: f"    {raw}\n"}, [f"{SCREEN}:1: raw-dialog: "])
+        self.check({}, {SCREEN: "SnapDialog(\nTimerDialog(\nfun Dialog(\n"})
+
     def test_exceptions_need_a_reason_an_end_and_an_approval(self):
         line = "Text(name, maxLines = 2) // allow(cut-text): "
         self.check({}, {SCREEN: line + "one line fits the widget; until 2999-01-01; approved by a maintainer\n"})

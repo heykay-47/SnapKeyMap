@@ -27,6 +27,9 @@ NO_MORE = [
     ("cut-text", re.compile(r"\bmaxLines\s*="),
      "Large text gets cut off. Let the app's own text wrap, and use NameText from ui/Components.kt for a name that "
      "the user or another app chose."),
+    ("raw-dialog", re.compile(r"(?<!fun )\b(Basic)?(Alert|Date|DatePicker|TimePicker)?Dialog\("),
+     "Its buttons can end up under the keyboard or off the screen. Use SnapDialog, or SnapInputDialog when there is "
+     "something to type. Both are in ui/Components.kt."),
 ]
 
 
@@ -71,6 +74,29 @@ def check_no_more(before, after):
                 yield path, number, rule, f"{instead} Found: {line}"
 
 
+def end_of(text, start, opening, closing):
+    """Index after the bracket that closes the one at [start]."""
+    depth = 0
+    for i in range(start, len(text)):
+        depth += (text[i] == opening) - (text[i] == closing)
+        if depth == 0:
+            return i + 1
+    return len(text)
+
+
+def check_typing_in_snap_dialog(after):
+    for path, text in sorted(after.items()):
+        # Brackets in strings and comments don't count. Blanking them keeps every position.
+        code = re.sub(r'"(\\.|[^"\\\n])*"|//[^\n]*', lambda m: " " * len(m[0]), text)
+        for call in re.finditer(r"(?<!fun )\bSnapDialog\(", code):
+            end = end_of(code, call.end() - 1, "(", ")")
+            if trailing := re.match(r"\s*\{", code[end:]):
+                end = end_of(code, end + trailing.end() - 1, "{", "}")
+            if field := re.search(r"\b(\w*TextField|TimeInput)\(", code[call.start():end]):
+                yield (path, code.count("\n", 0, call.start() + field.start()) + 1, "typing-in-snap-dialog",
+                       "In landscape the keyboard covers this dialog's buttons. Use SnapInputDialog from ui/Components.kt.")
+
+
 def check_exceptions(after, today):
     for path, text in sorted(after.items()):
         for number, line in enumerate(text.splitlines(), 1):
@@ -97,6 +123,7 @@ def main():
     before, after = code_at(base), code_at(args.head)
     problems = [
         *check_no_more(before, after),
+        *check_typing_in_snap_dialog(after),
         *check_exceptions(after, datetime.date.today()),
     ]
     for path, number, rule, message in problems:
