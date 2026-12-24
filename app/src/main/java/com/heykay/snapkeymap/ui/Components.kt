@@ -241,6 +241,10 @@ fun SettingsCard(modifier: Modifier = Modifier, content: @Composable ColumnScope
     )
 }
 
+/** A name that the user or another app chose, so it can be of any length. The app's own text must wrap instead. */
+@Composable
+internal fun NameText(name: String) = Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis)
+
 /** A row in a [SettingsCard] that opens a page, a dialog or a system screen. [summary] shows its current value. */
 @Composable
 fun SettingsRow(

@@ -32,6 +32,7 @@ For each gesture (`Press`, `Double press`, `Triple press`, `Press & hold`, `Tap,
 
 Preconditions:
 
+- Starting settings: any for the steps without a key press. For the others, the main switch is on, no schedule applies now or starts before the end, and the app in front has no App rule.
 - Baseline from the README.
 - Write down the current action under each gesture row from `sk ui home`. Scroll the status card offscreen before tapping a gesture row.
 - For `run-action`: the status card reads `Ready`, no schedule applies now (Home would say that another Profile is in use), and the user is there to press the key.
@@ -57,10 +58,10 @@ Preconditions:
 - **Tasker task.** Needs Tasker and a harmless task that the user names, such as one that only shows a message. Ask before you change any Tasker setting, and put it back afterwards. A press shows `Sent to Tasker: <task>`, which is not proof: check that the task's own effect happened. Then turn off Allow External Access, turn Tasker off, and rename the task, one at a time. Each press must name that one problem and the task must not run.
 - **Broadcast, without another app.** These checks use only adb and apps already on the phone. Restore the recorded action afterwards.
   - Refused: save the action `android.intent.action.BOOT_COMPLETED` with `Any app` and run it. `Android doesn't let apps send …` shows, and Press history says `Didn't run`. Android refuses it before any app sees it. This proves the error path.
-  - Sent: save a made-up action such as `com.example.SNAPKEY_<time>` with `Any app` and run it. `Broadcast sent` shows. Then `adb shell dumpsys activity broadcast-stats | grep -A 3 SNAPKEY_<time>` should list the action with `com.heykay.snapkeymap` as its sender. This proves that Android took the broadcast from SnapKey Map, not that an app received it. The command comes from Android's source and hasn't been tried on this phone.
-  - Not sent: with the user's agreement, choose an app they don't need running, force-stop it with `adb shell am force-stop <package>`, and run the action. The message says it was force-stopped. Open that app again afterwards.
+  - Sent: save a made-up action such as `com.example.SNAPKEY_<time>` with `Any app` and run it. `Broadcast sent` shows. Then `sk sh "dumpsys activity broadcast-stats | grep -A 3 SNAPKEY_<time>"` should list the action with `com.heykay.snapkeymap` as its sender. This proves that Android took the broadcast from SnapKey Map, not that an app received it. The command comes from Android's source and hasn't been tried on this phone.
+  - Not sent: with the user's agreement, choose an app they don't need running, force-stop it with `sk sh "am force-stop <package>"`, and run the action. The message says it was force-stopped. Open that app again afterwards.
 - **Broadcast, received.** Only an app that listens can prove this, such as a MacroDroid macro with an Intent Received trigger that shows a message. Choose MacroDroid as the app, run it and check for the macro's own message. Ask the user before you install one.
-- **Restore.** Open `Press` again, set `Open or leave` back to what it was, set the Lock-screen and Screen-off actions back to what they were, and choose the action you recorded (search it with `/mnt/c/platform-tools/adb.exe shell input text`, or scroll to it). Show the row with its original value in `sk ui restored`.
+- **Restore.** Open `Press` again, set `Open or leave` back to what it was, set the Lock-screen and Screen-off actions back to what they were, and choose the action you recorded (search it with `sk sh "input text"`, or scroll to it). Show the row with its original value in `sk ui restored`.
 
 ## Gotchas
 

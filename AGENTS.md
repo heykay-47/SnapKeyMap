@@ -21,6 +21,27 @@ Do not install a JDK or the Android SDK on the host. The [Build APK workflow](.g
 - Serialize with `org.json`. Do not add a JSON library.
 - Do not add the `INTERNET` permission. If a change needs another permission, update `app/expected-permissions.txt` in the same pull request and say why. CI fails on any unlisted permission.
 
+## Know the rules and what enforces them
+
+Run `scripts/check` before you push. CI runs the same command. It needs no Android SDK.
+
+| Rule | Enforced by |
+|---|---|
+| Let the app's own text wrap. Shorten only a name that the user or another app chose, with `NameText`. | `scripts/check-changes` (`cut-text`) |
+| Build a dialog with `SnapDialog`, or `SnapInputDialog` when there is something to type. | `scripts/check-changes` (`raw-dialog`, `typing-in-snap-dialog`) |
+| Describe a Shizuku helper process with `shizukuHelper`. | `scripts/check-changes` (`shizuku-helper`) |
+| Keep text about unreleased app changes out of `README.md` and the website pages in `docs/`. Put it on the `docs/<version>-release` branch. | `scripts/check-changes` (`live-text`) |
+| Run phone commands through `sk`, never raw `adb shell`. | `sk sh` refuses unsafe commands, and `test_sk.py` checks the guide |
+| Let only one `sk` drive the phone at a time. | `sk` takes a lock |
+| Say what a new action really did. | The compiler: every branch in `ActionRunner` returns an `ActionResult` |
+| List every permission in `app/expected-permissions.txt`. | The build workflow compares it with the APK |
+| Match `versionCode` to `versionName`. | `app/build.gradle.kts` |
+| Write phone guide steps that work from any starting settings, or say which settings they need. | `test_sk.py` requires `Starting settings:` in every guide. Whether it is complete is checked in review |
+
+A line that needs an exception ends with `// allow(<rule>): <reason>; until <YYYY-MM-DD>; approved by <name>`. Ask the maintainer first, and never fill in the approval yourself.
+
+When the maintainer corrects you, fix the mistake and add its rule here. If the rule is already here and nothing enforces it, add a check in the same change. Prefer a design or a type that makes the mistake impossible, then a check. Remove a rule once its mistake can't happen.
+
 ## Prepare a release only with the maintainer
 
 - `versionCode` is major × 10000 + minor × 100 + patch. For example, 1.2.0 is `10200`.
