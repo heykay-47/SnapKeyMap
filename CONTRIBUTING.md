@@ -11,6 +11,7 @@ For ideas, use the [feature request form](https://github.com/heykay-47/SnapKeyMa
 ## Pull requests
 
 - Keep each pull request to one change.
+- Run `scripts/check`. It needs only Python and Git, and CI runs it too.
 - Run the unit tests. Passing tests do not replace testing on a phone, so say whether and where you tested on a device.
 - If the change needs a new Android permission, update [`app/expected-permissions.txt`](app/expected-permissions.txt) in the same pull request and explain why.
 
