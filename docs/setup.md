@@ -74,4 +74,4 @@ The ADB grant survives restarts and app updates. Without Shizuku, Android asks f
 2. Find **SnapKey Map** and turn it on.
 3. If Android blocks the switch, open **App info** for SnapKey Map, tap the three-dot menu, choose **Allow restricted settings**, and try again.
 
-The service runs accessibility actions such as screenshot and lock, opens apps and the device-logs prompt from the background, receives supported key events, and helps keep the app running. It also sees which app is in front by package name only. The latest package name stays in memory and is used only to pause in the apps you choose. It cannot read screen content.
+The service runs accessibility actions such as screenshot and lock, opens apps and the device-logs prompt from the background, receives supported key events, and helps keep the app running. It also sees which app is in front by package name only. The app uses it for your App rules, to leave an app it opened, and to name the app in Press history. It keeps package names only in memory. It cannot read screen content.
