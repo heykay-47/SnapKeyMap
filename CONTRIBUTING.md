@@ -11,6 +11,7 @@ For ideas, use the [feature request form](https://github.com/heykay-47/SnapKeyMa
 ## Pull requests
 
 - Keep each pull request to one change.
+- Run `scripts/check`. It needs only Python and Git, and CI runs it too.
 - Run the unit tests. Passing tests do not replace testing on a phone, so say whether and where you tested on a device.
 - If the change needs a new Android permission, update [`app/expected-permissions.txt`](app/expected-permissions.txt) in the same pull request and explain why.
 
@@ -34,7 +35,7 @@ Paths below are relative to [`app/src/main/java/com/heykay/snapkeymap`](app/src/
 - `SnapAction.kt` defines the actions. `ActionRunner.kt` executes them.
 - `PhoneSwitch.kt` turns Wi-Fi, Bluetooth, mobile data, auto-rotate, location and airplane mode on and off through Shizuku. The app sends only two numbers, and the Shizuku process picks a fixed command for them. Never pass it text. The app reads the state itself before and after, so it can confirm a change even if turning off Wi-Fi stops Shizuku.
 - `Flashlight.kt` finds the camera with the flashlight and turns a brightness into one of the phone's levels. Settings store a percentage, because phones count levels differently. `ActionRunner.kt` turns the light on and off and follows changes made by other apps. ColorOS sets its own last level a few milliseconds after any app turns the light on, so `TorchLevelHold` sets the chosen level once more. The preview in `ui/FlashlightDialog.kt` must turn the light off when its page pauses.
-- `ShizukuLogService.kt` runs in the Shizuku process. If you change its command transactions or the order of `PhoneSwitch`, raise the version in `ShizukuCommands`. Otherwise a process from before an update can keep running the old code.
+- `ShizukuLogService.kt` runs in the Shizuku process. `shizukuHelper` describes every helper process, so an app update always replaces the old one.
 - `Stopwatch.kt` keeps the start time of the one stopwatch that every Stopwatch action shares. It is not a setting, so backups leave it out. `Notifications.kt` shows it.
 - `Tasker.kt` checks whether Tasker would run a task, in the order [Tasker documents](https://tasker.joaoapps.com/invoketasks.html), and sends the request. Tasker doesn't report whether the task ran, so no message may say it did. `ui/TaskerPicker.kt` opens Tasker's task picker and asks for its permission.
 - `Broadcast.kt` sends a broadcast and says why it couldn't. Android doesn't report whether an app received it, so no message may say it did. Never add extras: a restored backup could then make SnapKey Map command other apps with its own permissions. A broadcast can reach the app's own receivers, so a receiver in the manifest may only listen for actions that other apps can't send to it, and must stay harmless if SnapKey Map sends one itself. `ui/BroadcastDialog.kt` holds the dialog and its list of apps.

@@ -374,7 +374,7 @@ internal fun RuleAppRow(app: RuleApp, rule: AppRule?, clickLabel: String, onClic
         modifier = Modifier.clickable(onClickLabel = clickLabel, role = Role.Button, onClick = onClick),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = { RuleAppIcon(app) },
-        headlineContent = { Text(app.shownName, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        headlineContent = { NameText(app.shownName) },
         supportingContent = if (summary.isEmpty()) null else {
             {
                 Text(

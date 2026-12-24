@@ -16,13 +16,14 @@ The Backup & restore group in Settings saves the current configuration to a JSON
 
 Preconditions:
 
+- Starting settings: any.
 - Baseline from the README. The user approves the file-picker and same-file restore check.
 - Restore only the current backup created by this run. Keep its contents out of chat, logs, Git and screenshots.
 - Choose two unique test filenames. Leave existing backups alone.
 
 1. Record gesture rows with their `Lock screen:` and `Screen off:` lines, timing, confirmations, App rules summary and theme with `sk ui` and `sk shot`. Ringer presets are covered by the JSON comparison in step 6.
 2. Tap Back up settings, inspect the privacy warning, then tap `Back up`. Use `sk ui --all` in the system picker and `sk tap --all` for its controls. The checked ColorOS picker opens Download and uses uppercase `SAVE`.
-3. Replace the suggested filename with a unique `snapkeymap-verify-<run>-before.json`. Tap the name field with `sk tap --all`, select all with `adb shell input keycombination 113 29`, then send `input keyevent KEYCODE_DEL` and `input text <name>`. Save it. Verify that exact file exists and is nonempty under `/sdcard/Download` without printing its contents.
+3. Replace the suggested filename with a unique `snapkeymap-verify-<run>-before.json`. Tap the name field with `sk tap --all`, select all with `sk sh "input keycombination 113 29"`, then send `input keyevent KEYCODE_DEL` and `input text <name>`. Save it. Verify that exact file exists and is nonempty under `/sdcard/Download` without printing its contents.
 4. Tap Restore settings. In the picker, tap Search, type the unique basename, and select the exact file. System controls require `sk tap --all`.
 5. Capture Restore settings? and its replacement warning. Tap Restore once. Capture the result and recheck the visible settings.
 6. Save a second current backup as `snapkeymap-verify-<run>-after.json`. Read both through `adb exec-out cat` into a local Python process and compare the parsed JSON objects. Print only equality results. Require full equality, including `actions` and `key`, before deleting the baseline file.

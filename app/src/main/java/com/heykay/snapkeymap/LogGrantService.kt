@@ -52,9 +52,7 @@ class LogGrantService : Binder() {
 
 /** Runs `pm grant` for READ_LOGS through Shizuku. Throws when Shizuku can't start the grant service. */
 internal suspend fun grantLogAccessWithShizuku(context: Context): ShizukuGrantResult {
-    val args = Shizuku.UserServiceArgs(ComponentName(context, LogGrantService::class.java))
-        .processNameSuffix("log-grant")
-        .daemon(false)
+    val args = shizukuHelper(context, LogGrantService::class.java, "log-grant")
     var connection: ServiceConnection? = null
     return try {
         val binder = withTimeoutOrNull(15_000) {
