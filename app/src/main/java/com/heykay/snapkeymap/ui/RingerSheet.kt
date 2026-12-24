@@ -67,6 +67,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -221,7 +222,12 @@ private fun PresetEditor(
         if (initial == null) "New preset" else "Edit preset",
         "Tap the modes in the order you want. Tap one again to remove it.",
     )
-    // With large text, a mode whose name doesn't fit moves to the next line instead of breaking inside the word.
+    // Every tile is at least as wide as the longest name. With large text, tiles that don't fit move to the next line
+    // instead of breaking a name.
+    val measurer = rememberTextMeasurer()
+    val nameStyle = MaterialTheme.typography.labelLarge
+    val longestName = RingerMode.entries.maxOf { measurer.measure(stringResource(it.label), nameStyle).size.width }
+    val tileWidth = with(LocalDensity.current) { longestName.toDp() } + 8.dp
     FlowRow(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -229,7 +235,7 @@ private fun PresetEditor(
     ) {
         RingerMode.entries.forEach { mode ->
             val position = modes.indexOf(mode)
-            ModeTile(mode, position = position.takeIf { it >= 0 }?.plus(1), modifier = Modifier.weight(1f)) {
+            ModeTile(mode, position = position.takeIf { it >= 0 }?.plus(1), modifier = Modifier.weight(1f).widthIn(min = tileWidth)) {
                 onNamesChange(if (position >= 0) names - mode.name else names + mode.name)
             }
         }
