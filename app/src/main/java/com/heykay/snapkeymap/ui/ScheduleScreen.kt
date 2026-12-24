@@ -48,7 +48,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.heykay.snapkeymap.ProfileSchedule
@@ -116,7 +115,7 @@ internal fun ScheduleScreen(onDone: () -> Unit) {
                             },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             leadingContent = { RadioButton(selected = chosen, onClick = null) },
-                            headlineContent = { Text(profile.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                            headlineContent = { NameText(profile.name) },
                         )
                     }
                 }

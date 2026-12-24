@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Every check that needs no Android SDK. CI runs this same command.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+failed=0
+for check in scripts/check-changes scripts/check-license-notices.py scripts/test-*.py \
+    .agents/skills/verify-snapkeymap/scripts/test_sk.py; do
+  echo "== $check"
+  python3 "$check" || failed=1
+done
+exit $failed

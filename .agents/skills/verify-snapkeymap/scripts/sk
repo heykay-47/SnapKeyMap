@@ -4,6 +4,8 @@
 Run `sk --help` for the commands. Evidence goes to ~/snapkeymap-verify/<run>/.
 """
 import argparse
+import fcntl
+import math
 import os
 import re
 import shutil
@@ -21,6 +23,7 @@ SERVICE = f"{PACKAGE}/{PACKAGE}.SnapAccessibilityService"
 EXPECTED_MODEL = "CPH2797"
 EVIDENCE_ROOT = Path(os.environ.get("SK_EVIDENCE", Path.home() / "snapkeymap-verify"))
 CURRENT = EVIDENCE_ROOT / ".current"
+LOCK = Path.home() / "snapkeymap-verify" / ".lock"  # The same for every SK_EVIDENCE, because there is one phone.
 # Titles of the app's screens. One of them on screen means the app is usable.
 SCREEN_TITLES = [
     "SnapKey Map", "Settings", "Help & feedback", "Press history", "Themes", "About", "Open-source licences", "Teach your Snap Key",
@@ -35,6 +38,29 @@ TOOLBAR_LABELS = ("Back", "Settings", "More options")
 IDLE_FOREGROUND = {PACKAGE, "com.android.launcher", "com.android.systemui", "NotificationShade"}
 
 
+# Phone commands that changed something the user relies on, or that only the user can undo. `sk sh` refuses them.
+UNSAFE = [
+    (r"\bset-time(zone)?\b|\bdate\s+(-s\b|--set\b|\d{8})|\btime(_zone)?_detector\s+set|"
+     r"\bsettings\b[^;|&\n]*\b(put|delete)\b[^;|&\n]*\b(auto_time|time_zone)",
+     "it moves the phone's clock, which can skip the user's alarms or set them off. Ask the user to change the time"),
+    (r"\bmonkey\b|\buser-rotation\s+free\b|\baccelerometer_rotation\s+[\"']?1", "it turns auto-rotate on. To open the app, use `sk launch`"),
+    (r"\block-now\b|\block_?settings\b|\bKEYCODE_(SLEEP|SOFT_SLEEP|POWER)\b|\bkeyevent\b[^;|&\n]*\s[\"']?(26|223|276|POWER|SLEEP|SOFT_SLEEP)\b",
+     "it can lock the phone, and only the user can unlock it. Ask the user to turn the screen off"),
+    (r"\breboot\b|\bsvc\s+power\s+(reboot|shutdown)\b", "only the user can unlock the phone afterwards"),
+    (r"\b(pm|cmd\s+package)\s+(clear|uninstall)\b", "it erases an app's data"),
+    (r"\bsettings\b[^;|&\n]*\breset\b", "it erases settings that can't be read back"),
+    (r"\b(am|cmd\s+activity)\s+(force-stop|kill|crash)\s+(--user\s+\S+\s+)?[\"']?(\$|" + re.escape(PACKAGE) + r")|"
+     r"\bp?kill\b[^;|&\n]*" + re.escape(PACKAGE) + r"|\bdisable(-user)?\b[^;|&\n]*" + re.escape(PACKAGE),
+     "it stops key detection. Send the app to the background with `input keyevent HOME`"),
+    (r"\bsettings\b[^;|&\n]*\b(put|delete)\b[^;|&\n]*\b(enabled_accessibility_services|accessibility_enabled)\b|"
+     r"\bcontent\s+(insert|update|delete)\b[^;|&\n]*//settings",
+     "it replaces the whole list, so the user's other accessibility services turn off too. Turn only ours off or on with "
+     f"`cmd statusbar click-tile {PACKAGE}/{PACKAGE}.ServiceTileService`"),
+    (r"\bexpand-notifications\b|--noredact\b",
+     "it shows the user's private messages. `dumpsys notification` without that option still lists our notification"),
+]
+
+
 def adb_path():
     for candidate in (os.environ.get("SK_ADB"), shutil.which("adb"), "/mnt/c/platform-tools/adb.exe"):
         if candidate and (shutil.which(candidate) or Path(candidate).exists()):
@@ -42,11 +68,12 @@ def adb_path():
     sys.exit("No adb found. Set SK_ADB to the adb binary.")
 
 
-def adb(*args, binary=False, check=True, timeout=60):
+def adb(*args, binary=False, check=True, timeout=60, script=None):
     cmd = [adb_path()]
     if os.environ.get("SK_SERIAL"):
         cmd += ["-s", os.environ["SK_SERIAL"]]
-    result = subprocess.run(cmd + list(args), capture_output=True, timeout=timeout)
+    result = subprocess.run(cmd + list(args), capture_output=True, timeout=timeout,
+                            input=None if script is None else script.encode())
     if check and result.returncode != 0:
         sys.exit(f"adb {' '.join(args)} failed: {result.stderr.decode(errors='replace').strip()}")
     return result.stdout if binary else result.stdout.decode(errors="replace").replace("\r", "")
@@ -358,6 +385,54 @@ def cmd_scroll(args):
     time.sleep(0.6)
 
 
+def take_phone(command):
+    """Lets one `sk` drive the phone at a time. Two at once tap on each other's screens. The lock ends with the process."""
+    LOCK.parent.mkdir(parents=True, exist_ok=True)
+    lock = open(LOCK, "a+")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        lock.seek(0)
+        sys.exit(f"BLOCKED: `sk {lock.read().strip()}` is still driving the phone. Wait for it to finish, and run phone "
+                 "commands one after another.")
+    lock.truncate(0)
+    lock.write(command)
+    lock.flush()
+    return lock
+
+
+def unsafe_reasons(script):
+    """Why each unsafe command in [script] is refused. It catches the usual spellings, so still think before you run one."""
+    plain = re.sub(r"\\\n|[\"'\\]", "", script)  # To the shell, `"auto_time"` and `auto_time` are the same.
+    return [reason for pattern, reason in UNSAFE if re.search(pattern, script) or re.search(pattern, plain)]
+
+
+def cmd_sh(args):
+    script = sys.stdin.read() if args.command == "-" else args.command
+    reasons = unsafe_reasons(script)
+    if reasons and not args.user_agreed:
+        sys.exit("BLOCKED: " + "; ".join(reasons) + ". If the user agreed to exactly this, "
+                 'pass --user-agreed "<their words>".')
+    if args.user_agreed:
+        log(f"the user agreed: {args.user_agreed!r}")
+    log(f"sh {script!r}" if args.command != "-" else f"sh script of {len(script.splitlines())} lines")
+    # The phone runs it from a file, so that a command in the script can't read the rest of the script as its input.
+    # The phone also ends it on time. If only adb stopped waiting, the rest of the script would still run.
+    seconds = math.ceil(args.timeout)
+    try:
+        out = adb("shell", "-T", f"f=/data/local/tmp/sk-sh-$$; cat > $f && timeout -k 10 {seconds} sh $f </dev/null 2>&1; "
+                  "c=$?; rm -f $f; echo; echo sk-exit=$c", script=script + "\n", timeout=seconds + 30)
+    except subprocess.TimeoutExpired:
+        sys.exit(f"no answer from the phone after {seconds + 30}s. The phone ends the script itself after {seconds}s.")
+    body, marker, code = out.rpartition("\nsk-exit=")
+    if not marker:
+        sys.exit("the phone didn't finish the command:\n" + out)
+    print(body.rstrip("\n"))
+    if int(code) == 124:
+        sys.exit(f"the phone ended the script after {seconds}s. Pass a longer --timeout, or split it.")
+    sys.exit(int(code))
+
+
 def cmd_back(args):
     sh("input keyevent KEYCODE_BACK", check=True)
     log("back")
@@ -486,6 +561,11 @@ def main():
     s.add_argument("--px", type=int, help="move the list by about this many pixels")
     s.set_defaults(fn=cmd_scroll)
     sub.add_parser("back").set_defaults(fn=cmd_back)
+    s = sub.add_parser("sh", help="run a shell command on the phone, or a script from stdin with `-`; refuses unsafe ones")
+    s.add_argument("command")
+    s.add_argument("--timeout", type=float, default=60)
+    s.add_argument("--user-agreed", metavar="WORDS", help="what the user said when they agreed to an unsafe command")
+    s.set_defaults(fn=cmd_sh)
     s = sub.add_parser("state", help="save ringer, DND, torch and vibration state")
     s.add_argument("name")
     s.set_defaults(fn=cmd_state)
@@ -494,7 +574,8 @@ def main():
     s.set_defaults(fn=cmd_logcat)
     sub.add_parser("finish", help="stop what this run started and list the evidence").set_defaults(fn=cmd_finish)
     args = p.parse_args()
-    args.fn(args)
+    with take_phone(args.cmd):
+        args.fn(args)
 
 
 if __name__ == "__main__":

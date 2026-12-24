@@ -99,14 +99,14 @@ internal fun ActiveProfileCard(
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 leadingContent = { Icon(Icons.Rounded.Layers, contentDescription = null) },
                 overlineContent = { Text(stringResource(R.string.active_profile)) },
-                headlineContent = { Text(config.activeProfile.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                headlineContent = { NameText(config.activeProfile.name) },
                 trailingContent = { Icon(Icons.Rounded.ArrowDropDown, contentDescription = null) },
             )
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 config.profiles.forEach { profile ->
                     val active = profile.id == config.activeProfileId
                     DropdownMenuItem(
-                        text = { Text(profile.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                        text = { NameText(profile.name) },
                         onClick = {
                             open = false
                             SnapEngine.store.update { it.withActiveProfile(profile.id) }
@@ -252,7 +252,7 @@ private fun ProfileRow(profile: Profile, active: Boolean, several: Boolean, onCl
         overlineContent = if (several && active) {
             { Text(stringResource(R.string.active_profile)) }
         } else null,
-        headlineContent = { Text(profile.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        headlineContent = { NameText(profile.name) },
         supportingContent = {
             Text(
                 shown.ifEmpty { stringResource(R.string.action_do_nothing) },

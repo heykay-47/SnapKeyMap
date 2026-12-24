@@ -25,6 +25,7 @@ The teach wizard learns how the phone reports the Snap Key. That's either a norm
 
 Preconditions:
 
+- Starting settings: any for the intro. For a full run, the main switch is on and one gesture runs a harmless action.
 - Baseline from the README.
 - For a full run, the user agrees to re-teach and is there to press the key. Only `Save key` replaces the stored key. Cancellation and every failure keep it. A maintenance pass can inspect the intro and leave without starting.
 - `sk doctor` shows the accessibility service on and READ_LOGS granted, unless you're testing the preflight cards.

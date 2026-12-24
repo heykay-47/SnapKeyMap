@@ -31,7 +31,7 @@ This folder is the maintained source for verifying what SnapKey Map does for a u
 
 ## Feature entry contract
 
-Each feature file starts with an H1 title and one paragraph describing what the user sees. It then has four H2 sections, in this order: `Sub-features`, `How to get to it (user POV)`, `Driving it with sk` (starting with `Preconditions:`), and `Gotchas`.
+Each feature file starts with an H1 title and one paragraph describing what the user sees. It then has four H2 sections, in this order: `Sub-features`, `How to get to it (user POV)`, `Driving it with sk` (starting with `Preconditions:`), and `Gotchas`. The first precondition is `Starting settings:`. It names every setting the steps rely on, or says `any` if they work from all of them. Check it before the first step.
 
 ## Features
 

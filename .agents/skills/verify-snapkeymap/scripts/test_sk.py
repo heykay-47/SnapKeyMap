@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 import contextlib
+import fcntl
 import importlib.machinery
 import importlib.util
 import io
 import os
+import re
 from pathlib import Path
 import tempfile
 import unittest
@@ -42,7 +44,9 @@ class HelperTests(unittest.TestCase):
         self.started = False
         self.allow_start = False
         self.devices = False
-        for name, value in (("CURRENT", current), ("sh", self.shell), ("adb", self.adb)):
+        self.scripts = []
+        self.script_output = "\nsk-exit=0\n"
+        for name, value in (("CURRENT", current), ("LOCK", self.folder / ".lock"), ("sh", self.shell), ("adb", self.adb)):
             self.enterContext(patch.object(sk, name, value))
         self.enterContext(patch.object(sk.time, "sleep"))
         self.enterContext(patch.object(sk.subprocess, "run", side_effect=AssertionError("real process forbidden")))
@@ -50,6 +54,12 @@ class HelperTests(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, {}, clear=True))
 
     def adb(self, *args, **kwargs):
+        if args[:2] == ("shell", "-T"):
+            self.sh_call = args[2], kwargs["timeout"]
+            if isinstance(self.script_output, Exception):
+                raise self.script_output
+            self.scripts.append(kwargs["script"])
+            return self.script_output
         if args == ("exec-out", "sh -c 'uiautomator dump /sdcard/sk-ui.xml >/dev/null 2>&1; "
                     "cat /sdcard/sk-ui.xml; rm -f /sdcard/sk-ui.xml'"):
             return '<?xml version="1.0"?>' + self.xml
@@ -86,6 +96,124 @@ class HelperTests(unittest.TestCase):
                 if rejected:
                     self.fail("command should have been rejected")
         return out.getvalue(), err.getvalue()
+
+    def test_sh_refuses_what_agents_did_to_the_phone(self):
+        done = (
+            "settings put global auto_time 0; seth 3600",  # 2026-12-24: jumped past the user's 15:45 alarm
+            'cmd alarm set-time "$(( $(date +%s) + 3600 ))000"',
+            "settings put global \"auto_time\" 0",
+            "settings put system 'accelerometer_rotation' 1",
+            "settings put secure \"enabled_accessibility_services\" com.example/.Service",
+            "settings put secure \\\n  enabled_accessibility_services x",
+            "settings put --user 0 global auto_time 0",
+            "settings put --user 0 secure enabled_accessibility_services x",
+            "content insert --uri content://settings/secure --bind name:s:accessibility_enabled --bind value:s:0",
+            "settings reset secure com.example",
+            "date --set=10:00",
+            "cmd time_detector set_auto_detection_enabled false",
+            "cmd device_policy lock-now",
+            "cmd lock_settings set-disabled true",
+            "cmd activity force-stop com.heykay.snapkeymap",
+            "am crash com.heykay.snapkeymap",
+            "kill $(pidof com.heykay.snapkeymap)",
+            "pm disable-user com.heykay.snapkeymap",
+            "monkey -p com.heykay.snapkeymap 1",  # 2026-12-23: turned auto-rotate on
+            "input keyevent KEYCODE_SLEEP",  # 2026-12-23: locked the phone with nobody there
+            "input keyevent 223",
+            "input keyevent 3 223",
+            "input keyevent --longpress POWER",
+            "cmd window user-rotation free",
+            "settings put system accelerometer_rotation 1",
+            "am force-stop --user 0 'com.heykay.snapkeymap'",
+            "reboot",
+            "pm clear com.heykay.snapkeymap",
+            "am force-stop com.heykay.snapkeymap",
+            "am force-stop $PKG",
+            "settings put secure enabled_accessibility_services '\"\"'",  # 2026-12-24: replaced the whole list
+            "cmd statusbar expand-notifications",  # 2026-12-24: a screenshot then held private messages
+            "dumpsys notification --noredact | grep android.title",
+        )
+        for command in done:
+            with self.subTest(command=command):
+                _, err = self.run_cli("sh", command, rejected=True)
+                self.assertIn("BLOCKED", err)
+        with patch.object(sk.sys, "stdin", io.StringIO("date\nmonkey 1\n")):
+            self.run_cli("sh", "-", rejected=True)
+        self.assertEqual(self.scripts, [])
+
+    def test_sh_runs_safe_commands_and_agreed_ones(self):
+        safe = ("date +%s", "settings get global auto_time", "cmd uimode night yes", "input keyevent HOME",
+                "settings get secure enabled_accessibility_services", "settings get secure \"accessibility_enabled\"",
+                "dumpsys notification", "cmd statusbar expand-settings",
+                "input keyevent 3; sleep 26", "pkill -f sk-hour.sh", "pidof com.heykay.snapkeymap",
+                "dumpsys time_detector", "settings put system user_rotation 0", "settings put system accelerometer_rotation 0",
+                "am force-stop com.example.other", "dumpsys power | grep mWakefulness")
+        for command in safe:
+            with self.subTest(command=command):
+                self.script_output = "answer\n\nsk-exit=0\n"
+                self.assertEqual(self.run_cli("sh", command)[0], "answer\n")
+        self.run_cli("sh", "reboot", "--user-agreed", "yes, restart it")
+        self.assertEqual(self.scripts, [c + "\n" for c in (*safe, "reboot")])
+        self.assertIn("yes, restart it", (self.folder / "actions.log").read_text())
+
+    def test_only_one_sk_drives_the_phone(self):
+        # 2026-12-24: two scripts ran at once and overwrote each other.
+        with open(self.folder / ".lock", "w") as other:
+            other.write("sh")
+            other.flush()
+            fcntl.flock(other, fcntl.LOCK_EX)
+            self.assertIn("`sk sh` is still driving", self.run_cli("sh", "date", rejected=True)[1])
+        self.assertEqual(self.scripts, [])
+        self.run_cli("sh", "date")
+        self.run_cli("sh", "date")
+        self.assertEqual(len(self.scripts), 2)
+
+    def test_every_evidence_folder_shares_the_lock(self):
+        def lock(root):
+            with patch.dict(os.environ, {"SK_EVIDENCE": root, "HOME": "/home/agent"}):
+                other = importlib.util.module_from_spec(spec)
+                loader.exec_module(other)
+                return other.LOCK
+        self.assertEqual(lock("/tmp/run-a"), lock("/tmp/run-b"))
+
+    def test_the_phone_ends_a_script_that_takes_too_long(self):
+        self.run_cli("sh", "date", "--timeout", "7")
+        command, waits = self.sh_call
+        self.assertIn("timeout -k 10 7 sh $f", command)
+        self.assertGreater(waits, 17)  # adb must not give up first
+        self.script_output = "half\n\nsk-exit=124\n"
+        out, err = self.run_cli("sh", "sleep 99", "--timeout", "7", rejected=True)
+        self.assertEqual(out, "half\n")
+        self.assertIn("ended the script after 7s", err)
+        self.script_output = sk.subprocess.TimeoutExpired("adb", 37)
+        self.assertIn("no answer from the phone", self.run_cli("sh", "date", "--timeout", "7", rejected=True)[1])
+
+    def test_sh_passes_failures_on(self):
+        self.script_output = "no such thing\n\nsk-exit=3\n"
+        out, _ = self.run_cli("sh", "false", rejected=True)
+        self.assertEqual(out, "no such thing\n")
+        self.script_output = "cut off"
+        self.assertIn("didn't finish", self.run_cli("sh", "true", rejected=True)[1])
+
+    def test_guide_sends_agents_through_sk_sh(self):
+        skill = Path(__file__).parent.parent
+        for path in (skill / "SKILL.md", *sorted((skill / "features").glob("*.md"))):
+            for number, line in enumerate(path.read_text().splitlines(), 1):
+                with self.subTest(file=path.name, line=number):
+                    self.assertNotRegex(line, r"adb(\.exe)? shell ", "use `sk sh` instead of raw adb")
+
+    def test_guides_name_their_starting_settings(self):
+        # Reviews of #64, #95, #125, #133 and #136 each found steps that only worked from the author's own settings.
+        guides = sorted((Path(__file__).parent.parent / "features").glob("*.md"))
+        self.assertGreater(len(guides), 1)
+        for path in guides:
+            if path.name == "README.md":
+                continue
+            with self.subTest(file=path.name):
+                text = path.read_text()
+                self.assertEqual(re.findall(r"^## (.+)$", text, re.M),
+                                 ["Sub-features", "How to get to it (user POV)", "Driving it with sk", "Gotchas"])
+                self.assertRegex(text, r"(?m)^Preconditions:\n\n- Starting settings: \S")
 
     def test_default_ui_privacy_and_valid_artifacts(self):
         foreign = node("PRIVATE_TEXT", "private.pkg", secret="PRIVATE_ATTRIBUTE")
