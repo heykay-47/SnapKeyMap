@@ -34,6 +34,9 @@ NO_MORE = [
      "After an update, Shizuku could keep running the old helper process. Use shizukuHelper from ShizukuLogService.kt."),
 ]
 
+# GitHub Pages serves main:/docs, so these are live as soon as they are merged. Users read the README the same way.
+LIVE = re.compile(r"README\.md|docs/(\w+\.html|privacy\.md|setup\.md|troubleshooting\.md)")
+
 
 def git(*args, binary=False):
     result = subprocess.run(["git", *args], capture_output=True)
@@ -99,6 +102,13 @@ def check_typing_in_snap_dialog(after):
                        "In landscape the keyboard covers this dialog's buttons. Use SnapInputDialog from ui/Components.kt.")
 
 
+def check_live_text(changed):
+    if any(path.startswith("app/src/main/") for path in changed):
+        for path in filter(LIVE.fullmatch, changed):
+            yield (path, 1, "live-text", "This goes live when it is merged, but the app change only with the next "
+                   "release. Put this text on the docs/<version>-release branch, which is merged after the release.")
+
+
 def check_exceptions(after, today):
     for path, text in sorted(after.items()):
         for number, line in enumerate(text.splitlines(), 1):
@@ -122,10 +132,14 @@ def main():
     if base == head and args.head is None and not git("status", "--porcelain").strip():
         base = git("rev-parse", "HEAD^").strip()  # On main itself, judge its last change.
 
+    changed = git("diff", "--name-only", "--no-renames", base, *([args.head] if args.head else [])).splitlines()
+    if args.head is None:
+        changed += git("ls-files", "-o", "--exclude-standard").splitlines()
     before, after = code_at(base), code_at(args.head)
     problems = [
         *check_no_more(before, after),
         *check_typing_in_snap_dialog(after),
+        *check_live_text(changed),
         *check_exceptions(after, datetime.date.today()),
     ]
     for path, number, rule, message in problems:
