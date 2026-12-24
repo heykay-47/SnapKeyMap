@@ -148,6 +148,19 @@ internal fun canUseShizuku(): Boolean = runCatching {
         Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
 }.getOrDefault(false)
 
+/**
+ * Describes a helper process that Shizuku runs. Every helper starts here. Shizuku keeps an old process until the version
+ * is a different one, so the version is the time this app was installed or updated. An update then always replaces it.
+ */
+internal fun shizukuHelper(context: Context, helper: Class<out Binder>, name: String): Shizuku.UserServiceArgs {
+    val updatedAtMs = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+    return Shizuku.UserServiceArgs(ComponentName(context, helper))
+        .tag(name)
+        .processNameSuffix(name)
+        .version((updatedAtMs / 1000).toInt())
+        .daemon(false)
+}
+
 internal data class ShizukuGrantResult(val exitCode: Int, val output: String)
 
 internal suspend fun grantDndAccessWithShizuku(context: Context): ShizukuGrantResult =
@@ -195,12 +208,7 @@ private object ShizukuCommands {
 
     private class Connection(context: Context) : ServiceConnection {
         // A distinct tag keeps command reconnection from stopping either key reader.
-        val args = Shizuku.UserServiceArgs(ComponentName(context, ShizukuLogService::class.java))
-            .tag("commands")
-            .processNameSuffix("commands")
-            // Raise it with every change to a transaction or to PhoneSwitch, so Shizuku replaces an older process.
-            .version(2)
-            .daemon(false)
+        val args = shizukuHelper(context, ShizukuLogService::class.java, "commands")
         val connected = CompletableDeferred<IBinder>()
         var binder: IBinder? = null
         val death = IBinder.DeathRecipient { main.post { disconnect(this) } }
@@ -276,12 +284,11 @@ internal class ShizukuLogStream(
     private val transaction: Int = ShizukuLogService.LOGCAT,
 ) : Closeable {
     private val main = Handler(Looper.getMainLooper())
-    private val args = Shizuku.UserServiceArgs(ComponentName(context, ShizukuLogService::class.java))
-        // Removing one user service must not kill the other reader.
-        .tag(if (transaction == ShizukuLogService.INPUT) "input-reader" else "log-reader")
-        .processNameSuffix(if (transaction == ShizukuLogService.INPUT) "input-reader" else "log-reader")
-        .version(3)
-        .daemon(false)
+    // Removing one user service must not kill the other reader.
+    private val args = shizukuHelper(
+        context, ShizukuLogService::class.java,
+        if (transaction == ShizukuLogService.INPUT) "input-reader" else "log-reader",
+    )
     private val connected = CountDownLatch(1)
     @Volatile private var closed = false
     private var binder: IBinder? = null
