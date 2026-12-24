@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Fail when a change repeats a mistake this repository already made. AGENTS.md lists the rules.
+
+Compares the working tree with the point where it left main. To judge an old commit, run
+`scripts/check-changes --base <commit>^ --head <commit>`.
+
+A line that needs an exception ends with a comment, and a maintainer has to agree to it first:
+    // allow(<rule>): <reason>; until <YYYY-MM-DD>; approved by <name>
+"""
+import argparse
+import collections
+import datetime
+import io
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import tarfile
+
+CODE = "app/src/main/java"
+ALLOW = re.compile(r"//\s*allow\(([\w-]+)\):(.*)")
+ALLOW_DETAILS = re.compile(r"\s*\S.*;\s*until (\d{4}-\d{2}-\d{2});\s*approved by \S.*")
+
+# Existing lines stay. A change may move them, but not add to them: rule, pattern, what to do instead.
+NO_MORE = [
+    ("cut-text", re.compile(r"\bmaxLines\s*="),
+     "Large text gets cut off. Let the app's own text wrap, and use NameText from ui/Components.kt for a name that "
+     "the user or another app chose."),
+]
+
+
+def git(*args, binary=False):
+    result = subprocess.run(["git", *args], capture_output=True)
+    if result.returncode:
+        sys.exit(f"git {' '.join(args)} failed: {result.stderr.decode(errors='replace').strip()}")
+    return result.stdout if binary else result.stdout.decode()
+
+
+def code_at(ref):
+    """Kotlin source by path, from a commit or from the working tree."""
+    if ref is None:
+        paths = git("ls-files", "-co", "--exclude-standard", "--", CODE).splitlines()
+        return {p: pathlib.Path(p).read_text(encoding="utf-8") for p in paths
+                if p.endswith(".kt") and pathlib.Path(p).is_file()}
+    with tarfile.open(fileobj=io.BytesIO(git("archive", ref, CODE, binary=True))) as tar:
+        return {m.name: tar.extractfile(m).read().decode() for m in tar if m.name.endswith(".kt")}
+
+
+def matches(code, rule, pattern):
+    """(path, line number, line) of every match without an exception."""
+    found = []
+    for path, text in sorted(code.items()):
+        for number, line in enumerate(text.splitlines(), 1):
+            allowed = ALLOW.search(line)
+            if pattern.search(line) and not line.lstrip().startswith(("//", "*")) and not (allowed and allowed[1] == rule):
+                found.append((path, number, line.strip()))
+    return found
+
+
+def check_no_more(before, after):
+    for rule, pattern, instead in NO_MORE:
+        old, new = matches(before, rule, pattern), matches(after, rule, pattern)
+        if len(new) <= len(old):
+            continue
+        known = collections.Counter(line for _, _, line in old)
+        for path, number, line in new:
+            if known[line]:
+                known[line] -= 1
+            else:
+                yield path, number, rule, f"{instead} Found: {line}"
+
+
+def check_exceptions(after, today):
+    for path, text in sorted(after.items()):
+        for number, line in enumerate(text.splitlines(), 1):
+            if not (allowed := ALLOW.search(line)):
+                continue
+            details = ALLOW_DETAILS.fullmatch(allowed[2])
+            if not details:
+                yield path, number, allowed[1], "Write `// allow(rule): reason; until YYYY-MM-DD; approved by name`."
+            elif datetime.date.fromisoformat(details[1]) < today:
+                yield path, number, allowed[1], f"This exception ended on {details[1]}. Fix the line, or ask a maintainer."
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--base", default="origin/" + (os.environ.get("GITHUB_BASE_REF") or "main"))
+    parser.add_argument("--head", help="a commit; the working tree by default")
+    args = parser.parse_args()
+    os.chdir(git("rev-parse", "--show-toplevel").strip())
+    head = git("rev-parse", args.head or "HEAD").strip()
+    base = git("merge-base", args.base, head).strip()
+    if base == head and args.head is None and not git("status", "--porcelain").strip():
+        base = git("rev-parse", "HEAD^").strip()  # On main itself, judge its last change.
+
+    before, after = code_at(base), code_at(args.head)
+    problems = [
+        *check_no_more(before, after),
+        *check_exceptions(after, datetime.date.today()),
+    ]
+    for path, number, rule, message in problems:
+        if os.environ.get("GITHUB_ACTIONS"):
+            print(f"::error file={path},line={number},title={rule}::{message}")
+        else:
+            print(f"{path}:{number}: {rule}: {message}")
+    if not problems:
+        print("No repeated mistakes found.")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
