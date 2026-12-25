@@ -6,6 +6,29 @@ Have an idea? [Request a feature](https://github.com/heykay-47/SnapKeyMap/issues
 
 [F-Droid added SnapKey Map v1.2.0](https://f-droid.org/en/packages/com.heykay.snapkeymap/) on 30 November 2026. F-Droid reproduces the build from source and distributes the same developer-signed APK as GitHub Releases. You can switch download sources when you update without losing your mappings or log permission.
 
+## Delivered in v1.4.0
+
+More control over what each gesture does and when. Behaviour on other firmware may differ.
+
+- [x] **Triple press.** A fifth gesture. When it has an action, a press or double press waits a split second to see if another press follows. It needs a phone that reports when you let go of the key.
+- [x] **Lock-screen and Screen-off actions.** Choose what a gesture does while the phone is locked or the screen is off: the same action, nothing, or a different one. This replaces the lock next to each gesture. Gestures you had locked still do nothing on the lock screen. Actions that open something usually leave the screen dark, and not every phone reports the key with the screen off.
+- [x] **App rules.** Pause SnapKey Map in one app, or give gestures different actions there. Apps you had paused stay paused.
+- [x] **Profiles.** Keep several sets of actions and switch between them on Home or with a home screen widget. A schedule can use another Profile at the same time every day.
+- [x] **Open or leave.** The press that opens an app can also go back to the home screen when that app is already in front.
+- [x] **Stopwatch and Timer.** All gestures share one stopwatch. Timer starts a countdown in your clock app.
+- [x] **Tasker tasks and broadcasts.** Run a Tasker task, or send a broadcast to an automation app such as MacroDroid or Automate. Running Tasker tasks was not tested on a phone.
+- [x] **Phone switches.** Turn Wi-Fi, Bluetooth, mobile data, auto-rotate, location or airplane mode on or off with Shizuku. Without it, a press opens the matching settings.
+- [x] **Flashlight brightness.** Set it for each Flashlight action, on phones with Android 13 or later that can change it.
+- [x] **Vibration.** Choose the vibration for each gesture and each ringer mode, or turn it off. ([#81](https://github.com/heykay-47/SnapKeyMap/issues/81))
+- [x] **Home, Settings, and Help & feedback.** Home has a main switch and lists what is left to set up. Settings and Help & feedback now have their own pages.
+- [x] **Press history.** See what each of the last 50 presses did, or why nothing ran. The list is kept only in memory.
+- [x] **SnapKey service tile.** Turn the accessibility service off before you open an app that refuses to work with it, then on again. Turning it on from the tile needs Shizuku. Without it, the tile opens Accessibility settings. ([#79](https://github.com/heykay-47/SnapKeyMap/issues/79))
+- [x] **App icon shortcuts.** Long-press the app's icon to turn SnapKey Map on or off, or to teach the key again.
+- [x] **Setup without the log permission.** If the phone refuses the permission, SnapKey Map can read the log through Shizuku instead. Gestures then work only while Shizuku runs. ([#78](https://github.com/heykay-47/SnapKeyMap/issues/78))
+- [x] **More palettes.** Purple, Rose, Red and Teal.
+- [x] **Camera on the lock screen.** When several apps offer a lock-screen camera and none is the default, Camera now opens your default camera or the phone's own. Before, Android opened its app chooser behind the lock screen, where nobody could see it.
+- [x] **Accessibility.** TalkBack reads confirmations, page names and errors, and large text fits in more places.
+
 ## Delivered in v1.3.0
 
 More ways to customise the app, clearer prompts and better accessibility.
