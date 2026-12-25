@@ -234,7 +234,8 @@ fun SetupScreen(
                     modifier = Modifier.semantics { heading() })
                 when (step) {
                     SetupPage.METHOD -> {
-                        Text("Assign your own actions to a press, double press, hold or tap then hold. Oppo keeps the key private, " +
+                        Text("Assign your own actions to a press, double press, triple press, hold or tap then hold. " +
+                            "Oppo keeps the key private, " +
                             "so SnapKey Map needs system logs to detect it. Logs stay on your phone.")
                         MethodOption(
                             title = "Shizuku",
