@@ -60,13 +60,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.heykay.snapkeymap.R
 import com.heykay.snapkeymap.RingerMode
@@ -219,10 +222,20 @@ private fun PresetEditor(
         if (initial == null) "New preset" else "Edit preset",
         "Tap the modes in the order you want. Tap one again to remove it.",
     )
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    // Every tile is at least as wide as the longest name. With large text, tiles that don't fit move to the next line
+    // instead of breaking a name.
+    val measurer = rememberTextMeasurer()
+    val nameStyle = MaterialTheme.typography.labelLarge
+    val longestName = RingerMode.entries.maxOf { measurer.measure(stringResource(it.label), nameStyle).size.width }
+    val tileWidth = with(LocalDensity.current) { longestName.toDp() } + 8.dp
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         RingerMode.entries.forEach { mode ->
             val position = modes.indexOf(mode)
-            ModeTile(mode, position = position.takeIf { it >= 0 }?.plus(1), modifier = Modifier.weight(1f)) {
+            ModeTile(mode, position = position.takeIf { it >= 0 }?.plus(1), modifier = Modifier.weight(1f).widthIn(min = tileWidth)) {
                 onNamesChange(if (position >= 0) names - mode.name else names + mode.name)
             }
         }
@@ -339,7 +352,7 @@ private fun ModeTile(mode: RingerMode, position: Int?, modifier: Modifier = Modi
     val shape = RoundedCornerShape(16.dp)
     Surface(
         modifier = modifier
-            .height(96.dp)
+            .heightIn(min = 96.dp)
             .clip(shape)
             .toggleable(value = chosen, role = Role.Checkbox, onValueChange = { onClick() })
             .semantics { stateDescription = if (position != null) "Added, step $position" else "Not added" },
@@ -367,7 +380,10 @@ private fun ModeTile(mode: RingerMode, position: Int?, modifier: Modifier = Modi
                         .clearAndSetSemantics {},
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("$position", style = MaterialTheme.typography.labelMedium, color = colors.onPrimary)
+                    // The number stays the size of its circle. TalkBack reads it from the tile.
+                    val size = with(LocalDensity.current) { 12.dp.toSp() }
+                    val style = MaterialTheme.typography.labelMedium.copy(fontSize = size, lineHeight = TextUnit.Unspecified)
+                    Text("$position", style = style, color = colors.onPrimary)
                 }
             }
         }
