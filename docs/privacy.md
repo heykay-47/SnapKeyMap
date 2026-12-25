@@ -12,7 +12,7 @@ The accessibility service can receive hardware key events from other apps when A
 
 **Copy report** and **Report a bug**, under **Details** on the status card, build a report on the phone. It lists the app, phone, ColorOS and Android versions, the setup method, the learned key, timing, the kind of each gesture's action, and the last 20 detections, which are kept only in memory. It never includes contact numbers, links, app names or log lines. The app does not send it anywhere. Copy report puts it on the clipboard, and Report a bug opens the GitHub form in your browser so you can review it before you submit.
 
-**Press history**, in Help & feedback, lists the last 50 presses with the gesture, the time and what happened. It can show app names, contact names, links and error messages. It is kept only in memory, is never saved or added to a bug report, and is gone when the app's process ends. **Clear** empties it, along with the detections in the bug report.
+**Press history**, in Help & feedback, lists the last 50 presses with the gesture, the time and what happened. It can show app names, contact names, links and error messages. It is kept only in memory, is never saved, and is gone when the app's process ends. A bug report includes gestures and their times, as described above, but never what a press did. **Clear** empties it, along with the detections in the bug report.
 
 The SnapKey Map service checks package and class names in window events to tell which app is in front, so **App rules** can apply. App rules are stored on the phone and are included in backups you make. Bug reports contain only how many rules there are and what kinds of action they use, never app names.
 

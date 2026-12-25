@@ -52,7 +52,7 @@ When you report a detection problem, include your app version, ColorOS version, 
 
 ## Triple press says it can't be detected
 
-Your phone's log doesn't show when you let go of the key. Teach the key again while Shizuku runs, so the app can use precise input.
+Your phone's log doesn't show when you let go of the key. Start Shizuku, allow SnapKey Map in it, then teach the key again so the app can use precise input.
 
 ## No shortcuts when you long-press the app's icon
 
