@@ -10,7 +10,7 @@
 
 <p align="center">
   Map your OPPO Snap Key or OnePlus Plus Key to any app or action.<br>
-  A different action for a press, a double press, a press and hold, and a tap then hold. No root needed.
+  A different action for a press, a double press, a triple press, a press and hold, and a tap then hold. No root needed.
 </p>
 
 <p align="center">
@@ -63,24 +63,29 @@
 
 # Features
 
-Assign one action each to **Press**, **Double press**, **Press & hold**, and **Tap, then hold**. For the last gesture, tap once, then hold the second press. When it is assigned, a quick double press runs on release instead of on the second press down.
+Assign one action each to **Press**, **Double press**, **Triple press**, **Press & hold**, and **Tap, then hold**. For the last gesture, tap once, then hold the second press. When it is assigned, a quick double press runs on release instead of on the second press down. When Triple press has an action, a press or double press waits a split second to see if another press follows. Two quick presses then count as a double press, even if Double press does nothing.
 
-Tap the lock next to a gesture to run it only when your phone is unlocked.
+To make a gesture do something else, or nothing, on the lock screen or with the screen off, tap it and then **On the lock screen** or **With the screen off**. Not every phone reports the key while the screen is off.
 
 | Category | Actions |
 | --- | --- |
-| Phone | Flashlight, ringer presets you can create and edit (ring, vibrate, silent), a distinct vibration for each ringer mode, Do Not Disturb |
+| Phone | Flashlight, with its own brightness for each gesture on phones with Android 13 or later that can change it, ringer presets you can create and edit (ring, vibrate, silent), a distinct vibration for each ringer mode, Do Not Disturb, stopwatch, a timer of a length you choose in your clock app |
+| Connections & settings | Turn Wi-Fi, Bluetooth, mobile data, auto-rotate, location or airplane mode on or off. These need Shizuku. Without it, a press opens the matching settings |
 | Screen & navigation | Screenshot, Circle to Search, lock screen, notifications, quick settings, recent apps, home, back, power menu |
 | Music & video | Play / pause, next and previous track, media volume up and down, mute / unmute media, volume slider |
 | Open | Camera, video camera, voice assistant, Wi-Fi panel, Bluetooth settings, NFC panel, internet and mobile data panel |
-| More | Call a contact (opens the dialer with their number), open a link (including `sms:` and `wa.me` links with a message filled in), run a supported app shortcut |
-| Open an app | Any installed app |
+| More | Call a contact (opens the dialer with their number), open a link (including `sms:` and `wa.me` links with a message filled in), run a supported app shortcut, run a Tasker task, send a broadcast to an automation app such as MacroDroid, Automate or Tasker |
+| Open an app | Any installed app. Turn on **Open or leave** to go back to the home screen when the app is already in front |
 
-On the home screen you can pause the key in chosen apps, such as the camera, and hide confirmation pop-ups. Errors still show.
+**App rules** let the Snap Key do something else in one app, or nothing. Open **Settings > App rules**, tap **Add an app**, then pause the app or choose an action for a gesture. Gestures you don't change do what they normally do.
 
-Tap ▶ next to a gesture to try its action without pressing the key. Turn the mapping on or off from the **Snap Key** Quick Settings tile. Back up your settings, including the learned key, to a file and restore them after a reinstall. **Details** on the status card can copy a bug report or open a prefilled bug form.
+**Profiles** let you keep several sets of actions and switch between them on the home screen. Open **Settings > Profiles** and tap **Add a Profile**. It starts as a copy of the active one. With **Schedule**, another Profile takes over at the same time every day, such as at night, without changing which one is active. **Add widget** puts the Profile in use on your phone's home screen, and a tap switches to the next one. While a schedule applies, a tap opens SnapKey Map instead. Lock-screen actions, Screen-off actions, App rules and vibrations are the same in every Profile.
 
-The app follows Material 3. On the Themes page, pick System, Light or Dark, wallpaper colours or one of four palettes, and pure black for dark mode. It declares no internet permission.
+In **Settings** you can also hide confirmation pop-ups. Errors still show.
+
+Tap ▶ next to a gesture to try its action without pressing the key. Turn SnapKey Map on or off with **Use SnapKey Map** at the top of the home screen or with the **Snap Key** Quick Settings tile. You can also long-press the app's icon to turn it on or off or to teach the key again, and drag either shortcut to your home screen. The **SnapKey service** tile turns the accessibility service itself off and on. Back up your settings, including the learned key, to a file and restore them after a reinstall. **Press history** shows what each press did, or why it did nothing. **Details** on the status card can copy a bug report or open a prefilled bug form.
+
+The app follows Material 3. Under **Settings › Theme**, pick System, Light or Dark, wallpaper colours or one of eight palettes, and pure black for dark mode. It declares no internet permission.
 
 # Supported phones
 
@@ -171,7 +176,7 @@ SnapKey Map is free and has no ads. If it saves you a few taps, you can support 
 - [Shizuku](https://github.com/RikkaApps/Shizuku). Log access without a computer.
 - [GSAP](https://gsap.com/). Animations on the website.
 
-SnapKey Map is made by Krithik ([@heykay-47](https://github.com/heykay-47)). Tap the info button on the home screen for the About page.
+SnapKey Map is made by Krithik ([@heykay-47](https://github.com/heykay-47)). Open **Settings › About SnapKey Map** for the About page.
 
 # Stars <3
 

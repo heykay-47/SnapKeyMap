@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#e2eefc">
-  <meta name="description" content="Remap your OPPO Snap Key or OnePlus Plus Key to apps, shortcuts, and device actions. Supports press, double press, and hold. No root required.">
+  <meta name="description" content="Remap your OPPO Snap Key or OnePlus Plus Key to apps, shortcuts, and device actions. Supports press, double press, triple press, hold, and tap then hold. No root required.">
   <meta property="og:title" content="SnapKey Map">
   <meta property="og:description" content="Remap your OPPO Snap Key or OnePlus Plus Key. Free to download, no root required, and everything stays on your phone.">
   <meta property="og:type" content="website">
@@ -41,7 +41,7 @@
     <section class="hero wrap" aria-labelledby="hero-heading">
       <div class="hero-copy">
         <h1 id="hero-heading"><span class="headline-line"><span>Your key.</span></span> <span class="headline-line"><span>Put it to work.</span></span></h1>
-        <p class="intro">Remap the Snap Key on OPPO phones or the Plus Key on OnePlus phones. Open an app, switch on the flashlight, or control your music with a press, double press, or hold.</p>
+        <p class="intro">Remap the Snap Key on OPPO phones or the Plus Key on OnePlus phones. Open an app, switch on the flashlight, or control your music with a press, double press, triple press, or hold.</p>
         <a class="button" href="https://f-droid.org/en/packages/com.heykay.snapkeymap/">Get it on F-Droid <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 16v5h14v-5"/></svg></a>
         <p class="download-note"><a href="https://github.com/heykay-47/SnapKeyMap/releases/latest">Download APK from GitHub</a> · <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.heykay.snapkeymap%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fheykay-47%2FSnapKeyMap%22%2C%22author%22%3A%22heykay-47%22%2C%22name%22%3A%22SnapKey%20Map%22%7D">Add to Obtainium</a><br>No root. Set up with Shizuku or a computer.</p>
         <a class="text-link" href="#compatibility">Check phone compatibility</a>
@@ -201,11 +201,11 @@
       </details>
       <details>
         <summary>What if the grant is refused?</summary>
-        <p>If the error mentions <code>GRANT_RUNTIME_PERMISSIONS</code>, ColorOS may be blocking permission grants. Developer options may have <strong>Disable permission monitoring</strong> or <strong>Disable system optimization</strong>. These settings relax manufacturer restrictions, so read the warning before changing them. Restart the phone after changing it, because the setting only applies after a restart. This affects both ADB and Shizuku. Follow the <a href="https://github.com/heykay-47/SnapKeyMap/blob/main/docs/troubleshooting.md#adb-or-shizuku-refuses-to-grant-log-access">full troubleshooting guide</a> for details.</p>
+        <p>If the error mentions <code>GRANT_RUNTIME_PERMISSIONS</code>, ColorOS may be blocking permission grants. Developer options may have <strong>Disable permission monitoring</strong> or <strong>Disable system optimization</strong>. These settings relax manufacturer restrictions, so read the warning before changing them. Restart the phone after changing it, because the setting only applies after a restart. This affects both ADB and Shizuku. If the grant is still refused, SnapKey Map can use Shizuku instead of the permission, but gestures then work only while Shizuku runs. Follow the <a href="https://github.com/heykay-47/SnapKeyMap/blob/main/docs/troubleshooting.md#adb-or-shizuku-refuses-to-grant-log-access">full troubleshooting guide</a> for details.</p>
       </details>
       <details>
         <summary>Why does a single press have a slight delay?</summary>
-        <p>When a double-press action is assigned, the app waits 350 milliseconds after release to see whether another press follows before running the single-press action.</p>
+        <p>When Double press, Triple press, or Tap, then hold has an action, the app waits 350 milliseconds after each release to see whether another press follows. You can change this time in the app’s Settings.</p>
       </details>
       <details>
         <summary>How do I update or report a problem?</summary>
